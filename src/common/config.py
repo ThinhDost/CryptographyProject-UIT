@@ -1,0 +1,106 @@
+"""
+Common Configuration and System Constants (Contract-First Design)
+Topic 23 - Narrow Topic 1: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65
+Department of Computer Networks and Communications - UIT, VNU-HCM
+"""
+from dataclasses import dataclass
+from typing import Dict, Any
+
+# ==============================================================================
+# 1. MATHEMATICAL & CRYPTOGRAPHIC CONSTANTS (TV1 Lead)
+# ==============================================================================
+# Mersenne Prime M31 = 2^31 - 1 for Shamir Secret Sharing in Z_p
+PRIME_MERSENNE_31 = 2**31 - 1
+
+# SecAgg+ Threshold Scheme Configuration (t=2, n=3)
+THRESHOLD_T = 2
+NUM_CLIENTS_N = 3
+
+# Key Derivation & PRG parameters
+PRG_KEY_BYTES = 32  # AES-256 key size
+PRG_NONCE_BYTES = 16
+
+# ==============================================================================
+# 2. MACHINE LEARNING & DATASET CONSTANTS (TV2 Lead)
+# ==============================================================================
+# Toy CNN Architecture Parameter Constraints
+# Input: 1x28x28 grayscale -> Conv1 -> Conv2 -> FC1 -> FC2 (Output: 2 classes)
+TOTAL_MODEL_PARAMS = 44400
+PARAM_VECTOR_BYTES = TOTAL_MODEL_PARAMS * 4  # 177,600 bytes (~173.44 KB float32)
+
+# MedMNIST PneumoniaMNIST specifications
+DATASET_NAME = "pneumoniamnist"
+NUM_CLASSES = 2
+IMAGE_CHANNELS = 1
+IMAGE_SIZE = (28, 28)
+
+# Non-IID Dirichlet distribution parameter
+DIRICHLET_ALPHA = 0.5
+
+# Local Training Hyperparameters
+LOCAL_EPOCHS = 3
+BATCH_SIZE = 32
+LEARNING_RATE = 0.01
+MOMENTUM = 0.9
+
+# Hospital Consortium Participants (3 Silos)
+HOSPITAL_CLIENTS: Dict[str, Dict[str, Any]] = {
+    "client_1": {
+        "id": "hospital_bach_mai",
+        "name": "Bệnh viện Bạch Mai (Hà Nội)",
+        "samples": 2400,
+        "ratio": 0.410,
+        "status": "HONEST",
+    },
+    "client_2": {
+        "id": "hospital_cho_ray",
+        "name": "Bệnh viện Chợ Rẫy (TP.HCM)",
+        "samples": 2400,
+        "ratio": 0.410,
+        "status": "HONEST",
+    },
+    "client_3": {
+        "id": "hospital_hue",
+        "name": "Bệnh viện Trung ương Huế (Huế)",
+        "samples": 1056,
+        "ratio": 0.180,
+        "status": "BYZANTINE_OR_DROPOUT",  # Adversarial / Dropout target
+    },
+}
+
+TOTAL_SAMPLES_NATIONAL = sum(c["samples"] for c in HOSPITAL_CLIENTS.values())
+
+# ==============================================================================
+# 3. ROBUSTNESS & ATTACK THRESHOLDS (TV2 & TV3)
+# ==============================================================================
+# Local L2 Norm Clipping Bound (Flow F5)
+L2_NORM_CLIPPING_BOUND = 1.50
+
+# Server Aggregate Norm Upper Bound = |U| * C = 3 * 1.50 = 4.50 (Flow F10)
+SERVER_AGGREGATE_NORM_MAX = NUM_CLIENTS_N * L2_NORM_CLIPPING_BOUND
+
+# Backdoor Attack Parameters
+BACKDOOR_TRIGGER_SIZE = (3, 3)
+BACKDOOR_TARGET_LABEL = 0  # Misclassify Pneumonia as Normal
+CONSTRAIN_AND_SCALE_GAMMA = 10.0
+
+# Held-out Validation Gate Rules (Flow F12)
+MAX_ALLOWED_ASR = 0.05       # Reject model if Backdoor Attack Success Rate > 5%
+MAX_ALLOWED_ACC_DROP = 0.01  # Reject model if Clean Accuracy drops by more than 1%
+
+# DLG Gradient Inversion Recovery Quality Target
+DLG_INVERSION_ITERATIONS = 150
+DLG_TARGET_SSIM = 0.85
+
+# ==============================================================================
+# 4. POST-QUANTUM CONTROL PLANE SPECIFICATIONS (TV3 Lead)
+# ==============================================================================
+# NIST FIPS 204 ML-DSA-65 (Dilithium3)
+PQC_ALGORITHM_NAME = "ML-DSA-65"
+PQC_SECURITY_LEVEL = "NIST_LEVEL_3"
+ML_DSA_65_PUBLIC_KEY_BYTES = 1952
+ML_DSA_65_SECRET_KEY_BYTES = 4032
+ML_DSA_65_SIGNATURE_BYTES = 3309
+
+# Monotonic Anti-Rollback Version Tracker (NIST SP 800-193)
+INITIAL_SYSTEM_VERSION = 1

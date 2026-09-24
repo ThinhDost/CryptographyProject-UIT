@@ -1,0 +1,1 @@
+"""Package src.infra initialization."""

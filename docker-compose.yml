@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fl_orchestrator
+    environment:
+      - NODE_ROLE=server
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./evidence:/app/evidence
+    command: ["python", "-c", "from src.common.config import HOSPITAL_CLIENTS; print('FL Server Orchestrator running. Listening for', len(HOSPITAL_CLIENTS), 'hospitals...')"]
+    networks:
+      - fl_network
+
+  client-bachmai:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fl_client_bachmai
+    environment:
+      - NODE_ROLE=client
+      - CLIENT_ID=hospital_bach_mai
+      - SERVER_ADDRESS=server:8080
+    depends_on:
+      - server
+    volumes:
+      - ./evidence:/app/evidence
+    command: ["python", "-c", "print('Client Bach Mai (Hanoi) ready. Non-IID 2400 samples.')"]
+    networks:
+      - fl_network
+
+  client-choray:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fl_client_choray
+    environment:
+      - NODE_ROLE=client
+      - CLIENT_ID=hospital_cho_ray
+      - SERVER_ADDRESS=server:8080
+    depends_on:
+      - server
+    volumes:
+      - ./evidence:/app/evidence
+    command: ["python", "-c", "print('Client Cho Ray (HCMC) ready. Non-IID 2400 samples.')"]
+    networks:
+      - fl_network
+
+  client-hue:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: fl_client_hue
+    environment:
+      - NODE_ROLE=client
+      - CLIENT_ID=hospital_hue
+      - SERVER_ADDRESS=server:8080
+    depends_on:
+      - server
+    volumes:
+      - ./evidence:/app/evidence
+    command: ["python", "-c", "print('Client Hue ready. Non-IID 1056 samples. Target: Byzantine/Dropout.')"]
+    networks:
+      - fl_network
+
+networks:
+  fl_network:
+    driver: bridge

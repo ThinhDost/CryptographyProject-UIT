@@ -1,0 +1,1 @@
+"""Package src.attacks initialization."""
