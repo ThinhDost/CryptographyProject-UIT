@@ -189,11 +189,12 @@ git checkout feature/tv3-infra-pqc
 
 ## 🔗 8. LIÊN KẾT REPO LÊN GITHUB REMOTE
 
-Sau khi tạo một repository mới trên GitHub (ví dụ: `https://github.com/<tai-khoan>/uit-crypto-secagg-pqc-fl.git`), chạy các lệnh sau từ thư mục dự án:
+Repository chính thức của nhóm tại GitHub:
+`https://github.com/ThinhDost/CryptographyProject-UIT.git`
 
+Lệnh đồng bộ toàn bộ các nhánh lên GitHub:
 ```bash
-git remote add origin https://github.com/<tai-khoan>/uit-crypto-secagg-pqc-fl.git
-git branch -M main
+git remote set-url origin https://github.com/ThinhDost/CryptographyProject-UIT.git
 git push -u origin main
 git push origin develop
 git push origin feature/tv1-crypto
