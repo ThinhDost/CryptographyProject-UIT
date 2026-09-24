@@ -160,6 +160,8 @@ Hệ thống sẽ tự động khởi dựng cụm mạng cô lập gồm `fl_or
 
 ## 🔀 7. QUY CHUẨN CỘNG TÁC GIT CHO 3 THÀNH VIÊN (GITFLOW)
 
+> 💡 **Dành cho các thành viên:** Vui lòng đọc kỹ cẩm nang chi tiết tại [CONTRIBUTING.md](CONTRIBUTING.md) để nắm trọn vẹn quy trình onboarding từ A-Z, ba quy tắc vàng, quy chuẩn commit và hướng dẫn tạo Pull Request.
+
 Nhóm áp dụng mô hình phân nhánh nghiêm ngặt để đảm bảo 3 thành viên làm việc song song mà không gây xung đột mã nguồn:
 
 ### 7.1. Sơ đồ Nhánh Git
