@@ -96,3 +96,6 @@ temp/
 evidence/**/*.raw
 evidence/**/*.bin
 !evidence/**/.gitkeep
+
+# Local agent handoff checkpoint (internal state, do not push)
+checkpoint/
