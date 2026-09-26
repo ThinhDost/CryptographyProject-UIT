@@ -3,7 +3,9 @@
 > **Môn học:** NT219 / NT2205 — Mật mã học và Ứng dụng  
 > **Đơn vị:** Khoa Mạng máy tính & Truyền thông — Trường Đại học Công nghệ Thông tin (ĐHQG-HCM)  
 > **Đề tài:** Topic 23 — Đề tài Hẹp 1 (Phiên bản Đồ án Môn học 3 Tín chỉ, 12 tuần liên tục)  
-> **Khả lập:** 100% trên CPU Laptop thông thường (không cần GPU chuyên dụng)
+> **Khả lập:** 100% trên CPU Laptop thông thường (không cần GPU chuyên dụng)  
+> 📖 **Dành cho Thành viên:** Xem quy tắc làm việc nhóm tại [CONTRIBUTING.md](CONTRIBUTING.md)  
+> 🤖 **Dành cho AI Agents:** Xem đặc tả bối cảnh và quy tắc vận hành tại [AGENTS.md](AGENTS.md)
 
 ---
 
