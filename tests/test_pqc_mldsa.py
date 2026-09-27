@@ -77,6 +77,25 @@ class TestMLDSASigner(unittest.TestCase):
         self.assertLess(sign_ms, 500.0, f"Sign latency too high: {sign_ms}ms")
         self.assertLess(verify_ms, 100.0, f"Verify latency too high: {verify_ms}ms")
         print(f"\n[PQC Benchmark CPU] KeyGen: {keygen_ms:.2f}ms | Sign: {sign_ms:.2f}ms | Verify: {verify_ms:.2f}ms")
+    def test_canonical_json_signing(self):
+        pk, sk, _ = self.signer.generate_keypair()
+
+            # Hai dictionary có nội dung giống hệt nhau nhưng thứ tự key bị đảo ngược
+        manifest_1 = {"round_id": 1, "clipping_bound": 1.5}
+        manifest_2 = {"clipping_bound": 1.5, "round_id": 1}
+
+            # 1. Ký trên manifest_1
+        sig, _ = self.signer.sign_json(manifest_1, sk)
+
+            # 2. Bên nhận dùng manifest_2 (bị đảo key) để verify với chữ ký của manifest_1
+        is_valid, _ = self.signer.verify_json(manifest_2, sig, pk)
+        self.assertTrue(is_valid, "Canonical JSON phải verify thành công dù thứ tự key bị đảo!")
+
+            # 3. Kẻ tấn công sửa giá trị clipping_bound từ 1.5 thành 9.9
+        tampered_manifest = {"round_id": 1, "clipping_bound": 9.9}
+        is_tampered_valid, _ = self.signer.verify_json(tampered_manifest, sig, pk)
+        self.assertFalse(is_tampered_valid, "Bản tin bị sửa giá trị phải fail verification!")
 
 if __name__ == "__main__":
     unittest.main()
+    

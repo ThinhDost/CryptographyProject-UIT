@@ -17,6 +17,7 @@ from src.common.config import (
     ML_DSA_65_SECRET_KEY_BYTES,
     ML_DSA_65_SIGNATURE_BYTES,
 )
+import json
 
 class MLDSASigner:
     """
@@ -135,3 +136,9 @@ class MLDSASigner:
             buffer[i] = random_bytes[i]
         for i in range(length):
             buffer[i] = 0
+    def sign_json(self, json_payload: dict, secret_key: bytes) -> Tuple[bytes, float]:
+        canonical_bytes = json.dumps(json_payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+        return self.sign(canonical_bytes, secret_key)
+    def verify_json(self, json_payload: dict, signature: bytes, public_key: bytes) -> Tuple[bool, float]:
+        canonical_bytes = json.dumps(json_payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+        return self.verify(canonical_bytes, signature, public_key)
