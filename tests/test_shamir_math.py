@@ -1,8 +1,10 @@
 import secrets
 import unittest
 from itertools import combinations
-
-from shamir_math import ShamirMath
+try:
+    from src.crypto.shamir_math import ShamirMath
+except ModuleNotFoundError:
+    from shamir_math import ShamirMath
 
 
 class TestShamirMath(unittest.TestCase):
