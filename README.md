@@ -3,7 +3,9 @@
 > **Môn học:** NT219 / NT2205 — Mật mã học và Ứng dụng  
 > **Đơn vị:** Khoa Mạng máy tính & Truyền thông — Trường Đại học Công nghệ Thông tin (ĐHQG-HCM)  
 > **Đề tài:** Topic 23 — Đề tài Hẹp 1 (Phiên bản Đồ án Môn học 3 Tín chỉ, 12 tuần liên tục)  
-> **Khả lập:** 100% trên CPU Laptop thông thường (không cần GPU chuyên dụng)
+> **Khả lập:** 100% trên CPU Laptop thông thường (không cần GPU chuyên dụng)  
+> 📖 **Dành cho Thành viên:** Xem quy tắc làm việc nhóm tại [CONTRIBUTING.md](CONTRIBUTING.md)  
+> 🤖 **Dành cho AI Agents:** Xem đặc tả bối cảnh và quy tắc vận hành tại [AGENTS.md](AGENTS.md)
 
 ---
 
@@ -160,6 +162,8 @@ Hệ thống sẽ tự động khởi dựng cụm mạng cô lập gồm `fl_or
 
 ## 🔀 7. QUY CHUẨN CỘNG TÁC GIT CHO 3 THÀNH VIÊN (GITFLOW)
 
+> 💡 **Dành cho các thành viên:** Vui lòng đọc kỹ cẩm nang chi tiết tại [CONTRIBUTING.md](CONTRIBUTING.md) để nắm trọn vẹn quy trình onboarding từ A-Z, ba quy tắc vàng, quy chuẩn commit và hướng dẫn tạo Pull Request.
+
 Nhóm áp dụng mô hình phân nhánh nghiêm ngặt để đảm bảo 3 thành viên làm việc song song mà không gây xung đột mã nguồn:
 
 ### 7.1. Sơ đồ Nhánh Git
@@ -189,11 +193,12 @@ git checkout feature/tv3-infra-pqc
 
 ## 🔗 8. LIÊN KẾT REPO LÊN GITHUB REMOTE
 
-Sau khi tạo một repository mới trên GitHub (ví dụ: `https://github.com/<tai-khoan>/uit-crypto-secagg-pqc-fl.git`), chạy các lệnh sau từ thư mục dự án:
+Repository chính thức của nhóm tại GitHub:
+`https://github.com/ThinhDost/CryptographyProject-UIT.git`
 
+Lệnh đồng bộ toàn bộ các nhánh lên GitHub:
 ```bash
-git remote add origin https://github.com/<tai-khoan>/uit-crypto-secagg-pqc-fl.git
-git branch -M main
+git remote set-url origin https://github.com/ThinhDost/CryptographyProject-UIT.git
 git push -u origin main
 git push origin develop
 git push origin feature/tv1-crypto
