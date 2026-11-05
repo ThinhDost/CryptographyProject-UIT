@@ -1,165 +1,192 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-ShamirMath - Chia sẻ bí mật Shamir (t, n) trên trường nguyên tố Z_p
-với p = 2^31 - 1 (số nguyên tố Mersenne M31 = 2147483647).
+Shamir's Secret Sharing Scheme over Finite Field Z_p (p = 2^31 - 1).
+Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
+Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
 
-Gồm:
-  1. Thuật toán Euclid mở rộng -> nghịch đảo modulo.
-  2. Sinh đa thức ngẫu nhiên f(x) = S + a1*x + ... + a_{t-1}*x^{t-1} (mod p)
-     và tạo n mảnh (shares) (i, f(i)), i = 1..n.
-  3. Nội suy Lagrange tại x = 0 để khôi phục bí mật S = f(0) (mod p).
+Nền tảng toán học (Mathematical Foundation):
+- Trường hữu hạn Z_p với p = 2^31 - 1 là số nguyên tố Mersenne thứ 8 (M31).
+- Đa thức ngẫu nhiên: f(x) = S + a_1*x + a_2*x^2 + ... + a_{t-1}*x^{t-1} (mod p)
+  trong đó S là bí mật cần chia, a_k là hệ số ngẫu nhiên trong Z_p.
+- Các phần chia: (x_i, y_i) với y_i = f(x_i) (mod p), x_i ∈ {1, 2, ..., n}.
+- Nội suy Lagrange tại x = 0 để phục hồi S:
+  f(0) = sum_{j=1}^t ( y_j * prod_{m != j} ( -x_m * (x_j - x_m)^(-1) ) ) (mod p)
 
-Mặc định: t = 2, n = 3  =>  f(x) = S + a1*x (mod p), đa thức bậc 1.
+Dùng cho SecAgg+: Chia seed che giấu (b_i hoặc s_ij) thành n = 3 phần,
+chỉ cần t = 2 phần để phục hồi khi có client bỏ cuộc (dropout recovery).
 """
-
+from dataclasses import dataclass
 import secrets
-from itertools import combinations
+from typing import List, Tuple, Sequence
+
+from src.common.config import PRIME_MERSENNE_31, THRESHOLD_T, NUM_CLIENTS_N
+
+
+@dataclass(frozen=True)
+class ShamirShare:
+    """
+    Đại diện cho một phần chia đơn (x, y) trong Z_p.
+    - x: chỉ số điểm nội suy (x > 0, thường là 1, 2, 3 tương ứng 3 client)
+    - y: giá trị của đa thức f tại điểm x, tức f(x) mod p
+    """
+    x: int
+    y: int
+
+    def __post_init__(self):
+        # x phải là số nguyên dương (x=0 chính là giá trị bí mật, không được dùng)
+        if self.x <= 0:
+            raise ValueError(f"Share x-coordinate must be positive integer, got {self.x}")
+        # y phải nằm trong khoảng [0, p-1] của trường Z_p
+        if not (0 <= self.y < PRIME_MERSENNE_31):
+            raise ValueError(f"Share y-value must be in [0, p-1], got {self.y}")
+
+
+def extended_gcd(a: int, b: int) -> Tuple[int, int, int]:
+    """
+    Tính gcd(a, b) và hệ số Bézout (x, y) sao cho: a * x + b * y = gcd(a, b).
+
+    Dùng thuật toán Euclid mở rộng (đệ quy).
+    Mục đích: kiểm tra toán học và tính nghịch đảo modular cho nội suy Lagrange.
+
+    Returns:
+        Tuple (gcd, x, y) thỏa a*x + b*y = gcd.
+    """
+    if a == 0:
+        # Trường hợp cơ sở: gcd(0, b) = b, hệ số (0, 1)
+        return b, 0, 1
+    # Gọi đệ quy: gcd(a, b) = gcd(b mod a, a)
+    gcd_val, x1, y1 = extended_gcd(b % a, a)
+    # Cập nhật hệ số Bézout ngược từ đệ quy
+    x = y1 - (b // a) * x1
+    y = x1
+    return gcd_val, x, y
+
+
+def mod_inverse(a: int, p: int = PRIME_MERSENNE_31) -> int:
+    """
+    Tính nghịch đảo nhân modular: a^(-1) mod p.
+    Thỏa mãn: (a * mod_inverse(a, p)) % p == 1.
+
+    Dùng trong bước tính hệ số Lagrange: lambda_j = num * denom^(-1) mod p.
+
+    Raises:
+        ValueError: Nếu a ≡ 0 (mod p) — không thể tính nghịch đảo của 0.
+    """
+    a = a % p
+    if a == 0:
+        raise ValueError("Cannot invert zero in finite field Z_p.")
+    # Python 3.8+: pow(a, -1, p) dùng Extended Euclidean Algorithm dưới nền
+    return pow(a, -1, p)
 
 
 class ShamirMath:
-    # Số nguyên tố Mersenne: 2^31 - 1
-    P = (1 << 31) - 1  # 2147483647
+    """
+    Cài đặt Scheme Chia Sẻ Bí Mật Shamir (t, n) trên trường hữu hạn Z_p.
 
-    def __init__(self, t: int = 2, n: int = 3, p: int = None):
-        self.p = p if p is not None else self.P
-        if not (2 <= t <= n):
-            raise ValueError("Yêu cầu 2 <= t <= n")
-        if n >= self.p:
-            raise ValueError("n phải nhỏ hơn p")
-        self.t = t
-        self.n = n
+    Mặc định theo config SecAgg+:
+      - Mersenne Prime p = 2^31 - 1
+      - Ngưỡng t = 2 (cần ít nhất 2 phần chia để phục hồi)
+      - Tổng n = 3 clients (3 bệnh viện)
 
-    # ------------------------------------------------------------------
-    # 1. Euclid mở rộng & nghịch đảo modulo
-    # ------------------------------------------------------------------
-    @staticmethod
-    def extended_gcd(a: int, b: int):
-        """
-        Trả về (g, x, y) sao cho a*x + b*y = g = gcd(a, b).
-        Cài đặt lặp (không đệ quy) để tránh tràn stack.
-        """
-        old_r, r = a, b
-        old_x, x = 1, 0
-        old_y, y = 0, 1
-        while r != 0:
-            q = old_r // r
-            old_r, r = r, old_r - q * r
-            old_x, x = x, old_x - q * x
-            old_y, y = y, old_y - q * y
-        return old_r, old_x, old_y
+    Quy trình sử dụng:
+      1. split_secret(secret) → trả về n ShamirShare
+      2. recover_secret(shares[:t]) → phục hồi lại secret ban đầu
+    """
 
-    def mod_inverse(self, a: int) -> int:
-        """Nghịch đảo của a modulo p: a * a^{-1} ≡ 1 (mod p)."""
-        a %= self.p
-        if a == 0:
-            raise ZeroDivisionError("0 không có nghịch đảo modulo p")
-        g, x, _ = self.extended_gcd(a, self.p)
-        if g != 1:
-            raise ValueError("a và p không nguyên tố cùng nhau")
-        return x % self.p
+    def __init__(self, p: int = PRIME_MERSENNE_31, t: int = THRESHOLD_T, n: int = NUM_CLIENTS_N):
+        if t > n:
+            raise ValueError(f"Threshold t ({t}) cannot exceed total shares n ({n})")
+        if t < 1:
+            raise ValueError(f"Threshold t must be at least 1, got {t}")
+        self.p: int = p
+        self.t: int = t
+        self.n: int = n
 
-    # ------------------------------------------------------------------
-    # 2. Sinh đa thức ngẫu nhiên và tạo shares
-    # ------------------------------------------------------------------
-    def generate_polynomial(self, secret: int):
+    def split_secret(self, secret: int, n: int = None, t: int = None) -> List[ShamirShare]:
         """
-        Sinh hệ số [S, a1, ..., a_{t-1}] của f(x) = S + a1*x + ... (mod p).
-        Các a_i được lấy ngẫu nhiên an toàn (secrets) trong [1, p-1];
-        a_{t-1} != 0 để đảm bảo đúng bậc t-1.
+        Chia bí mật S thành n phần chia bằng đa thức ngẫu nhiên bậc (t - 1):
+        f(x) = S + a_1*x + ... + a_{t-1}*x^{t-1} (mod p)
+
+        Args:
+            secret: Số nguyên bí mật trong [0, p - 1].
+            n: Số phần chia cần tạo (mặc định self.n = 3).
+            t: Ngưỡng tái tạo (mặc định self.t = 2).
+
+        Returns:
+            Danh sách n ShamirShare với x-coordinate phân biệt trong {1, 2, ..., n}.
         """
+        n = n or self.n
+        t = t or self.t
+
+        # Kiểm tra bí mật hợp lệ trong trường Z_p
         if not (0 <= secret < self.p):
-            raise ValueError(f"Bí mật phải thuộc [0, {self.p - 1}]")
-        coeffs = [secret]
-        for _ in range(self.t - 1):
-            coeffs.append(secrets.randbelow(self.p - 1) + 1)
-        return coeffs
+            raise ValueError(f"Secret must be in range [0, {self.p - 1}], got {secret}")
+        if t > n:
+            raise ValueError(f"Threshold t ({t}) cannot exceed n ({n})")
 
-    def evaluate(self, coeffs, x: int) -> int:
-        """Tính f(x) mod p bằng sơ đồ Horner."""
-        result = 0
-        for c in reversed(coeffs):
-            result = (result * x + c) % self.p
-        return result
+        # Tạo (t - 1) hệ số ngẫu nhiên a_k trong [0, p - 1] bằng CSPRNG (an toàn mã hóa)
+        # Phần tử đầu tiên là chính bí mật S (hệ số bậc 0, f(0) = S)
+        coefficients: List[int] = [secret] + [secrets.randbelow(self.p) for _ in range(t - 1)]
 
-    def make_shares(self, secret: int):
-        """
-        Tạo n mảnh: [(1, f(1)), (2, f(2)), ..., (n, f(n))].
-        Trả về (shares, coeffs) - coeffs chỉ để minh hoạ/gỡ lỗi.
-        """
-        coeffs = self.generate_polynomial(secret)
-        shares = [(i, self.evaluate(coeffs, i)) for i in range(1, self.n + 1)]
-        return shares, coeffs
+        shares: List[ShamirShare] = []
+        for x in range(1, n + 1):
+            # Tính giá trị đa thức tại x bằng phương pháp Horner (tối ưu số phép nhân):
+            # f(x) = (...((a_{t-1} * x + a_{t-2}) * x + ...) * x + S) mod p
+            y = 0
+            for coeff in reversed(coefficients):
+                y = (y * x + coeff) % self.p
+            shares.append(ShamirShare(x=x, y=y))
 
-    # ------------------------------------------------------------------
-    # 3. Nội suy Lagrange tại x = 0
-    # ------------------------------------------------------------------
-    def reconstruct(self, shares) -> int:
+        return shares
+
+    def recover_secret(self, shares: Sequence[ShamirShare], t: int = None) -> int:
         """
-        Khôi phục S = f(0) từ >= t shares khác nhau:
-            S = sum_i y_i * prod_{j != i} ( x_j / (x_j - x_i) )  (mod p)
+        Phục hồi bí mật gốc S = f(0) từ ít nhất t phần chia
+        bằng phép nội suy Lagrange trong trường Z_p.
+
+        Công thức nội suy Lagrange tại điểm x = 0:
+            f(0) = sum_{j=0}^{k-1} y_j * prod_{m != j} ( -x_m / (x_j - x_m) ) mod p
+
+        Args:
+            shares: Dãy ít nhất t ShamirShare.
+            t: Ngưỡng tái tạo (mặc định self.t = 2).
+
+        Returns:
+            Bí mật nguyên S đã phục hồi, nằm trong [0, p - 1].
+
+        Raises:
+            ValueError: Nếu ít hơn t phần chia hoặc có x-coordinate trùng nhau.
         """
-        if len(shares) < self.t:
-            raise ValueError(f"Cần ít nhất t = {self.t} mảnh")
-        xs = [x for x, _ in shares]
-        if len(set(xs)) != len(xs):
-            raise ValueError("Các hoành độ x của shares phải khác nhau")
+        t = t or self.t
+        if len(shares) < t:
+            raise ValueError(f"Insufficient shares to reconstruct secret: got {len(shares)}, required {t}")
+
+        # Chỉ lấy t phần chia đầu tiên để nội suy (đủ để xác định đa thức bậc t-1)
+        selected_shares = shares[:t]
+        x_coords = [s.x for s in selected_shares]
+        # Đảm bảo không có điểm nội suy trùng nhau (điều kiện nội suy Lagrange hợp lệ)
+        if len(set(x_coords)) != len(x_coords):
+            raise ValueError(f"Duplicate x-coordinates detected in shares: {x_coords}")
 
         secret = 0
-        for i, (xi, yi) in enumerate(shares):
-            num, den = 1, 1
-            for j, (xj, _) in enumerate(shares):
-                if i == j:
-                    continue
-                num = (num * (-xj)) % self.p          # (0 - xj)
-                den = (den * (xi - xj)) % self.p      # (xi - xj)
-            lagrange_i = (num * self.mod_inverse(den)) % self.p
-            secret = (secret + yi * lagrange_i) % self.p
+        for j, share_j in enumerate(selected_shares):
+            x_j = share_j.x
+            y_j = share_j.y
+
+            # Tính đa thức cơ sở Lagrange tại x=0 cho phần tử thứ j:
+            # l_j(0) = prod_{m != j} ( (0 - x_m) / (x_j - x_m) ) mod p
+            numerator = 1
+            denominator = 1
+            for m, share_m in enumerate(selected_shares):
+                if m == j:
+                    continue  # Bỏ qua chính nó trong tích
+                x_m = share_m.x
+                numerator = (numerator * (-x_m)) % self.p    # Tử số: (-x_m)
+                denominator = (denominator * (x_j - x_m)) % self.p  # Mẫu số: (x_j - x_m)
+
+            # Hệ số Lagrange: lambda_j = tử / mẫu (mod p) = tử * mẫu^(-1) mod p
+            lambda_j = (numerator * mod_inverse(denominator, self.p)) % self.p
+            # Đóng góp của phần tử thứ j vào tổng: y_j * lambda_j
+            term = (y_j * lambda_j) % self.p
+            secret = (secret + term) % self.p
+
         return secret
-
-
-# ----------------------------------------------------------------------
-# Demo & kiểm thử
-# ----------------------------------------------------------------------
-def main():
-    sm = ShamirMath(t=2, n=3)
-    print(f"p = 2^31 - 1 = {sm.p}")
-
-    # Kiểm tra Euclid mở rộng / nghịch đảo
-    for a in (2, 12345, 987654321):
-        inv = sm.mod_inverse(a)
-        assert (a * inv) % sm.p == 1
-        print(f"inv({a}) = {inv}  ->  a*inv mod p = {(a * inv) % sm.p}")
-
-    # Tạo shares
-    secret = 123456789
-    shares, coeffs = sm.make_shares(secret)
-    print(f"\nBí mật S      = {secret}")
-    print(f"Đa thức f(x)  = {coeffs[0]} + {coeffs[1]}*x  (mod p)")
-    for s in shares:
-        print(f"Share: {s}")
-
-    # Khôi phục từ mọi tổ hợp t = 2 shares
-    print("\nKhôi phục:")
-    for combo in combinations(shares, sm.t):
-        rec = sm.reconstruct(list(combo))
-        print(f"  {combo} -> S = {rec}  {'OK' if rec == secret else 'SAI'}")
-        assert rec == secret
-
-    # Thử với 1 share (không đủ ngưỡng)
-    try:
-        sm.reconstruct([shares[0]])
-    except ValueError as e:
-        print(f"\n1 share -> lỗi như mong đợi: {e}")
-
-    # Kiểm thử ngẫu nhiên
-    for _ in range(1000):
-        s = secrets.randbelow(sm.p)
-        sh, _ = sm.make_shares(s)
-        for combo in combinations(sh, sm.t):
-            assert sm.reconstruct(list(combo)) == s
-    print("Kiểm thử ngẫu nhiên 1000 bí mật: tất cả đều đúng.")
-
-
-if __name__ == "__main__":
-    main()
