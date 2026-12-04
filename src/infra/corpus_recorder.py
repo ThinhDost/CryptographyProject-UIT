@@ -12,6 +12,8 @@ Manages and validates structured scientific evidence records across 6 official C
 """
 import os
 import json
+import tempfile
+from filelock import FileLock
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 
@@ -52,27 +54,31 @@ class CorpusRecorder:
         file_path = self.get_corpus_path(corpus_id)
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
 
-        if "timestamp" not in entry:
-            entry["timestamp"] = datetime.now(timezone.utc).isoformat()
-
-        records: List[Dict[str, Any]] = []
-        if os.path.exists(file_path):
+        # Mỗi tiến trình giữ khóa từ lúc đọc đến khi thay thế tệp.
+        # Dữ liệu cũ hỏng sẽ báo lỗi để người chạy có thể kiểm tra.
+        entry = dict(entry)
+        entry.setdefault("timestamp", datetime.now(timezone.utc).isoformat())
+        with FileLock(file_path + ".lock"):
+            records = self.load_corpus(corpus_id)
+            records.append(entry)
+            payload = json.dumps(records, indent=2, ensure_ascii=False, allow_nan=False)
+            with tempfile.NamedTemporaryFile(dir=os.path.dirname(file_path), delete=False) as temp:
+                name = temp.name
             try:
-                with open(file_path, "r", encoding="utf-8") as f:
-                    content = json.load(f)
-                    if isinstance(content, list):
-                        records = content
-                    elif isinstance(content, dict):
-                        records = [content]
-            except Exception:
-                records = []
-
-        records.append(entry)
-
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(records, f, indent=2, ensure_ascii=False)
-
+                with open(name, "w", encoding="utf-8") as output:
+                    output.write(payload)
+                    output.flush()
+                    os.fsync(output.fileno())
+                os.replace(name, file_path)
+            finally:
+                if os.path.exists(name):
+                    os.unlink(name)
         return file_path
+
+    def record_event(self, event: Dict[str, Any]) -> None:
+        """Truyền hàm này vào evidence_recorder_fn của chiến lược Flower."""
+        corpus_id = event["corpus"].split("_", 1)[0]
+        self.record_entry(corpus_id, event)
 
     def load_corpus(self, corpus_id: str) -> List[Dict[str, Any]]:
         """Load all entries from a specified corpus."""
@@ -85,4 +91,4 @@ class CorpusRecorder:
                 return content
             elif isinstance(content, dict):
                 return [content]
-            return []
+            raise ValueError("Corpus phải là một đối tượng hoặc danh sách JSON.")

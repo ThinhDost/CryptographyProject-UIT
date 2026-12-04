@@ -1,0 +1,83 @@
+[
+  {
+    "round_id": 3,
+    "success": true,
+    "active_cohort_size": 3,
+    "dropped_clients": [],
+    "surviving_clients": [
+      1,
+      2,
+      3
+    ],
+    "aggregate_norm": 2.345207879911715,
+    "norm_bound": 4.5,
+    "norm_check_passed": true,
+    "version_monotonic": 2,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "input_source": "synthetic_sparse_vectors",
+    "stage": "in_process",
+    "mask_and_shares": {
+      "rss_before_bytes": 215195648,
+      "wall_ms": 3.2548999988648575,
+      "cpu_ms": 0.0,
+      "rss_after_bytes": 218050560
+    },
+    "unmask_and_update": {
+      "rss_before_bytes": 218054656,
+      "wall_ms": 0.5619000003207475,
+      "cpu_ms": 0.0,
+      "rss_after_bytes": 218230784
+    },
+    "tv3_bound": 4.5,
+    "recovered_norm": 2.345207892619468,
+    "tv3_norm_ok": true,
+    "max_abs_error": 2.9802322387695312e-08,
+    "matches_reference": true,
+    "timestamp": "2026-11-29T09:32:45.227107+00:00"
+  },
+  {
+    "round_id": 2,
+    "success": true,
+    "active_cohort_size": 2,
+    "dropped_clients": [
+      3
+    ],
+    "surviving_clients": [
+      1,
+      2
+    ],
+    "aggregate_norm": 1.8027756377319946,
+    "norm_bound": 4.5,
+    "norm_check_passed": true,
+    "version_monotonic": 2,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "input_source": "synthetic_sparse_vectors",
+    "stage": "in_process",
+    "mask_and_shares": {
+      "rss_before_bytes": 218509312,
+      "wall_ms": 1.5170000006037299,
+      "cpu_ms": 0.0,
+      "rss_after_bytes": 218710016
+    },
+    "unmask_and_update": {
+      "rss_before_bytes": 218710016,
+      "wall_ms": 0.5813000025227666,
+      "cpu_ms": 0.0,
+      "rss_after_bytes": 218710016
+    },
+    "tv3_bound": 3.0,
+    "recovered_norm": 1.8027756377319946,
+    "tv3_norm_ok": true,
+    "max_abs_error": 0.0,
+    "matches_reference": true,
+    "timestamp": "2026-11-29T09:32:45.236933+00:00"
+  }
+]
