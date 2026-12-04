@@ -1,0 +1,726 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-04T13:46:50.277467+00:00",
+  "git_commit": "4ffd8d4",
+  "audit_passed": true,
+  "summary": {
+    "total_corpora": 6,
+    "corpora_with_files": 6,
+    "corpora_with_real_data": 4,
+    "corpora_synthetic_only": 2,
+    "total_json_files": 47,
+    "total_records": 51,
+    "invalid_files": [],
+    "files_with_null_fields": []
+  },
+  "corpora": {
+    "D1": {
+      "folder": "d1_participants",
+      "status": "REAL_PRESENT",
+      "file_count": 10,
+      "record_count": 10,
+      "files": [
+        {
+          "path": "d1_participants/round_001_participants.json",
+          "sha256": "4282c2453d8f56c1ea434c2254cfaf9f0d2ba6267bc978d8299527cc083e3051",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_002_participants.json",
+          "sha256": "cc66c337d395ce8417d4aab346d9f6328522486a2ba6f0cd446246bbe72412ba",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            2
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_003_participants.json",
+          "sha256": "a67b9a7e3e2819f75ae5796c9027cbea2d5ac7baa87ccd8d66d725f5db810f02",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            3
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_004_participants.json",
+          "sha256": "9a9926c8d424b70239316c08da78706fdc0b5ded03f5d71613b2f7e1097b32a9",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            4
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_005_participants.json",
+          "sha256": "5d6bea7ee87f59134721446e3c4824eee1644f68039c7a31e52b1b6309728d11",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            5
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_006_participants.json",
+          "sha256": "5c6e30fbb1ed5ac1f4ce2a223dd80a63a6d0e07b6e2d18605b5431dbc6c23d78",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            6
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_007_participants.json",
+          "sha256": "6055b7048d1b55803167ed7b0a53b0d0d793d004383fa792bd6b6435cda08231",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            7
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_008_participants.json",
+          "sha256": "24f659acb7875edcc6052e29dc516b59b0e79bd67d9a6f7c075c4d81f6413fad",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            8
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_009_participants.json",
+          "sha256": "ff7ee0372c2de33b240cea0eb5fe7f7708a3bf7a08db787a47f517b1eca51747",
+          "size_bytes": 609,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            9
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d1_participants/round_010_participants.json",
+          "sha256": "6b5ef5fdaa81948c0c7650e44a63a601c703b1affeb425e5d8f592701c210e5c",
+          "size_bytes": 610,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            10
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    },
+    "D2": {
+      "folder": "d2_local_training",
+      "status": "REAL_PRESENT",
+      "file_count": 30,
+      "record_count": 30,
+      "files": [
+        {
+          "path": "d2_local_training/round_001_hospital_bach_mai.json",
+          "sha256": "cf0dd33146c2f6963e813fcf0824175512e74cc2067d1571adb248739e946448",
+          "size_bytes": 331,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_001_hospital_cho_ray.json",
+          "sha256": "b345a7642c150045578562fa5739eccf8acd537b2b42243448ecd0e0dd4ce08a",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_001_hospital_hue.json",
+          "sha256": "8b8f873dd6a7c8b7a71fcb7401384bb7240c6470e214f6dd02c85e2a0416d9c1",
+          "size_bytes": 327,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_002_hospital_bach_mai.json",
+          "sha256": "d0b0c4ee0e008c5af2012e108a66149a17a1806faed2dc3ba6e35beb03efb9b9",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            2
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_002_hospital_cho_ray.json",
+          "sha256": "e9332068c2b3b7ca787af1e6a89f2454e2d8e10312652d51f02f918f36183300",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            2
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_002_hospital_hue.json",
+          "sha256": "9a8f58c7c770611341a4d35b873fe3b1c68e1a52039a37c6ad04a4376a49e6e8",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            2
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_003_hospital_bach_mai.json",
+          "sha256": "3558c5ff6693b2a26ba3d06b46a666b13b05572f57a58dd8bc1a342c075af235",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            3
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_003_hospital_cho_ray.json",
+          "sha256": "58b3c097729d81f48d8c861ba68f72e5422ba2502d4d1336affb153223450e43",
+          "size_bytes": 331,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            3
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_003_hospital_hue.json",
+          "sha256": "c5bc8fbbd71704d9990e8feb5ec6cda94de1f7bec1d3972752e7525e31b98c05",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            3
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_004_hospital_bach_mai.json",
+          "sha256": "dd0ee24c6615b26dc7457f171cf89f7467a7067cebd059b9cfaec6bac056f3ff",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            4
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_004_hospital_cho_ray.json",
+          "sha256": "32d230862d098b668c28f8a5557ef736289e144dd5d1cb8430d93a782beacc35",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            4
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_004_hospital_hue.json",
+          "sha256": "534e18ab57775fa2620641b4cbced4db5023033dc918951187e841406b1a113d",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            4
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_005_hospital_bach_mai.json",
+          "sha256": "b75bd966aefa9bd3007c96d72e6d5dfdcc5200b261deb37f69057301c634c02f",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            5
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_005_hospital_cho_ray.json",
+          "sha256": "ba1bc8c156990fb1dfcfd442fc10867c1004f53f3bba25062a2ff699c69ed829",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            5
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_005_hospital_hue.json",
+          "sha256": "8bf5cfebc14fcce881673255ef79f0282f0db97c37428df9c3ef9074f70abbff",
+          "size_bytes": 327,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            5
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_006_hospital_bach_mai.json",
+          "sha256": "a79bc73cb0e79581c3c6a41461102aa750d182f9516f971ec7db0ceb980e9ac7",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            6
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_006_hospital_cho_ray.json",
+          "sha256": "6a2193af651241355cd3ed4d6eb1c07f7899262cbb3e9b37e52af0a49fec9003",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            6
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_006_hospital_hue.json",
+          "sha256": "19ef944fa1009097bdfef315ac32ed1a1ce8d26f03ffe3db7d8980ddd0277c34",
+          "size_bytes": 326,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            6
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_007_hospital_bach_mai.json",
+          "sha256": "4257ccfb3b450f7d60a571fe98a326b5bd26945a657283b182ab6ca707a26d07",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            7
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_007_hospital_cho_ray.json",
+          "sha256": "a8e4abd2dbdad88cc394b00a4f2296a331a6a9061bebb8057768960c5f723765",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            7
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_007_hospital_hue.json",
+          "sha256": "ce8135161d39cb5d2e9bc6f87c86b8ea888275edb1a9f08dbe636229a7663b8f",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            7
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_008_hospital_bach_mai.json",
+          "sha256": "d20dfe9d086d2b2172fbf2c9abf60ab5b7a89f83f9bf7916ab4737ba714fe317",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            8
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_008_hospital_cho_ray.json",
+          "sha256": "5815f1d2b04e548d79f21bbe96d0c8ef33a31e836ed3cb82a5281488ca0320cf",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            8
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_008_hospital_hue.json",
+          "sha256": "12638a92a5733258628317b7a1e2e4117b675c613ffc890a0d7bf10f5fa264b8",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            8
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_009_hospital_bach_mai.json",
+          "sha256": "ae53ceee0fadd12354bf19e24a4edaa8ab902a51b92ca8d36e9f4aaaec411cd0",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            9
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_009_hospital_cho_ray.json",
+          "sha256": "93a3b1ee642285374d7aafcec2a9385523c6e2b55e49977c8277e8600508d712",
+          "size_bytes": 331,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            9
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_009_hospital_hue.json",
+          "sha256": "c7830e24590bfa34d626f3a9e5496cec5c3053b651072c646e79809ebdbe5e20",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            9
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_010_hospital_bach_mai.json",
+          "sha256": "8ac91da3fa45ca38dedffd63d084c135ef51f9349589f4aedb333f71fa7d2765",
+          "size_bytes": 332,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            10
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_010_hospital_cho_ray.json",
+          "sha256": "9361e06464fefba3bb93f08f24cffba512197f56a6216ac012f8e48a42ba4daa",
+          "size_bytes": 333,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            10
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d2_local_training/round_010_hospital_hue.json",
+          "sha256": "a44f679ce044fdf7dbbc4deb0a10da538e66ebb9c5c540dc2270cdf64f173bfb",
+          "size_bytes": 328,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            10
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    },
+    "D3": {
+      "folder": "d3_secagg",
+      "status": "SYNTHETIC_ONLY",
+      "file_count": 1,
+      "record_count": 2,
+      "files": [
+        {
+          "path": "d3_secagg/tv3_cpu_reference.json",
+          "sha256": "8e5abcf302758296f24e1aa6ef83038aef2e884fe6b32f06299425777793a22c",
+          "size_bytes": 2187,
+          "valid": true,
+          "record_count": 2,
+          "round_ids": [
+            2,
+            3
+          ],
+          "data_origin": "synthetic",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    },
+    "D6": {
+      "folder": "d6_privacy_attacks",
+      "status": "REAL_PRESENT",
+      "file_count": 2,
+      "record_count": 2,
+      "files": [
+        {
+          "path": "d6_privacy_attacks/round_003_dlg_attack.json",
+          "sha256": "e6a5455139d18fe172bcc550a3dd8c76596c0bc5fd12cebe5bc1a597aff911be",
+          "size_bytes": 495,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            3
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d6_privacy_attacks/round_004_batch_dlg_eval.json",
+          "sha256": "745a299e7b4e9266f3199aa9f10d333503db4fe359a3000b225455f3ebe3984e",
+          "size_bytes": 907,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            4
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    },
+    "D7": {
+      "folder": "d7_robustness_poisoning",
+      "status": "SYNTHETIC_ONLY",
+      "file_count": 2,
+      "record_count": 2,
+      "files": [
+        {
+          "path": "d7_robustness_poisoning/tv3_gate_admit.json",
+          "sha256": "64f7541b4fcab40eede0ef27e42538d523d6d3e68fade4168235101103f8d1ea",
+          "size_bytes": 734,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "synthetic",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d7_robustness_poisoning/tv3_gate_reject.json",
+          "sha256": "2670d7fc23100d598ffcbe10e49151ad2f2c488ef22541b03022036a7acb6087",
+          "size_bytes": 731,
+          "valid": true,
+          "record_count": 1,
+          "round_ids": [
+            2
+          ],
+          "data_origin": "synthetic",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    },
+    "D8": {
+      "folder": "d8_pqc_provenance",
+      "status": "REAL_PRESENT",
+      "file_count": 2,
+      "record_count": 5,
+      "files": [
+        {
+          "path": "d8_pqc_provenance/corpus_d8_pqc_provenance.json",
+          "sha256": "bd55cf4c8b7ca6cb5f37e3a597684878e3163e52b6b6fae5a1e342c2ed086917",
+          "size_bytes": 673,
+          "valid": true,
+          "record_count": 2,
+          "round_ids": [
+            0,
+            1
+          ],
+          "data_origin": "real",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        },
+        {
+          "path": "d8_pqc_provenance/tv3_signed_release.json",
+          "sha256": "c937a8f2f8ecf4e9517a421e3f3543e3317ad43b905f6e650b4859f774cdffe8",
+          "size_bytes": 1149,
+          "valid": true,
+          "record_count": 3,
+          "round_ids": [
+            1
+          ],
+          "data_origin": "synthetic",
+          "null_fields": [],
+          "non_finite_fields": [],
+          "errors": []
+        }
+      ]
+    }
+  }
+}

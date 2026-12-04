@@ -1,10 +1,8 @@
 # Kiểm chứng luồng F13 trên mạng riêng sau một lần chạy F12 đạt.
+# Chỉ service server build image chung nt219-tv3-verifier để tránh xung đột ghi đè song song ở BuildKit/Compose v5.
 x-client: &client
   image: nt219-tv3-verifier
-  build:
-    context: ..
-    dockerfile: docker/Dockerfile
-    target: verifier
+  pull_policy: never
   depends_on:
     server:
       condition: service_healthy

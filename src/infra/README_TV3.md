@@ -8,10 +8,11 @@ Chạy từ thư mục gốc. Môi trường đã đo là Python 3.12 trên Wind
 $env:PYTHONUTF8 = '1'
 $py = '.\.venv\Scripts\python.exe'
 $id = Get-Date -Format yyyyMMdd-HHmmss
-& $py -m pytest -q tests/test_tv3_controls.py tests/test_l2_clipping.py tests/test_pqc_mldsa.py
-& $py -m src.infra.secagg_benchmark --run "checkpoint/d3-$id"
-& $py -m src.infra.tv3_demo --run "checkpoint/gate-$id"
-$env:TV3_RUN = (Resolve-Path "checkpoint/gate-$id/admit").Path
+& $py -m pytest -q tests/test_tv3_controls.py tests/test_l2_clipping.py tests/test_pqc_mldsa.py tests/test_tv3_infra_tools.py
+& $py -m src.infra.demo_tv3_all --run "checkpoint/tv3-live-$id"
+& $py -m src.infra.corpus_audit --strict
+& $py -m src.infra.package_submission --dry-run
+$env:TV3_RUN = (Resolve-Path "checkpoint/tv3-live-$id/admit").Path
 docker compose config --services
 docker compose up --build -d
 docker compose ps -a
