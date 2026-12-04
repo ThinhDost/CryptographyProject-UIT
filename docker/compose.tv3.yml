@@ -1,0 +1,57 @@
+# Kiểm chứng luồng F13 trên mạng riêng sau một lần chạy F12 đạt.
+# Chỉ service server build image chung nt219-tv3-verifier để tránh xung đột ghi đè song song ở BuildKit/Compose v5.
+x-client: &client
+  image: nt219-tv3-verifier
+  pull_policy: never
+  depends_on:
+    server:
+      condition: service_healthy
+  entrypoint: ["python", "-m", "src.infra.release_client"]
+  networks: [tv3]
+
+services:
+  server:
+    image: nt219-tv3-verifier
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: verifier
+    command: ["python", "-m", "http.server", "8080", "--directory", "/release"]
+    volumes:
+      - type: bind
+        source: ${TV3_RUN:?Can duong dan tuyet doi den thu muc ADMIT}/release
+        target: /release
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8080/release.json').close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks: [tv3]
+  client-bachmai:
+    <<: *client
+    command: ["--server", "http://server:8080", "--trusted-key", "/keys/trusted.pub", "--state", "/state", "--hospital", "hospital_bach_mai"]
+    volumes:
+      - &key
+        type: bind
+        source: ${TV3_RUN:?Can thu muc ADMIT}/trusted.pub
+        target: /keys/trusted.pub
+        read_only: true
+        bind: {create_host_path: false}
+      - bachmai:/state
+  client-choray:
+    <<: *client
+    command: ["--server", "http://server:8080", "--trusted-key", "/keys/trusted.pub", "--state", "/state", "--hospital", "hospital_cho_ray"]
+    volumes: [*key, "choray:/state"]
+  client-hue:
+    <<: *client
+    command: ["--server", "http://server:8080", "--trusted-key", "/keys/trusted.pub", "--state", "/state", "--hospital", "hospital_hue"]
+    volumes: [*key, "hue:/state"]
+networks:
+  tv3:
+    internal: true
+volumes:
+  bachmai:
+  choray:
+  hue:
