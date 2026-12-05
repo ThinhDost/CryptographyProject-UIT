@@ -1,0 +1,192 @@
+{
+  "schema": "tv1.ablation.v1",
+  "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+  "data_source": "synthetic",
+  "scenarios": [
+    {
+      "scenario_id": "scenario_1",
+      "title": "Baseline Plain FL under DLG",
+      "status": "pending_data",
+      "data_source": "synthetic",
+      "performance_claim_allowed": false,
+      "required_corpora": [
+        "D6"
+      ],
+      "missing_corpora": [
+        "D6"
+      ],
+      "dependency_source": {},
+      "source_files": [],
+      "metrics": [],
+      "notes": "No performance conclusion: required real evidence is absent."
+    },
+    {
+      "scenario_id": "scenario_2",
+      "title": "SecAgg+ Shield & Dropout Recovery",
+      "status": "pending_data",
+      "data_source": "synthetic",
+      "performance_claim_allowed": false,
+      "required_corpora": [
+        "D3",
+        "D6"
+      ],
+      "missing_corpora": [
+        "D6"
+      ],
+      "dependency_source": {
+        "CorpusRecorder": "stub",
+        "check_aggregate": "stub"
+      },
+      "source_files": [
+        "evidence\\d3_secagg\\corpus_d3_secagg_stub.json"
+      ],
+      "metrics": [
+        {
+          "round_id": 1,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.3524999994842801
+        },
+        {
+          "round_id": 2,
+          "norm_bound": 3.0,
+          "aggregate_norm": 0.22360680108197992,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.013200000670622
+        },
+        {
+          "round_id": 3,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.1479999993753154
+        },
+        {
+          "round_id": 4,
+          "norm_bound": 0.0,
+          "aggregate_norm": 0.0,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 0.0
+        }
+      ],
+      "notes": "No performance conclusion: required real evidence is absent."
+    },
+    {
+      "scenario_id": "scenario_3",
+      "title": "SecAgg+ under Backdoor Trojan Attack",
+      "status": "measured",
+      "data_source": "synthetic",
+      "performance_claim_allowed": false,
+      "required_corpora": [
+        "D3",
+        "D7"
+      ],
+      "missing_corpora": [],
+      "dependency_source": {
+        "CorpusRecorder": "stub",
+        "ValidationGate": "stub",
+        "check_aggregate": "stub"
+      },
+      "source_files": [
+        "evidence\\d3_secagg\\corpus_d3_secagg_stub.json",
+        "evidence\\d7_robustness_poisoning\\corpus_d7_robustness_poisoning_stub.json"
+      ],
+      "metrics": [
+        {
+          "round_id": 1,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.3524999994842801
+        },
+        {
+          "round_id": 2,
+          "norm_bound": 3.0,
+          "aggregate_norm": 0.22360680108197992,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.013200000670622
+        },
+        {
+          "round_id": 3,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.1479999993753154
+        },
+        {
+          "round_id": 4,
+          "norm_bound": 0.0,
+          "aggregate_norm": 0.0,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 0.0
+        },
+        {
+          "round_id": 1
+        }
+      ],
+      "notes": "No performance conclusion: required real evidence is absent."
+    },
+    {
+      "scenario_id": "scenario_4",
+      "title": "Full Proposed Architecture",
+      "status": "measured",
+      "data_source": "synthetic",
+      "performance_claim_allowed": false,
+      "required_corpora": [
+        "D3",
+        "D7",
+        "D8"
+      ],
+      "missing_corpora": [],
+      "dependency_source": {
+        "CorpusRecorder": "stub",
+        "PQCProvenance": "stub",
+        "ValidationGate": "stub",
+        "check_aggregate": "stub"
+      },
+      "source_files": [
+        "evidence\\d3_secagg\\corpus_d3_secagg_stub.json",
+        "evidence\\d7_robustness_poisoning\\corpus_d7_robustness_poisoning_stub.json",
+        "evidence\\d8_pqc_provenance\\corpus_d8_pqc_provenance_stub.json"
+      ],
+      "metrics": [
+        {
+          "round_id": 1,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.3524999994842801
+        },
+        {
+          "round_id": 2,
+          "norm_bound": 3.0,
+          "aggregate_norm": 0.22360680108197992,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.013200000670622
+        },
+        {
+          "round_id": 3,
+          "norm_bound": 4.5,
+          "aggregate_norm": 0.37416575022665244,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 1.1479999993753154
+        },
+        {
+          "round_id": 4,
+          "norm_bound": 0.0,
+          "aggregate_norm": 0.0,
+          "clipping_bound": 1.5,
+          "unmask_duration_ms": 0.0
+        },
+        {
+          "round_id": 1
+        },
+        {
+          "round_id": 1
+        }
+      ],
+      "notes": "No performance conclusion: required real evidence is absent."
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+[
+  {
+    "round_id": 1,
+    "success": true,
+    "active_cohort_size": 3,
+    "dropped_clients": [],
+    "surviving_clients": [
+      1,
+      2,
+      3
+    ],
+    "contributing_clients": [
+      1,
+      2,
+      3
+    ],
+    "aggregate_norm": 0.37416575022665244,
+    "norm_bound": 4.5,
+    "norm_check_passed": true,
+    "unmask_duration_ms": 1.3524999994842801,
+    "dependency_source": {
+      "check_aggregate": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "corpus": "D3_secagg",
+    "case": "all_three_clients",
+    "data_source": "synthetic",
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "timestamp": "2026-12-05T05:20:21.209541+00:00"
+  },
+  {
+    "round_id": 2,
+    "success": true,
+    "active_cohort_size": 2,
+    "dropped_clients": [
+      3
+    ],
+    "surviving_clients": [
+      1,
+      2
+    ],
+    "contributing_clients": [
+      1,
+      2
+    ],
+    "aggregate_norm": 0.22360680108197992,
+    "norm_bound": 3.0,
+    "norm_check_passed": true,
+    "unmask_duration_ms": 1.013200000670622,
+    "dependency_source": {
+      "check_aggregate": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "corpus": "D3_secagg",
+    "case": "drop_before_upload",
+    "data_source": "synthetic",
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "timestamp": "2026-12-05T05:20:21.210642+00:00"
+  },
+  {
+    "round_id": 3,
+    "success": true,
+    "active_cohort_size": 2,
+    "dropped_clients": [
+      3
+    ],
+    "surviving_clients": [
+      1,
+      2
+    ],
+    "contributing_clients": [
+      1,
+      2,
+      3
+    ],
+    "aggregate_norm": 0.37416575022665244,
+    "norm_bound": 4.5,
+    "norm_check_passed": true,
+    "unmask_duration_ms": 1.1479999993753154,
+    "dependency_source": {
+      "check_aggregate": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "corpus": "D3_secagg",
+    "case": "drop_after_upload",
+    "data_source": "synthetic",
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "timestamp": "2026-12-05T05:20:21.218475+00:00"
+  },
+  {
+    "round_id": 4,
+    "success": false,
+    "active_cohort_size": 1,
+    "dropped_clients": [
+      2,
+      3
+    ],
+    "surviving_clients": [
+      1
+    ],
+    "contributing_clients": [],
+    "aggregate_norm": 0.0,
+    "norm_bound": 0.0,
+    "norm_check_passed": false,
+    "unmask_duration_ms": 0.0,
+    "dependency_source": {
+      "check_aggregate": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 2147483647,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "corpus": "D3_secagg",
+    "case": "live_below_threshold",
+    "data_source": "synthetic",
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "timestamp": "2026-12-05T05:20:21.226153+00:00"
+  }
+]
