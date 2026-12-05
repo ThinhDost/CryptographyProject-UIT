@@ -1,0 +1,13 @@
+{
+  "round_id": 6,
+  "client_id": "hospital_hue",
+  "dataset_samples": 1056,
+  "local_epochs": 3,
+  "batch_size": 32,
+  "local_train_loss": 0.157,
+  "local_train_acc": 94.7,
+  "update_l2_norm": 0.5814,
+  "payload_bytes_sent": 177600,
+  "local_duration_s": 1.081,
+  "timestamp": "2026-10-18T14:35:40.590733+00:00"
+}

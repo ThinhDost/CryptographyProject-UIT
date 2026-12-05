@@ -1,0 +1,29 @@
+{
+  "round_id": 9,
+  "event": "Round_Enrollment",
+  "active_clients": [
+    "hospital_bach_mai",
+    "hospital_cho_ray",
+    "hospital_hue"
+  ],
+  "total_clients": 3,
+  "total_cohort_samples": 5856,
+  "clients_metadata": [
+    {
+      "client_id": "hospital_bach_mai",
+      "samples": 2400,
+      "proportion": 0.4098
+    },
+    {
+      "client_id": "hospital_cho_ray",
+      "samples": 2400,
+      "proportion": 0.4098
+    },
+    {
+      "client_id": "hospital_hue",
+      "samples": 1056,
+      "proportion": 0.1803
+    }
+  ],
+  "timestamp": "2026-10-18T14:35:53.857255+00:00"
+}

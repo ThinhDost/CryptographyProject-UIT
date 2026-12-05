@@ -1,0 +1,23 @@
+{
+  "round_id": 4,
+  "event": "Baseline_Privacy_Risk_Assessment",
+  "eval_date": "2026-10-16T03:05:43Z",
+  "findings": [
+    {
+      "batch_size": 1,
+      "ssim": 0.7078,
+      "psnr_db": 19.38,
+      "risk": "CRITICAL_DIRECT_LEAKAGE",
+      "duration_s": 2.17
+    },
+    {
+      "batch_size": 2,
+      "ssim": 0.038,
+      "psnr_db": 12.89,
+      "risk": "MODERATE_LEAKAGE",
+      "duration_s": 2.91
+    }
+  ],
+  "conclusion": "In-Transit TLS 1.3 is INSUFFICIENT. In-Processing Secure Aggregation is MANDATORY.",
+  "observation": "When batch size B=1, raw gradients allow direct structural reconstruction of patient chest X-rays. While B=2 reduces SSIM, gradient superposition still leaks significant spatial features. Because semi-honest aggregators possess unencrypted local gradients under plain TLS 1.3, cryptographic SecAgg+ with pairwise and double masking is indispensable."
+}

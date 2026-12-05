@@ -5,7 +5,8 @@
 > **Đề tài:** Topic 23 — Đề tài Hẹp 1 (Phiên bản Đồ án Môn học 3 Tín chỉ, 12 tuần liên tục)  
 > **Khả lập:** 100% trên CPU Laptop thông thường (không cần GPU chuyên dụng)  
 > 📖 **Dành cho Thành viên:** Xem quy tắc làm việc nhóm tại [CONTRIBUTING.md](CONTRIBUTING.md)  
-> 🤖 **Dành cho AI Agents:** Xem đặc tả bối cảnh và quy tắc vận hành tại [AGENTS.md](AGENTS.md)
+> 🤖 **Dành cho AI Agents:** Xem đặc tả bối cảnh và quy tắc vận hành tại [AGENTS.md](AGENTS.md)  
+> 📋 **Kế hoạch Đề tài 12 tuần:** Xem chi tiết tại [docs/spec/Ke_Hoach_Do_An_Mon_Hoc_12_Tuan_De_Tai_Hep_1.md](docs/spec/Ke_Hoach_Do_An_Mon_Hoc_12_Tuan_De_Tai_Hep_1.md)
 
 ---
 
