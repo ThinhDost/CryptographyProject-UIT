@@ -1,0 +1,16 @@
+[
+  {
+    "corpus": "D8_pqc",
+    "round_id": 1,
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "data_source": "synthetic",
+    "dependency_source": {
+      "PQCProvenance": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "status": "pending_dependency",
+    "signature_bytes": 0,
+    "reason": "TV3 ML-DSA-65 provenance module is not on the local branch",
+    "timestamp": "2026-12-05T05:20:21.307496+00:00"
+  }
+]

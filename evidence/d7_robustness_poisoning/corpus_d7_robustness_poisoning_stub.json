@@ -1,0 +1,19 @@
+[
+  {
+    "corpus": "D7_robustness",
+    "round_id": 1,
+    "commit_hash": "35662300e9d0007dc8e60cafdc4ffb8ff0d0c5b6",
+    "data_source": "synthetic",
+    "dependency_source": {
+      "ValidationGate": "stub",
+      "CorpusRecorder": "stub"
+    },
+    "decision": "REJECT",
+    "validation_passed": false,
+    "previous_model_hash": "49dd9e92b1e9a75cc2d008fcb9b99f8d86af71d853f2e7bdb5f884884860fdeb",
+    "candidate_model_hash": "02e748aabfc146fcc4d41f537bda1862f67452a802a5b999b7d48f525d3fba7e",
+    "version_before": 1,
+    "reason": "synthetic reject contract",
+    "timestamp": "2026-12-05T05:20:21.270915+00:00"
+  }
+]
