@@ -16,10 +16,13 @@ try:
     )
 
     PQC_SOURCE = "real"
-except ImportError:
+    PQC_IMPORT_ERROR: Optional[str] = None
+except ImportError as exc:
     PQC_SOURCE = "stub"
+    PQC_IMPORT_ERROR = str(exc)
     warnings.warn(
-        "[STUB] PQC provenance APIs thay cho src.pqc.provenance – chưa tích hợp",
+        "[STUB] PQC provenance APIs thay cho src.pqc.provenance – chưa tích hợp; "
+        f"import error: {exc}",
         RuntimeWarning,
         stacklevel=2,
     )
