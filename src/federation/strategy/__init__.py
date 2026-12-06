@@ -36,7 +36,13 @@ from src.common.config import (
     L2_NORM_CLIPPING_BOUND,
     HOSPITAL_CLIENTS,
 )
-from src.federation.server import SecAggServer, SecAggRoundResult, RoundManifest, ClientStatus
+from src.federation.server import (
+    SecAggServer,
+    SecAggRoundResult,
+    RoundManifest,
+    ClientStatus,
+    _repository_commit_hash,
+)
 from src.federation._compat.evidence_compat import EVIDENCE_SOURCE, ZEROIZE_SOURCE
 from src.federation._compat.gate_compat import VALIDATION_GATE_SOURCE
 from src.federation._compat.pqc_compat import PQC_SOURCE
@@ -354,14 +360,22 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                 self.validation_gate_fn,
             )
         else:
-            self.secagg_server.commit_candidate(candidate_model)
-            validation_metrics["version_after"] = self.secagg_server.version_monotonic
+            # A missing F12 callback is fail-closed: an unvalidated candidate
+            # must never become the committed model or reach F13 release.
+            validation_passed = False
+            validation_metrics.update(
+                {
+                    "decision": "REJECT",
+                    "reason": "F12 ValidationGate callback is required before commit",
+                }
+            )
 
         # Record validation evidence (Corpus D7 - Robustness).
         if self.evidence_recorder_fn:
             val_evidence = {
                 "corpus": "D7_robustness",
                 "round": server_round,
+                "commit_hash": _repository_commit_hash(),
                 **validation_metrics,
                 "validation_passed": validation_passed,
                 "data_source": self.data_source,
@@ -430,6 +444,7 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                         {
                             "corpus": "D8_pqc",
                             "round": server_round,
+                            "commit_hash": _repository_commit_hash(),
                             "decision": "REJECT",
                             "reason": f"release acceptance failed: {exc}",
                             "data_source": self.data_source,
@@ -449,6 +464,7 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                 pqc_evidence = {
                     "corpus": "D8_pqc",
                     "round": server_round,
+                    "commit_hash": _repository_commit_hash(),
                     "version_monotonic": self.secagg_server.version_monotonic,
                     "algorithm": "ML-DSA-65",
                     "signature_bytes": len(release_envelope.get("signature", "")) // 2,

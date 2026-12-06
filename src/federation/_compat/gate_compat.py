@@ -7,7 +7,7 @@ semantics and refuses to fake an F12 validation decision.
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 
@@ -23,24 +23,37 @@ try:
     from src.robustness.validation_gate import check_aggregate as _real_check_aggregate
 
     CHECK_AGGREGATE_SOURCE = "real"
-except ImportError:
+    CHECK_AGGREGATE_IMPORT_ERROR: Optional[str] = None
+except ImportError as exc:
     _real_check_aggregate = None
     CHECK_AGGREGATE_SOURCE = "stub"
+    CHECK_AGGREGATE_IMPORT_ERROR = str(exc)
     warnings.warn(
-        "[STUB] check_aggregate thay cho src.robustness.validation_gate – chưa tích hợp",
+        "[STUB] check_aggregate thay cho src.robustness.validation_gate – chưa tích hợp; "
+        f"import error: {exc}",
         RuntimeWarning,
         stacklevel=2,
     )
 
 
-def check_aggregate(total: np.ndarray, contributors: int) -> bool:
-    """Return whether the pre-average total satisfies ``||total|| <= contributors*C``."""
+def check_aggregate(total: np.ndarray, contributors: int) -> tuple[bool, float, float]:
+    """Return ``(passed, norm, bound)`` for the pre-average F10 total.
+
+    The tuple is the frozen TV3 contract.  The adapter keeps the norm and
+    dynamic bound available to the server so D3 evidence records the exact
+    values checked by TV3, rather than recomputing or hard-coding them.
+    """
 
     if _real_check_aggregate is not None:
         result: Any = _real_check_aggregate(total, contributors)
-        # TV3 currently returns (passed, norm, bound), while the TV1 strategy
-        # contract consumes the decision.  Normalize only at this boundary.
-        return bool(result[0] if isinstance(result, tuple) else result)
+        if isinstance(result, (tuple, list)) and len(result) == 3:
+            passed, norm, bound = result
+            return bool(passed), float(norm), float(bound)
+        # Keep compatibility with an older TV3 boolean-only implementation
+        # while preserving the current tuple contract for TV1 callers.
+        norm = float(np.linalg.norm(total.astype(np.float64)))
+        bound = float(contributors * L2_NORM_CLIPPING_BOUND)
+        return bool(result), norm, bound
 
     # TODO(TV3-01): thay bằng bản thật khi có
     if type(contributors) is not int or not THRESHOLD_T <= contributors <= NUM_CLIENTS_N:
@@ -50,17 +63,21 @@ def check_aggregate(total: np.ndarray, contributors: int) -> bool:
     if not np.isfinite(total).all():
         raise ValueError("total contains NaN or infinity")
     norm = float(np.linalg.norm(total.astype(np.float64)))
-    return norm <= contributors * L2_NORM_CLIPPING_BOUND + 1e-6
+    bound = float(contributors * L2_NORM_CLIPPING_BOUND)
+    return norm <= bound + 1e-6, norm, bound
 
 
 try:
-    from src.robustness.validation_gate import ValidationGate as ValidationGate
+    from src.robustness.evaluation_harness import ValidationGate as ValidationGate
 
     VALIDATION_GATE_SOURCE = "real"
-except ImportError:
+    VALIDATION_GATE_IMPORT_ERROR: Optional[str] = None
+except ImportError as exc:
     VALIDATION_GATE_SOURCE = "stub"
+    VALIDATION_GATE_IMPORT_ERROR = str(exc)
     warnings.warn(
-        "[STUB] ValidationGate thay cho src.robustness.validation_gate – chưa tích hợp",
+        "[STUB] ValidationGate thay cho src.robustness.evaluation_harness – chưa tích hợp; "
+        f"import error: {exc}",
         RuntimeWarning,
         stacklevel=2,
     )

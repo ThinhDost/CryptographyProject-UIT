@@ -81,7 +81,14 @@ def _run_case(
                 },
             )
     result = server.perform_secure_aggregation()
-    evidence = server.get_round_evidence(result)
+    reference_aggregate = sum(
+        (deltas[idx].astype(np.float64) for idx in submitted_clients),
+        start=np.zeros(TOTAL_MODEL_PARAMS, dtype=np.float64),
+    )
+    evidence = server.get_round_evidence(
+        result,
+        reference_aggregate=reference_aggregate if result.success else None,
+    )
     evidence.update(
         {
             "corpus": "D3_secagg",
@@ -131,7 +138,7 @@ def generate_reference_evidence() -> None:
             "dependency_source": {"PQCProvenance": PQC_SOURCE, "CorpusRecorder": EVIDENCE_SOURCE},
             "status": "pending_dependency",
             "signature_bytes": 0,
-            "reason": "TV3 ML-DSA-65 provenance module is not on the local branch",
+            "reason": "Synthetic control record; run again with a real ML-DSA-65 key and TV3 recorder",
         }
     )
 

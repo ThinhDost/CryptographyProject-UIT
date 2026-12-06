@@ -86,7 +86,8 @@ def _load_heldout(path: Path) -> tuple[Any, Any, Any, Any]:
             raise ValueError(f"{image_key} must be uint8 with shape (N,28,28)")
         if labels.ndim not in (1, 2) or labels.shape[0] != images.shape[0]:
             raise ValueError(f"{label_key} has incompatible shape")
-        image_tensor = torch.from_numpy(images.astype(np.float32) / 255.0).unsqueeze(1)
+        # Match TV2's ToTensor + Normalize(mean=.5, std=.5) contract: [-1, 1].
+        image_tensor = torch.from_numpy(images.astype(np.float32) / 127.5 - 1.0).unsqueeze(1)
         label_tensor = torch.from_numpy(labels.reshape(-1).astype(np.int64))
         return DataLoader(TensorDataset(image_tensor, label_tensor), batch_size=32, shuffle=False)
 

@@ -16,6 +16,7 @@ Integrates with:
 """
 import hashlib
 import secrets
+import subprocess
 import time
 from typing import Callable, Dict, List, Mapping, Optional, Tuple, Sequence, Any
 from dataclasses import dataclass, field
@@ -33,6 +34,20 @@ from src.common.config import (
 from src.crypto.shamir_math import ShamirMath, ShamirShare
 from src.crypto.prg import CryptographicPRG, zeroize_bytes
 from src.federation._compat.gate_compat import CHECK_AGGREGATE_SOURCE, check_aggregate
+
+
+def _repository_commit_hash() -> str:
+    """Return the commit that produced an evidence record, if available."""
+
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
 
 
 class ClientStatus(Enum):
@@ -419,6 +434,7 @@ class SecAggServer:
                     success=False,
                     dropped_clients=dropped_clients,
                     surviving_clients=surviving_clients,
+                    norm_bound=len(surviving_clients) * self.clipping_bound,
                     error_message=str(exc),
                 )
             surviving_clients = self.active_cohort.copy()
@@ -439,6 +455,7 @@ class SecAggServer:
                 error_message=f"Insufficient surviving clients: {len(surviving_clients)} < {self.t}",
                 dropped_clients=dropped_clients,
                 surviving_clients=surviving_clients,
+                norm_bound=len(surviving_clients) * self.clipping_bound,
             )
 
         contributing_clients = sorted(
@@ -451,6 +468,7 @@ class SecAggServer:
                 error_message="No uploaded masked vectors",
                 dropped_clients=dropped_clients,
                 surviving_clients=surviving_clients,
+                norm_bound=0.0,
             )
 
         # Step 1: Sum uploaded masked vectors (F8 - Secure Aggregation).
@@ -463,41 +481,57 @@ class SecAggServer:
                 raise RuntimeError(f"Missing masked vector from client {idx}")
             Y += client.masked_vector
 
-        # Step 2: Recover and subtract self-masks for every uploaded vector.
-        for idx in contributing_clients:
-            recovered_b = self._recover_submitted_seed(idx)
+        try:
+            # Step 2: Recover and subtract self-masks for every uploaded vector.
+            for idx in contributing_clients:
+                recovered_b = self._recover_submitted_seed(idx)
 
-            with CryptographicPRG(recovered_b) as prg:
-                mask = prg.generate_float_array(self.param_dimension).astype(np.float64)
-                Y -= mask
-
-        # Step 3: Remove pairwise masks from live uploaders that masked with a
-        # client that dropped before F7.  Pairwise masks between two uploaded
-        # clients already cancel in Y and require no reveal.
-        dropped_before_upload = {
-            idx for idx in dropped_clients if self.clients[idx].masked_vector is None
-        }
-        for owner_idx in contributing_clients:
-            owner = self.clients[owner_idx]
-            for dropped_idx in sorted(dropped_before_upload.intersection(owner.masking_cohort)):
-                recovered_s = self._recover_submitted_pairwise_seed(owner_idx, dropped_idx)
-
-                with CryptographicPRG(recovered_s) as prg:
+                with CryptographicPRG(recovered_b) as prg:
                     mask = prg.generate_float_array(self.param_dimension).astype(np.float64)
-                    # Determine sign based on lexicographical ordering
-                    if owner_idx < dropped_idx:
-                        # owner added +PRG(s_{i,dropped}), so SUBTRACT it
-                        Y -= mask
-                    else:
-                        # owner subtracted -PRG(s_{dropped,i}), so ADD it back
-                        Y += mask
+                    Y -= mask
+
+            # Step 3: Remove pairwise masks from live uploaders that masked with a
+            # client that dropped before F7.  Pairwise masks between two uploaded
+            # clients already cancel in Y and require no reveal.
+            dropped_before_upload = {
+                idx for idx in dropped_clients if self.clients[idx].masked_vector is None
+            }
+            for owner_idx in contributing_clients:
+                owner = self.clients[owner_idx]
+                for dropped_idx in sorted(dropped_before_upload.intersection(owner.masking_cohort)):
+                    recovered_s = self._recover_submitted_pairwise_seed(owner_idx, dropped_idx)
+
+                    with CryptographicPRG(recovered_s) as prg:
+                        mask = prg.generate_float_array(self.param_dimension).astype(np.float64)
+                        # Determine sign based on lexicographical ordering
+                        if owner_idx < dropped_idx:
+                            # owner added +PRG(s_{i,dropped}), so SUBTRACT it
+                            Y -= mask
+                        else:
+                            # owner subtracted -PRG(s_{dropped,i}), so ADD it back
+                            Y += mask
+        except (RuntimeError, ValueError) as exc:
+            # Missing or malformed F9 material stops this round without ever
+            # exposing a partially unmasked model or changing committed state.
+            return SecAggRoundResult(
+                round_id=self.current_round,
+                success=False,
+                dropped_clients=dropped_clients,
+                surviving_clients=surviving_clients,
+                contributing_clients=contributing_clients,
+                norm_bound=len(contributing_clients) * self.clipping_bound,
+                unmask_duration_ms=(time.perf_counter() - self._unmasking_started_at) * 1000.0
+                if self._unmasking_started_at is not None
+                else 0.0,
+                error_message=f"Unmasking failed: {exc}",
+            )
 
         # At this point, Y = sum of the uploaded deltas.
 
         # Step 4: Aggregate Norm Verification (Flow F10)
-        aggregate_norm = float(np.linalg.norm(Y))
-        norm_bound = len(contributing_clients) * self.clipping_bound
-        norm_check_passed = check_aggregate(Y, len(contributing_clients))
+        norm_check_passed, aggregate_norm, norm_bound = check_aggregate(
+            Y, len(contributing_clients)
+        )
         unmask_duration_ms = (
             (time.perf_counter() - self._unmasking_started_at) * 1000.0
             if self._unmasking_started_at is not None
@@ -608,12 +642,22 @@ class SecAggServer:
         self._unmasking_started_at = None
         self.round_phase = RoundPhase.FINALIZED
 
-    def get_round_evidence(self, result: SecAggRoundResult) -> Dict[str, Any]:
+    def get_round_evidence(
+        self,
+        result: SecAggRoundResult,
+        reference_aggregate: Optional[np.ndarray] = None,
+    ) -> Dict[str, Any]:
         """
         Generate evidence record for this round (Corpus D3 - SecAgg+ Protocol).
+
+        ``reference_aggregate`` is supplied only by a controlled reference
+        harness, never by production clients.  When present, the measured
+        maximum absolute decoding error is recorded without giving the
+        production server a second view of private client updates.
         """
-        return {
+        evidence: Dict[str, Any] = {
             "round_id": result.round_id,
+            "commit_hash": _repository_commit_hash(),
             "success": result.success,
             "active_cohort_size": len(result.surviving_clients),
             "dropped_clients": result.dropped_clients,
@@ -633,6 +677,18 @@ class SecAggServer:
             "shamir_total_shares": self.n,
             "model_parameter_count": self.param_dimension,
         }
+        if reference_aggregate is not None:
+            if result.global_model_update is None:
+                raise ValueError("A successful aggregate is required for decode-error measurement")
+            if reference_aggregate.shape != (self.param_dimension,):
+                raise ValueError("reference_aggregate has an invalid model shape")
+            recovered = result.global_model_update.astype(np.float64) * len(
+                result.contributing_clients
+            )
+            evidence["decode_error_max_abs"] = float(
+                np.max(np.abs(recovered - reference_aggregate.astype(np.float64)))
+            )
+        return evidence
 
 
 # Convenience function for testing/integration

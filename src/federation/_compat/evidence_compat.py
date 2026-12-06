@@ -10,22 +10,25 @@ try:
     from src.infra.corpus_recorder import CorpusRecorder
 
     EVIDENCE_SOURCE = "real"
+    EVIDENCE_IMPORT_ERROR: str | None = None
 
     def record_event(event: dict[str, Any]) -> None:
         """Record through the real TV3 file-locking recorder."""
 
         CorpusRecorder().record_event(event)
 
-except ImportError:
+except ImportError as exc:
     CorpusRecorder = None  # type: ignore[assignment]
     EVIDENCE_SOURCE = "stub"
+    EVIDENCE_IMPORT_ERROR = str(exc)
     import json
     import os
     from pathlib import Path
     from datetime import datetime, timezone
 
     warnings.warn(
-        "[STUB] CorpusRecorder.record_event thay cho src.infra.corpus_recorder – chưa tích hợp",
+        "[STUB] CorpusRecorder.record_event thay cho src.infra.corpus_recorder – chưa tích hợp; "
+        f"import error: {exc}",
         RuntimeWarning,
         stacklevel=2,
     )
@@ -74,16 +77,19 @@ try:
     from src.pqc.mldsa_signer import MLDSASigner
 
     ZEROIZE_SOURCE = "real"
+    ZEROIZE_IMPORT_ERROR: str | None = None
 
     def zeroize(buffer: bytearray) -> None:
         """Use TV3's bytearray zeroizer when available."""
 
         MLDSASigner.zeroize(buffer)
 
-except ImportError:
+except ImportError as exc:
     ZEROIZE_SOURCE = "stub"
+    ZEROIZE_IMPORT_ERROR = str(exc)
     warnings.warn(
-        "[STUB] zeroize thay cho TV3 zeroization API – chưa tích hợp",
+        "[STUB] zeroize thay cho TV3 zeroization API – chưa tích hợp; "
+        f"import error: {exc}",
         RuntimeWarning,
         stacklevel=2,
     )
