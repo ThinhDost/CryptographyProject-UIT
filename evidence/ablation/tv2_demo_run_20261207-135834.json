@@ -1,0 +1,113 @@
+{
+  "event": "TV2_Live_Demo_Run",
+  "live": false,
+  "scenes": {
+    "scene1": {
+      "clean_acc": 83.33,
+      "dlg": {
+        "A_plain_init_DLG": {
+          "n": 24,
+          "ssim_mean": 0.7756,
+          "ssim_std": 0.0459,
+          "ssim_min": 0.6754,
+          "ssim_max": 0.8385,
+          "psnr_mean": 22.33,
+          "psnr_std": 2.72,
+          "label_accuracy": 1.0,
+          "duration_s_mean": 5.4
+        },
+        "A_plain_init_InvertingGradients": {
+          "n": 24,
+          "ssim_mean": 0.9429,
+          "ssim_std": 0.0269,
+          "ssim_min": 0.8655,
+          "ssim_max": 0.9714,
+          "psnr_mean": 30.36,
+          "psnr_std": 3.98,
+          "label_accuracy": 1.0,
+          "duration_s_mean": 10.65
+        },
+        "B_plain_trained_DLG": {
+          "n": 8,
+          "ssim_mean": 0.1237,
+          "ssim_std": 0.3017,
+          "ssim_min": -0.1203,
+          "ssim_max": 0.9099,
+          "psnr_mean": 10.41,
+          "psnr_std": 7.18,
+          "label_accuracy": 1.0,
+          "duration_s_mean": 0.83
+        },
+        "B_plain_trained_InvertingGradients": {
+          "n": 8,
+          "ssim_mean": 0.9266,
+          "ssim_std": 0.062,
+          "ssim_min": 0.7955,
+          "ssim_max": 0.9757,
+          "psnr_mean": 30.34,
+          "psnr_std": 4.41,
+          "label_accuracy": 1.0,
+          "duration_s_mean": 8.39
+        },
+        "C_secagg_masked_upload_InvertingGradients": {
+          "n": 8,
+          "ssim_mean": 0.0275,
+          "ssim_std": 0.0321,
+          "ssim_min": -0.0008,
+          "ssim_max": 0.0989,
+          "psnr_mean": 9.37,
+          "psnr_std": 0.34,
+          "label_accuracy": 0.5,
+          "duration_s_mean": 11.5
+        },
+        "D_secagg_aggregate_of_3_InvertingGradients": {
+          "n": 8,
+          "ssim_mean": 0.4149,
+          "ssim_std": 0.2191,
+          "ssim_min": -0.0052,
+          "ssim_max": 0.6863,
+          "psnr_mean": 16.05,
+          "psnr_std": 3.01,
+          "label_accuracy": 0.5,
+          "duration_s_mean": 11.29
+        }
+      }
+    },
+    "scene2": {
+      "clean_acc": 83.33,
+      "dropout_round": 10,
+      "decode_error": 1.862645149230957e-09
+    },
+    "scene3": {
+      "pre": [
+        85.26,
+        2.05
+      ],
+      "post": [
+        68.11,
+        100.0
+      ]
+    },
+    "scene4": {
+      "clean_acc": 84.29,
+      "asr": 1.79,
+      "rejections": {
+        "F10": 1,
+        "F12": 3,
+        "aborted": 0
+      },
+      "pqc_blocked": "9/9"
+    }
+  },
+  "elapsed_s": 0.0,
+  "evidence_files": {
+    "1": "evidence\\ablation\\tv2_scenario1.json",
+    "2": "evidence\\ablation\\tv2_scenario2.json",
+    "3": "evidence\\ablation\\tv2_scenario3.json",
+    "4": "evidence\\ablation\\tv2_scenario4.json",
+    "dlg": "evidence\\d6_privacy_attacks\\tv2_dlg_study.json",
+    "sweep": "evidence\\ablation\\tv2_gamma_sweep.json",
+    "pqc": "evidence\\d8_pqc_provenance\\tv2_tamper_rollback_attacks.json"
+  },
+  "timestamp": "2026-12-07T06:58:34.951783+00:00"
+}

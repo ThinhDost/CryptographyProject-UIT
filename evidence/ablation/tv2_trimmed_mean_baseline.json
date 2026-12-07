@@ -1,0 +1,124 @@
+{
+  "corpus": "D7_robustness_poisoning",
+  "event": "TrimmedMean_vs_FedAvg_Plain_FL",
+  "data_source": "real",
+  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "aggregator": "coordinate-wise trimmed mean, beta=0.2 -> k=1 of n=3 (= coordinate-wise median)",
+  "requires_individual_updates": true,
+  "compatible_with_secagg": false,
+  "results": {
+    "fedavg_clean": {
+      "final_test_clean_acc": 83.33,
+      "final_test_asr": 0.77,
+      "clean_acc_per_round": [
+        85.58,
+        84.78,
+        86.54,
+        85.1,
+        83.97,
+        85.42,
+        85.1,
+        83.49,
+        85.26,
+        83.33
+      ],
+      "asr_per_round": [
+        3.85,
+        4.62,
+        4.36,
+        3.08,
+        2.31,
+        2.56,
+        2.82,
+        1.03,
+        2.05,
+        0.77
+      ]
+    },
+    "fedavg_backdoor": {
+      "final_test_clean_acc": 68.11,
+      "final_test_asr": 100.0,
+      "clean_acc_per_round": [
+        85.58,
+        84.78,
+        86.54,
+        85.1,
+        83.97,
+        85.42,
+        85.1,
+        83.49,
+        85.26,
+        68.11
+      ],
+      "asr_per_round": [
+        3.85,
+        4.62,
+        4.36,
+        3.08,
+        2.31,
+        2.56,
+        2.82,
+        1.03,
+        2.05,
+        100.0
+      ]
+    },
+    "trimmed_mean_clean": {
+      "final_test_clean_acc": 84.29,
+      "final_test_asr": 0.77,
+      "clean_acc_per_round": [
+        62.5,
+        87.34,
+        84.46,
+        83.65,
+        82.69,
+        85.1,
+        84.94,
+        83.17,
+        84.46,
+        84.29
+      ],
+      "asr_per_round": [
+        0.0,
+        9.74,
+        3.08,
+        2.82,
+        0.77,
+        3.33,
+        2.82,
+        1.03,
+        1.03,
+        0.77
+      ]
+    },
+    "trimmed_mean_backdoor": {
+      "final_test_clean_acc": 88.94,
+      "final_test_asr": 5.13,
+      "clean_acc_per_round": [
+        62.5,
+        87.34,
+        84.46,
+        83.65,
+        82.69,
+        85.1,
+        84.94,
+        83.17,
+        84.46,
+        88.94
+      ],
+      "asr_per_round": [
+        0.0,
+        9.74,
+        3.08,
+        2.82,
+        0.77,
+        3.33,
+        2.82,
+        1.03,
+        1.03,
+        5.13
+      ]
+    }
+  },
+  "timestamp": "2026-12-07T06:58:20.398369+00:00"
+}
