@@ -1,0 +1,82 @@
+% Báo cáo kỹ thuật NT219 - Đề tài 23 - Phần TV2: Chương 4 và Chương 5
+% Biên dịch: tectonic tv2_chapters.tex   (hoặc XeLaTeX trên Overleaf; tải kèm thư mục figures/)
+% Khi ghép vào báo cáo chung: chỉ cần \input{ch4_ml_pipeline} và \input{ch5_attacks_evaluation}.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
+  \setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf,BoldItalicFont=lmsans10-boldoblique.otf]
+  \setmonofont{lmmono10-regular.otf}
+\fi
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{navy}{HTML}{14284B}
+\definecolor{accent}{HTML}{1F6FB2}
+\definecolor{soft}{HTML}{EEF0FB}
+\definecolor{warn}{HTML}{B5462E}
+\definecolor{ok}{HTML}{2E7D32}
+
+\graphicspath{{figures/}}
+\renewcommand{\thesection}{\arabic{section}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{Chương \thesection.}{0.6em}{}[{\color{accent}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection}{0.6em}{}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\newtcolorbox{note}[1][]{colback=soft,colframe=accent,boxrule=0.5pt,arc=1mm,left=2mm,right=2mm,top=1mm,bottom=1mm,#1}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\begin{center}
+  {\small NT219 / NT2205 · Mật mã học và Ứng dụng · Đề tài 23 (Đề tài Hẹp 1) · UIT -- ĐHQG-HCM}\\[4pt]
+  {\Large\bfseries\color{navy} BÁO CÁO KỸ THUẬT -- PHẦN THÀNH VIÊN 2}\\[2pt]
+  {\large Pipeline Học máy Liên kết trên MedMNIST và Tấn công Đối kháng}\\[4pt]
+  {\small Nhánh \code{feature/tv2-ml-attacks} · số liệu từ evidence có \code{commit\_hash} · 07/12/2026}
+\end{center}
+
+\tableofcontents
+\bigskip
+
+\setcounter{section}{3}
+\input{ch4_ml_pipeline}
+\input{ch5_attacks_evaluation}
+
+\begin{thebibliography}{9}
+\bibitem{zhu2019} L. Zhu, Z. Liu, S. Han. \emph{Deep Leakage from Gradients}. NeurIPS 2019.
+\bibitem{geiping2020} J. Geiping, H. Bauermeister, H. Dröge, M. Moeller. \emph{Inverting Gradients -- How easy is it to break privacy in federated learning?} NeurIPS 2020.
+\bibitem{bagdasaryan2020} E. Bagdasaryan, A. Veit, Y. Hua, D. Estrin, V. Shmatikov. \emph{How To Backdoor Federated Learning}. AISTATS 2020.
+\bibitem{bonawitz2017} K. Bonawitz et al. \emph{Practical Secure Aggregation for Privacy-Preserving Machine Learning}. ACM CCS 2017.
+\bibitem{bell2020} J. H. Bell, K. A. Bonawitz, A. Gascón, T. Lepoint, M. Raykova. \emph{Secure Single-Server Aggregation with (Poly)Logarithmic Overhead}. ACM CCS 2020.
+\bibitem{mcmahan2017} B. McMahan et al. \emph{Communication-Efficient Learning of Deep Networks from Decentralized Data}. AISTATS 2017.
+\bibitem{yin2018} D. Yin, Y. Chen, K. Ramchandran, P. Bartlett. \emph{Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates}. ICML 2018.
+\bibitem{yang2023} J. Yang et al. \emph{MedMNIST v2 -- A large-scale lightweight benchmark for 2D and 3D biomedical image classification}. Scientific Data, 2023.
+\bibitem{wang2004} Z. Wang, A. Bovik, H. Sheikh, E. Simoncelli. \emph{Image Quality Assessment: From Error Visibility to Structural Similarity}. IEEE TIP, 2004.
+\end{thebibliography}
+
+\end{document}

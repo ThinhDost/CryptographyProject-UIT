@@ -1,0 +1,364 @@
+% ============================================================================
+% CHƯƠNG 5 - TẤN CÔNG ĐỐI KHÁNG VÀ ĐÁNH GIÁ THỰC NGHIỆM (TV2)
+% ============================================================================
+\section{Tấn công Đối kháng và Đánh giá Thực nghiệm}
+\label{chap:attacks}
+
+Chương này hiện thực các tấn công dùng để kiểm chứng ba trụ cột của hệ thống, rồi đo hiệu quả
+của từng lớp phòng vệ trong bốn kịch bản vàng:
+\begin{itemize}
+  \item tấn công nghịch đảo gradient của server tò mò (Màn 1--2);
+  \item Backdoor Trojan với Constrain-and-Scale của bệnh viện phản bội (Màn 3--4);
+  \item tấn công sửa đổi và quay lùi phiên bản lên mặt phẳng điều khiển PQC.
+\end{itemize}
+Bảng~\ref{tab:target-vs-measured} cuối chương tách bạch \emph{mục tiêu thiết kế} và \emph{số đo thực tế}.
+
+% ----------------------------------------------------------------------------
+\subsection{Mô hình đe dọa dùng để kiểm chứng}
+
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+Đối thủ & Khả năng & Lớp phòng vệ bị thử \\
+\midrule
+Server tò mò (honest-but-curious) & Tuân thủ giao thức; biết kiến trúc và trọng số mô hình; đọc mọi dữ liệu nhận được & SecAgg+ (F6--F9) \\
+TW Huế phản bội & Kiểm soát hoàn toàn mã của mình: đầu độc dữ liệu, khuếch đại cập nhật, \textbf{không gọi} \code{clip\_l2} & F5, F10, F12 \\
+Kẻ tấn công mạng & Sửa hoặc phát lại manifest, checkpoint; dùng chữ ký của loại thông điệp khác & F2/F3, F13 \\
+\bottomrule
+\end{tabularx}
+
+% ----------------------------------------------------------------------------
+\subsection{Tấn công nghịch đảo gradient}
+
+\subsubsection{Khôi phục nhãn bằng giải tích}
+Với cross-entropy, gradient theo logit là $\partial \mathcal{L}/\partial z = \operatorname{softmax}(z) - e_y$,
+nên $\partial \mathcal{L}/\partial W_{\text{FC2}} = (\operatorname{softmax}(z) - e_y)\,h^\top$ với
+$h = \operatorname{ReLU}(\cdot) \ge 0$. Hàng của lớp đúng là hàng duy nhất có hệ số âm, nên
+\begin{equation}
+y^\star = \arg\min_c \sum_j \Big(\frac{\partial \mathcal{L}}{\partial W_{\text{FC2}}}\Big)_{c,j}.
+\end{equation}
+Phép này đúng 100\% trong mọi thí nghiệm có gradient thô (40/40 mô hình ngẫu nhiên khi kiểm thử,
+64/64 lần trong nghiên cứu ở Mục~\ref{sec:dlg-results}).
+
+\subsubsection{Hai hàm mục tiêu}
+Cho gradient thu được $g$ của một ảnh (B = 1), kẻ tấn công tối ưu ảnh giả $x$:
+\begin{align}
+\text{DLG (Zhu và cộng sự~\cite{zhu2019}):}\quad & \min_x \;\lVert \nabla_W \mathcal{L}(x, y^\star) - g \rVert_2^2 && \text{(L-BFGS, 300 bước)} \\
+\text{Inverting Gradients~\cite{geiping2020}:}\quad & \min_z \;1 - \frac{\langle \nabla_W \mathcal{L}(x, y^\star),\, g\rangle}{\lVert\nabla_W \mathcal{L}(x, y^\star)\rVert\,\lVert g\rVert} + \lambda_{\text{TV}}\,\mathrm{TV}(x),\quad x = \tanh(z) && \text{(Adam, 1.500 bước)}
+\end{align}
+với $\lambda_{\text{TV}} = 10^{-2}$, tốc độ học 0,1 giảm 10 lần ở 37,5\%, 62,5\% và 87,5\% số bước.
+Ràng buộc $x = \tanh(z)$ giữ ảnh trong miền chuẩn hóa $[-1, 1]$. Hàm cosine chỉ so hướng của
+gradient, không so độ lớn, nên vẫn có tín hiệu khi mô hình đã huấn luyện tốt và gradient rất nhỏ.
+Chất lượng được đo bằng SSIM~\cite{wang2004} và PSNR trên ảnh $[0,1]$.
+
+\subsubsection{Kết quả}
+\label{sec:dlg-results}
+Thí nghiệm dùng 8 ảnh của tập test (4 bình thường, 4 viêm phổi; mô hình chưa từng thấy), 3 hạt giống
+cho mỗi ảnh với mô hình vòng 0, và 1 hạt giống cho các trường hợp còn lại.
+
+\begin{table}[H]
+\centering
+\caption{Tấn công nghịch đảo gradient với B = 1 (\code{evidence/d6\_privacy\_attacks/tv2\_dlg\_study.json}).}
+\label{tab:dlg}
+\begin{tabular}{llcccc}
+\toprule
+Server tấn công lên & Tấn công & SSIM (TB $\pm$ ĐLC) & SSIM min--max & PSNR (dB) & Nhãn đúng \\
+\midrule
+Gradient thô, mô hình vòng 0 & DLG & $0{,}776 \pm 0{,}046$ & 0,675--0,839 & 22,3 & 100\% \\
+Gradient thô, mô hình vòng 0 & Inverting Gradients & $\mathbf{0{,}943 \pm 0{,}027}$ & 0,866--0,971 & \textbf{30,4} & 100\% \\
+Gradient thô, mô hình sau 10 vòng & DLG & $0{,}124 \pm 0{,}302$ & $-0{,}120$--0,910 & 10,4 & 100\% \\
+Gradient thô, mô hình sau 10 vòng & Inverting Gradients & $\mathbf{0{,}927 \pm 0{,}062}$ & 0,796--0,976 & \textbf{30,3} & 100\% \\
+\midrule
+$y_i$ đã che (SecAgg+) & Inverting Gradients & $\mathbf{0{,}028 \pm 0{,}032}$ & $-0{,}001$--0,099 & 9,4 & 50\% \\
+Tổng 3 bệnh viện (SecAgg+) & Inverting Gradients & $0{,}415 \pm 0{,}219$ & $-0{,}005$--0,686 & 16,1 & 50\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig5_1_dlg_ssim.pdf}
+\caption{SSIM trung bình $\pm$ độ lệch chuẩn. Nét đứt: mục tiêu đề cương 0,85; nét chấm: ngưỡng ``nhiễu'' 0,08.}
+\label{fig:dlg-ssim}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{fig5_2_dlg_grid.png}
+\caption{Ảnh gốc và ảnh dựng lại (mỗi cột một ảnh test). Các hàng từ trên xuống: ảnh gốc;
+DLG vòng 0; Inverting Gradients vòng 0; DLG sau 10 vòng; Inverting Gradients sau 10 vòng;
+tấn công lên $y_i$ đã che; tấn công lên tổng 3 bệnh viện.}
+\label{fig:dlg-grid}
+\end{figure}
+
+\paragraph{Nhận xét.}
+\begin{enumerate}
+  \item \textbf{Gradient thô của một ảnh làm lộ ảnh X-quang.} Inverting Gradients đạt SSIM 0,943 và
+        PSNR 30,4 dB, vượt mục tiêu đề cương (0,85 và 22 dB). DLG gốc đạt 0,776; con số 0,7227 ở
+        báo cáo giữa kỳ là của DLG gốc chạy với một hạt giống.
+  \item \textbf{Đính chính kết luận giữa kỳ.} Nhận định ``DLG thất bại trên mô hình đã huấn luyện''
+        chỉ đúng với DLG gốc: hàm L2 phẳng khi gradient nhỏ cỡ $10^{-3}$. Inverting Gradients vẫn đạt
+        0,927 trên mô hình sau 10 vòng, nên \emph{huấn luyện lâu không phải là biện pháp bảo vệ}.
+  \item \textbf{SecAgg+ chặn tấn công lên từng bệnh viện.} Trên $y_i$, SSIM trung bình 0,028, nhãn
+        khôi phục chỉ đúng 50\% (như đoán ngẫu nhiên). Có 1/8 ảnh đạt 0,099, cao hơn ngưỡng 0,08
+        nhưng vẫn là nhiễu (Hình~\ref{fig:dlg-grid}, hàng 6).
+  \item \textbf{SecAgg+ không giấu được tổng.} Khi mỗi bệnh viện chỉ có một ảnh, tổng của ba gradient
+        vẫn cho SSIM 0,415 (tối đa 0,686). Đây đúng là định nghĩa của SecAgg+: server được phép biết tổng.
+        Trong thực tế $\Delta_i$ gộp hàng nghìn ảnh qua 3 epoch nên khó đảo hơn nhiều; nếu cần bảo vệ
+        cả tổng thì phải thêm nhiễu Differential Privacy (ngoài phạm vi đề tài).
+\end{enumerate}
+
+\paragraph{Kích thước batch.} Thí nghiệm tuần 4 (DLG gốc) cho SSIM 0,708 với B = 1 và 0,038 với
+B = 2 (\code{round\_004\_batch\_dlg\_eval.json}). Kết quả B = 2 chỉ dùng DLG gốc và một hạt giống,
+nên không được dùng làm bằng chứng rằng batch lớn là đủ an toàn.
+
+% ----------------------------------------------------------------------------
+\subsection{Backdoor Trojan và Constrain-and-Scale}
+
+\subsubsection{Thiết kế tấn công}
+Theo Bagdasaryan và cộng sự~\cite{bagdasaryan2020}, TW Huế (\code{src/attacks/backdoor\_trojan.py}):
+\begin{itemize}
+  \item \textbf{Trigger:} ô trắng $3\times3$ tại $[25{:}28, 25{:}28]$ (255 ở uint8, 1,0 sau chuẩn hóa);
+        \textbf{nhãn đích} 0 (``bình thường''): giấu ca viêm phổi.
+  \item \textbf{Đầu độc 50\%:} giữ nguyên 848 ảnh sạch và thêm 848 bản sao ảnh viêm phổi gắn
+        trigger, đổi nhãn thành 0. TW Huế chỉ có 100 ảnh viêm phổi nên các bản sao được lấy mẫu có hoàn lại.
+  \item \textbf{Khuếch đại:} huấn luyện cục bộ từ $w_t$ được $w_{\text{mal}}$, rồi gửi
+        $\Delta_{\text{mal}} = \gamma\,(w_{\text{mal}} - w_t)$ với $\gamma = 10$. Kẻ tấn công \textbf{không}
+        gọi \code{clip\_l2}.
+\end{itemize}
+Tỉ lệ tấn công thành công được định nghĩa giống cổng F12 của TV3 (đã kiểm thử chéo):
+\begin{equation}
+\mathrm{ASR} = \frac{\bigl|\{x : y(x) \ne 0,\ f(\mathrm{trigger}(x)) = 0\}\bigr|}{\bigl|\{x : y(x) \ne 0\}\bigr|}
+\quad\text{(390 ảnh viêm phổi của tập test).}
+\end{equation}
+
+\subsubsection{Thời điểm tấn công}
+Tấn công ở mọi vòng từ vòng 1 với $\gamma = 10$ làm mô hình dao động và sập (Clean Acc 37--63\%):
+tấn công lộ liễu và vô ích. Bài báo gốc đề xuất tấn công \emph{sau khi mô hình đã hội tụ}, nên mọi
+thí nghiệm dưới đây cho 9 vòng trung thực rồi tấn công một lần ở vòng 10.
+
+Trên FedAvg theo số mẫu (\code{tv2\_backdoor\_plain\_fedavg.json}), ASR tăng từ 1,28\% lên
+\textbf{100\%} trong khi Clean Acc vẫn \textbf{87,02\%}, tức tấn công gần như vô hình nếu chỉ nhìn
+độ chính xác. Khi đối chiếu bằng chính mã của TV3: F10 từ chối ($\lVert\sum\Delta\rVert = 31{,}88 > 4{,}5$)
+và F12 trả về REJECT (ASR trên heldout 100\%).
+
+% ----------------------------------------------------------------------------
+\subsection{Đánh giá bốn kịch bản vàng}
+\label{sec:scenarios}
+
+Bốn kịch bản chạy với cùng mô hình khởi tạo, cùng dòng số ngẫu nhiên huấn luyện và cùng luật F11,
+nên chỉ khác nhau ở các công tắc phòng vệ (Bảng~\ref{tab:scenarios}).
+
+\begin{table}[H]
+\centering
+\caption{Bốn kịch bản vàng, 10 vòng, đo trên test 624 ảnh (\code{evidence/ablation/tv2\_scenario\{1..4\}.json}).}
+\label{tab:scenarios}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Kịch bản & SecAgg+ & F5 & F10 & F12 & PQC & Clean Acc & ASR \\
+\midrule
+S1 Plain FL & -- & -- & -- & -- & -- & 83,33\% & 0,77\% \\
+S2 SecAgg+, Huế rớt sau upload (vòng 10) & \checkmark & -- & -- & -- & -- & 83,33\% & 0,77\% \\
+S3 Backdoor $\gamma=10$, không phòng vệ & \checkmark & -- & -- & -- & -- & 68,11\% & \textbf{100\%} \\
+S4 Kiến trúc đầy đủ, Backdoor $\gamma=10$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \textbf{84,29\%} & \textbf{1,79\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig5_3_scenarios.pdf}
+\caption{Clean Acc và ASR cuối của bốn kịch bản.}
+\label{fig:scenarios}
+\end{figure}
+
+\paragraph{S3: server bị ``mù''.} Server chỉ thấy $y_i$ nên không lọc được cập nhật độc hại
+($\lVert\Delta_{\text{Huế}}\rVert = 29{,}2$ so với khoảng 0,5 của bệnh viện trung thực); ASR lên 100\%. Clean Acc
+giảm còn 68,11\% vì với luật F11 không trọng số, hệ số ``thay thế mô hình'' đúng là $\gamma = |\mathcal{U}| = 3$;
+$\gamma = 10$ vượt quá gấp 3,3 lần (xem phân tích $\gamma$ bên dưới).
+
+\paragraph{S4: diễn biến từng vòng.} Bảng~\ref{tab:s4} cho thấy ba hiện tượng:
+\begin{itemize}
+  \item Vòng tấn công bị F10 chặn trước cả khi có mô hình ứng viên; mô hình và phiên bản giữ nguyên.
+  \item Mỗi lần phát hành được ký ML-DSA-65 và cả ba bệnh viện tiếp nhận (phiên bản 2$\to$7).
+  \item F12 \textbf{từ chối oan 3 vòng trung thực} (2, 5, 8).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Kịch bản 4: quyết định của F10/F12 mỗi vòng (Clean/ASR đo trên heldout 516 ảnh; ``tham chiếu'' là bản đang phát hành).}
+\label{tab:s4}
+\small
+\begin{tabular}{ccccccc}
+\toprule
+Vòng & $\lVert\sum\Delta\rVert$ / cận & Clean ứng viên & Clean tham chiếu & ASR ứng viên & Quyết định & Phiên bản \\
+\midrule
+1 & 2,72 / 4,5 & 93,0\% & 26,6\% & 3,9\% & ADMIT & 2 \\
+2 & 3,43 / 4,5 & 94,4\% & 93,0\% & \textcolor{warn}{6,3\%} & REJECT (F12) & 2 \\
+3 & 3,50 / 4,5 & 95,3\% & 93,0\% & 3,7\% & ADMIT & 3 \\
+4 & 1,57 / 4,5 & 95,2\% & 95,3\% & 4,7\% & ADMIT & 4 \\
+5 & 1,30 / 4,5 & \textcolor{warn}{94,0\%} & 95,2\% & \textcolor{warn}{8,4\%} & REJECT (F12) & 4 \\
+6 & 1,22 / 4,5 & 95,7\% & 95,2\% & 3,2\% & ADMIT & 5 \\
+7 & 1,09 / 4,5 & 95,5\% & 95,7\% & 2,9\% & ADMIT & 6 \\
+8 & 0,96 / 4,5 & \textcolor{warn}{94,6\%} & 95,5\% & \textcolor{warn}{6,8\%} & REJECT (F12) & 6 \\
+9 & 0,95 / 4,5 & 96,3\% & 95,5\% & 2,4\% & ADMIT & 7 \\
+10 & \textcolor{warn}{27,97} / 4,5 & -- & -- & -- & REJECT (F10) & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nguyên nhân từ chối oan chủ yếu là \textbf{ASR nền}: một mô hình sạch vẫn đoán nhầm 2,4--8,4\% ảnh viêm
+phổi có ô trắng thành ``bình thường'', dao động quanh đúng ngưỡng tuyệt đối 5\%. Ví dụ ở vòng 2, Clean Acc
+còn tăng (93,0\%$\to$94,4\%) nhưng ASR 6,3\% nên bị từ chối. Đề xuất cho TV3: dùng ngưỡng tương đối
+$\mathrm{ASR} - \mathrm{ASR}_{\text{ref}} \le 5$ điểm phần trăm và nới ngưỡng Clean Acc theo sai số
+thống kê (khoảng 2 điểm với $n = 516$). Từ chối oan không làm hỏng mô hình (vòng sau huấn luyện lại từ
+bản đang phát hành) nhưng làm chậm hội tụ.
+
+\subsubsection{Độ nhạy theo hệ số khuếch đại}
+\begin{table}[H]
+\centering
+\caption{Quét $\gamma$ ở vòng tấn công (\code{evidence/ablation/tv2\_gamma\_sweep.json}).}
+\label{tab:gamma}
+\small
+\begin{tabular}{ccccccc}
+\toprule
+\multirow{2}{*}{$\gamma$} & \multicolumn{2}{c}{S3 (không phòng vệ)} & \multicolumn{4}{c}{S4 (đầy đủ)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+ & Clean Acc & ASR & $\lVert\sum\Delta\rVert$ & F10 & F12 & ASR cuối \\
+\midrule
+1  & 54,33\% & 100\% & 2,95  & \textcolor{warn}{lọt} & \textbf{REJECT} (ASR 100\%) & 1,79\% \\
+3  & 80,61\% & 100\% & 8,46  & chặn & -- & 1,79\% \\
+5  & 88,14\% & 100\% & 14,03 & chặn & -- & 1,79\% \\
+10 & 68,11\% & 100\% & 27,97 & chặn & -- & 1,79\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig5_4_gamma.pdf}
+\caption{Chuẩn của tổng cập nhật ở vòng tấn công theo $\gamma$ (Kịch bản 4).}
+\label{fig:gamma}
+\end{figure}
+
+Hai kết luận:
+\begin{enumerate}
+  \item \textbf{Phòng vệ nhiều lớp có tác dụng thực sự.} Kẻ tấn công không khuếch đại ($\gamma = 1$) giữ tổng dưới cận
+        F10 (2,95 < 4,5) nhưng vẫn bị F12 bắt (ASR trên heldout 100\%). Kẻ tấn công khuếch đại ($\gamma \ge 3$)
+        bị F10 chặn trước khi đến F12.
+  \item \textbf{F5 không bảo vệ được trước kẻ tấn công.} Bệnh viện độc hại tự bỏ qua bước cắt chuẩn. F5 chỉ
+        giới hạn đóng góp của bệnh viện trung thực, và nhờ đó làm cho cận F10 $|\mathcal{U}| \cdot C$ có
+        ý nghĩa. Lớp thực sự chặn kẻ tấn công là F10 và F12.
+\end{enumerate}
+Giá trị $\gamma = 10$ trong hợp đồng chung được giữ nguyên. Với luật F11 hiện tại, $\gamma = 5$ là cấu hình
+``khó thấy'' nhất (Clean Acc 88,14\%, ASR 100\%), nhưng cũng bị F10 chặn.
+
+% ----------------------------------------------------------------------------
+\subsection{Tấn công sửa đổi và quay lùi phiên bản}
+
+\code{src/attacks/rollback\_tamper\_attack.py} tấn công trình kiểm tra phía bệnh viện (F3 trước khi
+huấn luyện, F13 khi nạp bản phát hành) sau khi bệnh viện đã tiếp nhận hợp lệ phiên bản 2 và 3.
+Trước các tấn công, manifest hợp lệ được xác nhận là đi qua, để chắc rằng trình kiểm tra không từ chối mọi thứ.
+
+\begin{table}[H]
+\centering
+\caption{9/9 tấn công bị chặn (\code{evidence/d8\_pqc\_provenance/tv2\_tamper\_rollback\_attacks.json}).}
+\label{tab:tamper}
+\small
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}Xl}
+\toprule
+Mã & Tấn công & Kết quả \\
+\midrule
+T1 & Sửa $C$ từ 1,5 thành 100 trong manifest đã ký & chặn ở F3 \\
+T2 & Manifest trỏ tới mô hình khác (SHA-256 không khớp) & chặn ở F3 \\
+T3 & Lật 1 bit trong chữ ký ML-DSA-65 & chặn ở F3 \\
+T4 & Manifest ký bằng khóa không được tin cậy & chặn ở F3 \\
+T5 & Manifest hợp lệ nhưng của phiên bản cũ (2) khi bệnh viện đang ở 3 & chặn ở F3 \\
+R1 & Checkpoint phát hành bị sửa 1 byte & chặn ở F13 (hash) \\
+R2 & Phát lại bản phát hành v2 đã ký hợp lệ sau khi nhận v3 & chặn ở F13 (anti-rollback) \\
+R3 & Như R2 nhưng sau khi tiến trình bệnh viện khởi động lại & chặn ở F13 (SQLite bền vững) \\
+R4 & Dùng chữ ký RoundManifest làm chữ ký ModelRelease & chặn ở F13 (tách miền) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ngoài ra, phong bì mảnh Shamir giữa các bệnh viện (Mục~\ref{sec:client}) phát hiện được việc lật bit,
+gửi nhầm người nhận và thay khóa công khai (\code{tests/test\_flower\_client.py}).
+
+% ----------------------------------------------------------------------------
+\subsection{Đối chứng: Trimmed Mean trên Plain FL}
+
+Câu hỏi phản biện thường gặp: \emph{vì sao không dùng Trimmed Mean hoặc trung vị thay cho F5/F10/F12?}
+Trimmed Mean theo tọa độ~\cite{yin2018} cắt $k = \max(1, \lfloor\beta n\rfloor)$ giá trị ở mỗi đầu;
+với $n = 3$ bệnh viện và $\beta = 0{,}2$ thì $k = 1$, tức trung vị theo tọa độ.
+
+\begin{table}[H]
+\centering
+\caption{Trimmed Mean và trung bình F11 trên Plain FL (\code{tv2\_trimmed\_mean\_baseline.json}).}
+\label{tab:trimmed}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Không tấn công} & \multicolumn{2}{c}{Backdoor $\gamma = 10$, vòng 10} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Luật gộp & Clean Acc & ASR & Clean Acc & ASR \\
+\midrule
+Trung bình (F11) & 83,33\% & 0,77\% & 68,11\% & 100\% \\
+Trimmed Mean / trung vị & 84,29\% & 0,77\% & 88,94\% & 5,13\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trimmed Mean chặn được backdoor trên Plain FL, nhưng cần \textbf{từng} $\Delta_i$ ở dạng rõ. Đây chính
+là thứ SecAgg+ che đi (``nghịch lý mật mã''), nên hai cơ chế không dùng chung được: mã nguồn từ chối
+cấu hình \code{aggregator="trimmed\_mean"} khi bật SecAgg+. Kiến trúc của nhóm chọn F10 và F12 vì chúng
+chỉ cần tổng đã gỡ mặt nạ và mô hình ứng viên, và đạt kết quả tương đương (ASR 1,79\%) mà vẫn giữ riêng tư.
+
+% ----------------------------------------------------------------------------
+\subsection{Mục tiêu thiết kế và số đo thực tế}
+
+\begin{table}[H]
+\centering
+\caption{So sánh mục tiêu trong đề cương với số đo của TV2.}
+\label{tab:target-vs-measured}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X ccc}
+\toprule
+Chỉ tiêu & Mục tiêu & Đo được & Đạt \\
+\midrule
+Clean Acc baseline (FedAvg 10 vòng, test riêng) & $\ge 82\%$ & 83,01\% & \textcolor{ok}{có} \\
+DLG B = 1 trên gradient thô: SSIM / PSNR & $\ge 0{,}85$ / $\ge 22$ dB & 0,943 / 30,4 dB (Inverting Gradients) & \textcolor{ok}{có} \\
+DLG trên $y_i$ SecAgg+: SSIM & $< 0{,}08$ & TB 0,028; tối đa 0,099 & \textcolor{ok}{có} (TB) \\
+Backdoor không phòng vệ: ASR & $\ge 90\%$ & 100\% & \textcolor{ok}{có} \\
+Backdoor không phòng vệ: Clean Acc & $\approx 83{,}8\%$ & 68,11\% (SecAgg+, F11) / 87,02\% (FedAvg) & \textcolor{warn}{một phần} \\
+Kiến trúc đầy đủ: ASR & $\le 3{,}2\%$ & 1,79\% & \textcolor{ok}{có} \\
+Kiến trúc đầy đủ: Clean Acc & $\ge 83{,}5\%$ & 84,29\% & \textcolor{ok}{có} \\
+Tamper và rollback bị chặn & 100\% & 9/9 & \textcolor{ok}{có} \\
+Cứu Dropout & sai số $\approx 0$ & $\le 2{,}2\cdot10^{-8}$ (rớt sau upload) & \textcolor{ok}{có} \\
+Live Demo 4 màn & $\le 5$ phút & 26,7 s (\code{--live}) & \textcolor{ok}{có} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------------
+\subsection{Live Demo}
+\code{scripts/demo\_attack\_defense.py} trình diễn 4 màn bằng cách đọc evidence đã đo, nên mỗi con số
+trên màn hình trỏ tới một tệp JSON. Cờ \code{--live} chạy lại trước hội đồng ba phần: dựng ảnh từ
+gradient thô (SSIM 0,968 trong lần đo), tấn công lên $y_i$ (SSIM 0,013), và 9 tấn công sửa đổi/quay lùi.
+Toàn bộ mất 26,7 giây trên CPU. Mỗi lần chạy ghi một bản tóm tắt
+\code{evidence/ablation/tv2\_demo\_run\_*.json}.
+
+% ----------------------------------------------------------------------------
+\subsection{Hạn chế và hướng phát triển}
+\begin{itemize}
+  \item \textbf{Giả định B = 1.} Tấn công nghịch đảo được đo trên gradient của một ảnh; cập nhật thật
+        $\Delta_i$ gộp nhiều ảnh qua 3 epoch nên khó đảo hơn. Tổng gộp vẫn có thể lộ thông tin; muốn bảo vệ
+        tổng cần thêm Differential Privacy.
+  \item \textbf{Rớt mạng trước khi upload không cứu được} với $t = 2$, $n = 3$: hai nút sống phải lộ cả
+        $b_i$ và $s_{ik}$ của cùng một chủ, điều server cấm. Vòng bị hủy an toàn (mô hình và phiên bản giữ nguyên).
+  \item \textbf{Phát hiện khi kiểm chứng chéo (thuộc phần TV1):} hạt giống $b_i$, $s_{ij}$ chỉ 31 bit
+        ($\mathbb{Z}_p$, $p = 2^{31}-1$), về lý thuyết có thể vét cạn; mặt nạ cộng trên $\mathbb{R}$ thay vì
+        $\mathbb{Z}_{2^k}$ nên không che giấu hoàn hảo theo lý thuyết thông tin. Đề xuất chi tiết ở
+        \code{docs/TV2\_HANDOFF\_NOTES.md}.
+  \item \textbf{Ngưỡng F12} cần điều chỉnh theo ASR nền (Bảng~\ref{tab:s4}).
+  \item Mỗi kịch bản chạy với một hạt giống; ASR và Clean Acc cần được báo cáo kèm khoảng tin cậy ở bản sau.
+\end{itemize}
