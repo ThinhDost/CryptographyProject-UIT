@@ -187,3 +187,14 @@ def test_clip_l2_preserves_direction_and_bounds_norm():
     assert np.linalg.norm(c) == pytest.approx(1.5, rel=1e-5)
     assert np.dot(c, big) / (np.linalg.norm(c) * np.linalg.norm(big)) == pytest.approx(1.0, abs=1e-6)
     np.testing.assert_array_equal(clip_l2(small), small)
+
+
+# ---------------------------------------------------------------- shared contract (D-11)
+def test_loader_partition_matches_shared_config(cohort):
+    """src/common/config.py quotas must equal what the loader actually gives each hospital."""
+    from src.common.config import HOSPITAL_CLIENTS, TOTAL_SAMPLES_NATIONAL
+    from src.ml.tv2_config import DatasetConfig
+    for info in HOSPITAL_CLIENTS.values():
+        assert cohort.partitions[info["id"]].num_samples == info["samples"], info["id"]
+        assert abs(info["samples"] / TOTAL_SAMPLES_NATIONAL - info["ratio"]) < 0.005
+    assert TOTAL_SAMPLES_NATIONAL == DatasetConfig.TRAIN_SAMPLES == len(cohort.dataset_manager.train_dataset)

@@ -8,6 +8,6 @@
   "local_train_acc": 97.01,
   "update_l2_norm": 0.5564,
   "payload_bytes_sent": 177600,
-  "local_duration_s": 4.88,
-  "timestamp": "2026-12-07T06:07:30.643569+00:00"
+  "local_duration_s": 1.48,
+  "timestamp": "2026-12-07T07:11:41.478964+00:00"
 }

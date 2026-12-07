@@ -68,7 +68,8 @@ tự động ở cả hai mức: theo chỉ số nguồn và theo nội dung pix
 Thuật toán (\code{HospitalCohortManager.partition\_cohort}, hạt giống 42):
 \begin{enumerate}
   \item Hạn mức: $n_k = \operatorname{round}(p_k \cdot N_{\text{train}})$ với $p = (0{,}41;\ 0{,}41)$ cho
-        Bạch Mai và Chợ Rẫy; TW Huế nhận phần còn lại. Kết quả: 1.930 / 1.930 / 848.
+        Bạch Mai và Chợ Rẫy; TW Huế nhận phần còn lại. Kết quả: 1.930 / 1.930 / 848, đã ghi vào hợp đồng
+        chung \code{src/common/config.py} (quyết định D-11; trước đây là 2.400 / 2.400 / 1.056 trên cả ba tập).
   \item Mỗi bệnh viện nhận trước 100 ảnh mỗi lớp (sàn tối thiểu để huấn luyện ổn định).
   \item Phân phối nhãn của Bạch Mai và Chợ Rẫy được lấy mẫu
         $\pi_k \sim \operatorname{Dir}(5\alpha \cdot \hat{\pi})$ với $\alpha = 0{,}5$ và
@@ -238,12 +239,12 @@ vòng là 4--10 giây trên CPU laptop, gồm huấn luyện, che mặt nạ, c�
 % ----------------------------------------------------------------------------
 \subsection{Kiểm thử phần TV2}
 
-Phần TV2 có 82 kiểm thử tự động (toàn repo: 182; 181 đạt, 1 lỗi nằm ở mã benchmark của TV3 vẫn
+Phần TV2 có 83 kiểm thử tự động (toàn repo: 183; 182 đạt, 1 lỗi nằm ở mã benchmark của TV3 vẫn
 dùng chữ ký hàm cũ). Các nhóm chính:
 \begin{itemize}
   \item \textbf{Dữ liệu} (12): số mẫu, hạn mức 1.930/1.930/848, ba tập rời nhau theo chỉ số và pixel,
         hợp đồng \code{heldout.npz}, ảnh trigger chỉ khác 9 pixel.
-  \item \textbf{Tính đúng đắn ML} (15): bố cục vector tham số/gradient, chuẩn hóa train khớp
+  \item \textbf{Tính đúng đắn ML} (16): hạn mức trong \code{config.py} khớp đúng số ảnh loader chia, bố cục vector tham số/gradient, chuẩn hóa train khớp
         val/test và khớp TV3, định nghĩa ASR khớp TV3, chia dữ liệu tất định, huấn luyện tái lập,
         $\Delta = w_i - w_t$, loss giảm sau một epoch, FedAvg đúng trọng số, \code{clip\_l2} giữ hướng.
   \item \textbf{Mô hình} (8) và \textbf{FedAvg} (2).
