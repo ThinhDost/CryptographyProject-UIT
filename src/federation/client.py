@@ -44,6 +44,10 @@ class HospitalClient:
         """Loads 1D flattened float32 parameter vector into model."""
         self.model.set_flattened_parameters(flat_parameters)
 
+    def _train_loader(self, batch_size: int) -> DataLoader:
+        """Local training data (F4). Subclasses (e.g. the backdoor client) override this."""
+        return self.partition.get_dataloader(batch_size=batch_size, shuffle=True)
+
     def fit(
         self,
         global_parameters: torch.Tensor,
@@ -73,7 +77,7 @@ class HospitalClient:
             weight_decay=TrainingConfig.WEIGHT_DECAY
         )
 
-        dataloader = self.partition.get_dataloader(batch_size=batch_size, shuffle=True)
+        dataloader = self._train_loader(batch_size)
         total_loss = 0.0
         correct = 0
         total_samples = 0

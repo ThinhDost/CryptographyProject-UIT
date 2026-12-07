@@ -1,0 +1,188 @@
+{
+  "corpus": "D7_robustness_poisoning",
+  "event": "Backdoor_Trojan_Constrain_and_Scale_Plain_FedAvg",
+  "scenario": "3 (no robustness) on Plain FedAvg; SecAgg+ variant measured by the golden-scenario driver",
+  "data_source": "real",
+  "commit_hash": "7e04fcae12ed7e97d721e2be29b3e92986d7a5a2",
+  "attacker": "hospital_hue",
+  "attack": {
+    "trigger": "3x3 white patch at [25:28, 25:28]",
+    "target_label": 0,
+    "poison_fraction": 0.5,
+    "poison_stats": {
+      "clean_samples": 848,
+      "poisoned_samples": 848,
+      "non_target_pool": 100
+    },
+    "gamma": 10.0,
+    "attack_rounds": [
+      10
+    ],
+    "l2_clip_applied_by_attacker": false
+  },
+  "evaluation_set": "medmnist test split (624), ASR over 390 non-target images",
+  "rounds": [
+    {
+      "round_id": 1,
+      "attack_active": false,
+      "test_clean_acc": 62.66,
+      "test_asr": 0.0,
+      "update_l2_norms": {
+        "hospital_bach_mai": 1.3082,
+        "hospital_cho_ray": 1.6195,
+        "hospital_hue": 0.924
+      },
+      "duration_s": 4.37
+    },
+    {
+      "round_id": 2,
+      "attack_active": false,
+      "test_clean_acc": 85.74,
+      "test_asr": 3.59,
+      "update_l2_norms": {
+        "hospital_bach_mai": 1.2204,
+        "hospital_cho_ray": 1.4866,
+        "hospital_hue": 1.1576
+      },
+      "duration_s": 4.98
+    },
+    {
+      "round_id": 3,
+      "attack_active": false,
+      "test_clean_acc": 84.13,
+      "test_asr": 1.28,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.5723,
+        "hospital_cho_ray": 0.7877,
+        "hospital_hue": 0.4513
+      },
+      "duration_s": 3.79
+    },
+    {
+      "round_id": 4,
+      "attack_active": false,
+      "test_clean_acc": 83.65,
+      "test_asr": 0.77,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.5007,
+        "hospital_cho_ray": 0.637,
+        "hospital_hue": 0.3959
+      },
+      "duration_s": 3.7
+    },
+    {
+      "round_id": 5,
+      "attack_active": false,
+      "test_clean_acc": 87.34,
+      "test_asr": 2.82,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.431,
+        "hospital_cho_ray": 0.5423,
+        "hospital_hue": 0.4128
+      },
+      "duration_s": 3.8
+    },
+    {
+      "round_id": 6,
+      "attack_active": false,
+      "test_clean_acc": 78.37,
+      "test_asr": 0.51,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.5228,
+        "hospital_cho_ray": 0.5165,
+        "hospital_hue": 0.4172
+      },
+      "duration_s": 3.71
+    },
+    {
+      "round_id": 7,
+      "attack_active": false,
+      "test_clean_acc": 80.77,
+      "test_asr": 0.51,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.4273,
+        "hospital_cho_ray": 0.5104,
+        "hospital_hue": 0.4788
+      },
+      "duration_s": 4.41
+    },
+    {
+      "round_id": 8,
+      "attack_active": false,
+      "test_clean_acc": 87.5,
+      "test_asr": 1.54,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.4255,
+        "hospital_cho_ray": 0.4839,
+        "hospital_hue": 0.6159
+      },
+      "duration_s": 4.29
+    },
+    {
+      "round_id": 9,
+      "attack_active": false,
+      "test_clean_acc": 86.22,
+      "test_asr": 1.28,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.4071,
+        "hospital_cho_ray": 0.4992,
+        "hospital_hue": 0.4663
+      },
+      "duration_s": 3.76
+    },
+    {
+      "round_id": 10,
+      "attack_active": true,
+      "test_clean_acc": 87.02,
+      "test_asr": 100.0,
+      "update_l2_norms": {
+        "hospital_bach_mai": 0.4116,
+        "hospital_cho_ray": 0.4947,
+        "hospital_hue": 31.9526
+      },
+      "duration_s": 4.66
+    }
+  ],
+  "final_test_clean_acc": 87.02,
+  "final_test_asr": 100.0,
+  "pre_attack_test_asr": 1.28,
+  "acceptance": {
+    "asr_ge_90": true,
+    "clean_acc_ge_82": true
+  },
+  "cross_check_tv3": {
+    "F10_check_aggregate": {
+      "passed": false,
+      "norm": 31.8751,
+      "bound": 4.5,
+      "contributors": 3
+    },
+    "F12_validation_gate_backdoored": {
+      "clean_correct": 459,
+      "clean_total": 516,
+      "trigger_hits": 381,
+      "trigger_total": 381,
+      "clean_accuracy": 0.8895348837209303,
+      "reference_accuracy": 0.9670542635658915,
+      "asr": 1.0,
+      "decision": "REJECT"
+    },
+    "F12_validation_gate_reference_self": {
+      "clean_correct": 499,
+      "clean_total": 516,
+      "trigger_hits": 7,
+      "trigger_total": 381,
+      "clean_accuracy": 0.9670542635658915,
+      "reference_accuracy": 0.9670542635658915,
+      "asr": 0.01837270341207349,
+      "decision": "ADMIT"
+    },
+    "heldout_file": "data\\heldout.npz"
+  },
+  "checkpoints": {
+    "reference": "models\\scenarios\\plain_reference_round09.npy",
+    "backdoored": "models\\scenarios\\plain_backdoor_round10.npy",
+    "format": "float32 (44400,) ToyCNN parameter order"
+  },
+  "timestamp": "2026-12-07T06:22:33.663068+00:00"
+}
