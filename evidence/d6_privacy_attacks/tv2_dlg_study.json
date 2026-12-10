@@ -2,7 +2,7 @@
   "corpus": "D6_privacy_attacks",
   "event": "Gradient_Inversion_Study_B1",
   "data_source": "real",
-  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
   "images": {
     "split": "test",
     "indices": [

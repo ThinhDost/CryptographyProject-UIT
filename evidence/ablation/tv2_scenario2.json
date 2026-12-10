@@ -17,7 +17,7 @@
     "aggregator": "mean"
   },
   "data_source": "real",
-  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
   "evaluation_set": "medmnist test split (624); ASR over 390 non-target images",
   "initial_test_clean_acc": 37.5,
   "rounds": [
@@ -43,7 +43,7 @@
       },
       "D3": {
         "round_id": 1,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -102,7 +102,7 @@
       },
       "D3": {
         "round_id": 2,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -161,7 +161,7 @@
       },
       "D3": {
         "round_id": 3,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -220,7 +220,7 @@
       },
       "D3": {
         "round_id": 4,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -279,7 +279,7 @@
       },
       "D3": {
         "round_id": 5,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -338,7 +338,7 @@
       },
       "D3": {
         "round_id": 6,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -397,7 +397,7 @@
       },
       "D3": {
         "round_id": 7,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -456,7 +456,7 @@
       },
       "D3": {
         "round_id": 8,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -515,7 +515,7 @@
       },
       "D3": {
         "round_id": 9,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -578,7 +578,7 @@
       },
       "D3": {
         "round_id": 10,
-        "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
         "success": true,
         "active_cohort_size": 2,
         "dropped_clients": [

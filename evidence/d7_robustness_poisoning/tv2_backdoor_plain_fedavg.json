@@ -3,7 +3,7 @@
   "event": "Backdoor_Trojan_Constrain_and_Scale_Plain_FedAvg",
   "scenario": "3 (no robustness) on Plain FedAvg; SecAgg+ variant measured by the golden-scenario driver",
   "data_source": "real",
-  "commit_hash": "7e04fcae12ed7e97d721e2be29b3e92986d7a5a2",
+  "commit_hash": "6d7312f4d6a42aeb02ea5e4e86eaeb18ed972e32",
   "attacker": "hospital_hue",
   "attack": {
     "trigger": "3x3 white patch at [25:28, 25:28]",

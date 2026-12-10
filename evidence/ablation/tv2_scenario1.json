@@ -17,7 +17,7 @@
     "aggregator": "mean"
   },
   "data_source": "real",
-  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
   "evaluation_set": "medmnist test split (624); ASR over 390 non-target images",
   "initial_test_clean_acc": 37.5,
   "rounds": [

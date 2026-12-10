@@ -2,7 +2,7 @@
   "corpus": "D7_robustness_poisoning",
   "event": "TrimmedMean_vs_FedAvg_Plain_FL",
   "data_source": "real",
-  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
   "aggregator": "coordinate-wise trimmed mean, beta=0.2 -> k=1 of n=3 (= coordinate-wise median)",
   "requires_individual_updates": true,
   "compatible_with_secagg": false,

@@ -2,7 +2,7 @@
   "corpus": "D7_robustness_poisoning",
   "event": "Constrain_and_Scale_gamma_sweep",
   "data_source": "real",
-  "commit_hash": "568407b7013699998b0d7248e3e55f1d69347c27",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
   "update_rule": "w_{t+1} = w_t + sum_i Delta_i / |U| (TV1 F11)",
   "attack_round": 10,
   "rows": [
