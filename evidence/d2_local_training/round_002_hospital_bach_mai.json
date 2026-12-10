@@ -1,13 +1,13 @@
 {
   "round_id": 2,
   "client_id": "hospital_bach_mai",
-  "dataset_samples": 2400,
+  "dataset_samples": 1930,
   "local_epochs": 3,
   "batch_size": 32,
-  "local_train_loss": 0.1973,
-  "local_train_acc": 92.62,
-  "update_l2_norm": 1.4628,
+  "local_train_loss": 0.1453,
+  "local_train_acc": 94.59,
+  "update_l2_norm": 1.326,
   "payload_bytes_sent": 177600,
-  "local_duration_s": 2.397,
-  "timestamp": "2026-10-18T14:35:11.364592+00:00"
+  "local_duration_s": 1.5,
+  "timestamp": "2026-12-07T07:11:26.329838+00:00"
 }

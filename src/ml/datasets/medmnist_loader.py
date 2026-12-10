@@ -74,7 +74,7 @@ class HospitalPartition:
             "hospital_name": self.hospital_name,
             "num_samples": self.num_samples,
             "class_distribution": self.class_counts,
-            "percentage_of_total": round(self.num_samples / DatasetConfig.TOTAL_SAMPLES * 100, 2)
+            "percentage_of_total": round(self.num_samples / DatasetConfig.TRAIN_SAMPLES * 100, 2)
         }
 
 
@@ -163,27 +163,28 @@ class MedMNISTDatasetManager:
 
 class HospitalCohortManager:
     """
-    Orchestrator for partitioning PneumoniaMNIST among 3 hospitals:
-      1. Bệnh viện Bạch Mai (Hà Nội): ~2,400 samples (~41.0%)
-      2. Bệnh viện Chợ Rẫy (TP.HCM): ~2,400 samples (~41.0%)
-      3. Bệnh viện TW Huế (Thừa Thiên Huế): ~1,056 samples (~18.0%)
-      
+    Orchestrator for partitioning the PneumoniaMNIST *train split* (4,708 images) among 3 hospitals:
+      1. Bệnh viện Bạch Mai (Hà Nội): 1,930 samples (41%)
+      2. Bệnh viện Chợ Rẫy (TP.HCM): 1,930 samples (41%)
+      3. Bệnh viện TW Huế (Thừa Thiên Huế): 848 samples (18%, remainder)
+
+    The val split (524) and test split (624) are never assigned to any hospital:
+    val is the held-out validation set, test is the final evaluation set.
+    Quota of hospital k: n_k = round(p_k * N_train) for k < K, the last hospital gets the remainder.
+
     Uses Dirichlet Distribution (alpha = 0.5) to introduce realistic Non-IID label skew.
     """
     HOSPITAL_METADATA = {
         "hospital_bach_mai": {
             "name": "Bệnh viện Bạch Mai (Hà Nội)",
-            "target_samples": 2400,
             "target_proportion": 0.41,
         },
         "hospital_cho_ray": {
             "name": "Bệnh viện Chợ Rẫy (TP.HCM)",
-            "target_samples": 2400,
             "target_proportion": 0.41,
         },
         "hospital_hue": {
             "name": "Bệnh viện Trung ương Huế (Thừa Thiên Huế)",
-            "target_samples": 1056,
             "target_proportion": 0.18,
         }
     }
@@ -201,8 +202,10 @@ class HospitalCohortManager:
 
     def partition_cohort(self) -> Dict[str, HospitalPartition]:
         """
-        Partition the dataset across 3 hospitals using Dirichlet alpha = 0.5.
-        Guarantees exact/near-exact target sample allocations while introducing Non-IID label skew.
+        Partition the train split across 3 hospitals using Dirichlet alpha = 0.5.
+        Guarantees exact target sample allocations while introducing Non-IID label skew.
+        Partition indices refer to positions in the official MedMNIST train split, so
+        val/test images can never appear in any hospital's local data.
         """
         np.random.seed(self.seed)
         torch.manual_seed(self.seed)
@@ -211,11 +214,9 @@ class HospitalCohortManager:
             self.dataset_manager.download_and_load()
 
         train_ds = self.dataset_manager.train_dataset
-        val_ds = self.dataset_manager.val_dataset
-        test_ds = self.dataset_manager.test_dataset
 
-        all_imgs = np.concatenate([train_ds.imgs, val_ds.imgs, test_ds.imgs], axis=0)
-        all_labels = np.concatenate([train_ds.labels, val_ds.labels, test_ds.labels], axis=0).squeeze()
+        all_imgs = np.asarray(train_ds.imgs)
+        all_labels = np.asarray(train_ds.labels).squeeze()
 
         class UnifiedPneumoniaDataset(Dataset):
             def __init__(self, imgs: np.ndarray, labels: np.ndarray, transform):
@@ -233,12 +234,13 @@ class HospitalCohortManager:
 
         unified_dataset = UnifiedPneumoniaDataset(all_imgs, all_labels, self.dataset_manager.transform)
         n_total = len(all_labels)
-        assert n_total == DatasetConfig.TOTAL_SAMPLES, f"Expected {DatasetConfig.TOTAL_SAMPLES} samples, got {n_total}"
+        assert n_total == DatasetConfig.TRAIN_SAMPLES, f"Expected {DatasetConfig.TRAIN_SAMPLES} train samples, got {n_total}"
 
-        # Hospital allocations matching project specifications:
-        # Bach Mai: 2,400 (41%), Cho Ray: 2,400 (41%), TW Hue: 1,056 (18%)
+        # Hospital allocations from target proportions over the train split:
+        # Bach Mai: 1,930 (41%), Cho Ray: 1,930 (41%), TW Hue: 848 (remainder, 18%)
         h_ids = list(self.HOSPITAL_METADATA.keys())
-        quotas = [self.HOSPITAL_METADATA[h]["target_samples"] for h in h_ids]
+        quotas = [int(round(self.HOSPITAL_METADATA[h]["target_proportion"] * n_total)) for h in h_ids[:-1]]
+        quotas.append(n_total - sum(quotas))
         num_classes = len(np.unique(all_labels))
         global_priors = np.bincount(all_labels) / len(all_labels)
 
@@ -273,9 +275,13 @@ class HospitalCohortManager:
             hospital_indices[i].extend(c_pools[1][:c1_want])
             c_pools[1] = c_pools[1][c1_want:]
 
-        # Remaining samples allocated to TW Hue (1,056 samples)
+        # Remaining samples allocated to TW Hue (848 samples)
         hospital_indices[2].extend(c_pools[0])
         hospital_indices[2].extend(c_pools[1])
+
+        # Disjointness and coverage guard: every train index used exactly once.
+        flat = np.concatenate([np.asarray(h, dtype=np.int64) for h in hospital_indices])
+        assert len(flat) == n_total and len(np.unique(flat)) == n_total, "Hospital partitions overlap or miss samples"
 
         # Build HospitalPartition objects
         for i, h_id in enumerate(h_ids):
@@ -298,6 +304,17 @@ class HospitalCohortManager:
         if hospital_id not in self.partitions:
             raise KeyError(f"Hospital ID '{hospital_id}' not found in partitioned cohort.")
         return self.partitions[hospital_id]
+
+    def get_val_dataloader(self, batch_size: int = 64) -> DataLoader:
+        """Return held-out validation DataLoader (524 val images, never used for training)."""
+        if self.dataset_manager.val_dataset is None:
+            self.dataset_manager.download_and_load()
+        return DataLoader(
+            self.dataset_manager.val_dataset,
+            batch_size=batch_size,
+            shuffle=False,
+            num_workers=0
+        )
 
     def get_test_dataloader(self, batch_size: int = 64) -> DataLoader:
         """Return standard held-out evaluation DataLoader (624 test images)."""

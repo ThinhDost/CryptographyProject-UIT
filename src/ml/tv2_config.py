@@ -45,7 +45,13 @@ class ModelConfig:
 class DatasetConfig:
     """MedMNIST PneumoniaMNIST Benchmark Constants"""
     DATASET_NAME: str = "pneumoniamnist"
-    TOTAL_SAMPLES: int = 5856
+    TOTAL_SAMPLES: int = 5856           # train + val + test of the official MedMNIST release
+    # Official split sizes. Only the train split is partitioned to hospitals; val is
+    # reserved as held-out validation (F12 gate) and test as the final evaluation set,
+    # so neither is ever seen during local training.
+    TRAIN_SAMPLES: int = 4708
+    VAL_SAMPLES: int = 524
+    TEST_SAMPLES: int = 624
     DIRICHLET_ALPHA: float = 0.5
     DEFAULT_SEED: int = 42
     

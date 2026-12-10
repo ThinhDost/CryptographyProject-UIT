@@ -1,13 +1,13 @@
 {
   "round_id": 10,
   "client_id": "hospital_cho_ray",
-  "dataset_samples": 2400,
+  "dataset_samples": 1930,
   "local_epochs": 3,
   "batch_size": 32,
-  "local_train_loss": 0.0391,
-  "local_train_acc": 98.56,
-  "update_l2_norm": 0.4565,
+  "local_train_loss": 0.0549,
+  "local_train_acc": 98.0,
+  "update_l2_norm": 0.515,
   "payload_bytes_sent": 177600,
-  "local_duration_s": 2.346,
-  "timestamp": "2026-10-18T14:36:05.357437+00:00"
+  "local_duration_s": 1.494,
+  "timestamp": "2026-12-07T07:12:02.830084+00:00"
 }

@@ -7,23 +7,24 @@
     "hospital_hue"
   ],
   "total_clients": 3,
-  "total_cohort_samples": 5856,
+  "total_cohort_samples": 4708,
+  "data_split": "medmnist_train_only (val/test held out)",
   "clients_metadata": [
     {
       "client_id": "hospital_bach_mai",
-      "samples": 2400,
-      "proportion": 0.4098
+      "samples": 1930,
+      "proportion": 0.4099
     },
     {
       "client_id": "hospital_cho_ray",
-      "samples": 2400,
-      "proportion": 0.4098
+      "samples": 1930,
+      "proportion": 0.4099
     },
     {
       "client_id": "hospital_hue",
-      "samples": 1056,
-      "proportion": 0.1803
+      "samples": 848,
+      "proportion": 0.1801
     }
   ],
-  "timestamp": "2026-10-18T14:35:53.857255+00:00"
+  "timestamp": "2026-12-07T07:11:55.922361+00:00"
 }

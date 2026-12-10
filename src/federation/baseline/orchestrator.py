@@ -85,7 +85,7 @@ class FederatedOrchestrator:
                 {
                     "client_id": c_id,
                     "samples": client.num_samples,
-                    "proportion": round(client.num_samples / DatasetConfig.TOTAL_SAMPLES, 4),
+                    "proportion": round(client.num_samples / DatasetConfig.TRAIN_SAMPLES, 4),
                 }
                 for c_id, client in self.clients.items()
             ]
@@ -94,7 +94,8 @@ class FederatedOrchestrator:
                 "event": "Round_Enrollment",
                 "active_clients": [p["client_id"] for p in participants_meta],
                 "total_clients": len(participants_meta),
-                "total_cohort_samples": DatasetConfig.TOTAL_SAMPLES,
+                "total_cohort_samples": DatasetConfig.TRAIN_SAMPLES,
+                "data_split": "medmnist_train_only (val/test held out)",
                 "clients_metadata": participants_meta,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
@@ -163,6 +164,31 @@ class FederatedOrchestrator:
         # Save final global model
         checkpoint_path = self.models_dir / f"global_model_round{self.num_rounds:02d}.pt"
         torch.save({"flattened_parameters": self.global_parameters.cpu()}, checkpoint_path)
+        # Record run summary (per-round global test metrics) next to the D2 corpus
+        summary = {
+            "event": "Plain_FedAvg_Baseline_Summary",
+            "num_rounds": self.num_rounds,
+            "data_split": {
+                "partitioned_to_hospitals": "medmnist_train",
+                "train_samples": DatasetConfig.TRAIN_SAMPLES,
+                "held_out_val_samples": DatasetConfig.VAL_SAMPLES,
+                "test_samples_evaluated": DatasetConfig.TEST_SAMPLES,
+                "test_in_training": False,
+            },
+            "hospital_samples": {c_id: c.num_samples for c_id, c in self.clients.items()},
+            "seed": DatasetConfig.DEFAULT_SEED,
+            "initial_test_acc": round(init_acc, 2),
+            "rounds": [
+                {k: (round(v, 4) if isinstance(v, float) else v) for k, v in h.items()}
+                for h in self.history
+            ],
+            "final_test_acc": round(self.history[-1]["test_acc"], 2),
+            "total_duration_s": round(sum(h["duration_s"] for h in self.history), 2),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        with open(self.d2_dir / "fl_baseline_summary.json", "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+
         print(f"\n[INFO] Đã lưu checkpoint mô hình toàn cục: {checkpoint_path}")
         print(f"[INFO] Kết quả cuối cùng sau {self.num_rounds} rounds: Test Clean Acc = {self.history[-1]['test_acc']:.2f}%")
         return self.history

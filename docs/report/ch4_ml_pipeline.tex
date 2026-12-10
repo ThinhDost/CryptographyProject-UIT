@@ -1,0 +1,281 @@
+% ============================================================================
+% CHƯƠNG 4 - PIPELINE HỌC MÁY LIÊN KẾT TRÊN MEDMNIST (TV2)
+% ============================================================================
+\section{Pipeline Học máy Liên kết trên MedMNIST}
+\label{chap:ml}
+
+Chương này mô tả phần học máy của hệ thống: dữ liệu và cách chia cho ba bệnh viện, mô hình
+ToyCNN, huấn luyện cục bộ, luật gộp ở server, và phía client nối vào giao thức SecAgg+
+(TV1) cùng các lớp phòng vệ và PQC (TV3). Mọi con số trong chương đều trích từ các tệp
+JSON trong \code{evidence/} kèm \code{commit\_hash}; Mục~\ref{sec:ch4-repro} liệt kê lệnh tái lập.
+
+% ----------------------------------------------------------------------------
+\subsection{Bài toán và bộ dữ liệu PneumoniaMNIST}
+
+Ba bệnh viện (Bạch Mai, Chợ Rẫy, Trung ương Huế) cùng huấn luyện một bộ phân loại
+X-quang phổi hai lớp: \emph{bình thường} (nhãn 0) và \emph{viêm phổi} (nhãn 1), mà không gửi
+ảnh ra ngoài. Dữ liệu là PneumoniaMNIST trong MedMNIST v2~\cite{yang2023}: ảnh xám
+$28\times28$, đã chia sẵn ba tập chính thức (Bảng~\ref{tab:splits}). Ảnh được chuẩn hóa
+$x \mapsto (x/255 - 0{,}5)/0{,}5 \in [-1, 1]$.
+
+\begin{table}[H]
+\centering
+\caption{Ba tập chính thức của PneumoniaMNIST và vai trò trong hệ thống.}
+\label{tab:splits}
+\begin{tabular}{lrrrl}
+\toprule
+Tập & Số ảnh & Bình thường & Viêm phổi & Vai trò trong hệ thống \\
+\midrule
+train & 4.708 & 1.214 & 3.494 & Chia cho 3 bệnh viện (huấn luyện cục bộ) \\
+val   &   524 &   135 &   389 & \code{heldout.npz} cho cổng kiểm định F12 (TV3) \\
+test  &   624 &   234 &   390 & Đánh giá cuối (Clean Acc, ASR); không ai huấn luyện trên tập này \\
+\midrule
+Tổng  & 5.856 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------------------
+\subsection{Tách tập dữ liệu và chống rò rỉ}
+\label{sec:leakage}
+
+\begin{note}
+\textbf{Lỗi đã sửa (TV2-01, mức P0).} Phiên bản đầu của \code{partition\_cohort()} gộp cả ba tập
+(5.856 ảnh) rồi chia hết cho các bệnh viện, trong khi vẫn đo độ chính xác trên 624 ảnh test.
+Kiểm tra cho thấy \textbf{624/624 ảnh test nằm trong dữ liệu huấn luyện}, nên con số 89,90\%
+báo cáo ở giữa kỳ bị thổi phồng. Sau khi sửa, cùng cấu hình 10 vòng chỉ đạt \textbf{83,01\%}.
+Con số 89,90\% không được dùng ở bất kỳ đâu trong báo cáo này.
+\end{note}
+
+Cách chia hiện tại:
+\begin{itemize}
+  \item \textbf{Chỉ tập train} (4.708 ảnh) được chia cho bệnh viện. Chỉ số trong mỗi phần chia là
+        vị trí trong tập train chính thức, nên về cấu trúc không thể chứa ảnh val hoặc test.
+  \item \textbf{Tập val} sinh \code{heldout.npz} cho F12 (Mục~\ref{sec:heldout}).
+  \item \textbf{Tập test} chỉ dùng để đánh giá.
+\end{itemize}
+
+Bản phát hành MedMNIST có \textbf{8 ảnh val trùng từng pixel với ảnh train} (lỗi của bộ dữ liệu gốc,
+không do cách chia). Các ảnh này bị loại khỏi \code{heldout.npz}. Tập test không có ảnh trùng.
+Tiêu chí nghiệm thu DoD~\#1 (``giao giữa train, val và test bằng $\varnothing$'') được kiểm tra
+tự động ở cả hai mức: theo chỉ số nguồn và theo nội dung pixel
+(\code{tests/test\_heldout.py}, \code{tests/test\_medmnist\_loader.py}).
+
+% ----------------------------------------------------------------------------
+\subsection{Phân chia Non-IID cho ba bệnh viện}
+
+Để mô phỏng chênh lệch tỉ lệ bệnh giữa các bệnh viện, nhãn được chia theo phân phối Dirichlet.
+Thuật toán (\code{HospitalCohortManager.partition\_cohort}, hạt giống 42):
+\begin{enumerate}
+  \item Hạn mức: $n_k = \operatorname{round}(p_k \cdot N_{\text{train}})$ với $p = (0{,}41;\ 0{,}41)$ cho
+        Bạch Mai và Chợ Rẫy; TW Huế nhận phần còn lại. Kết quả: 1.930 / 1.930 / 848, đã ghi vào hợp đồng
+        chung \code{src/common/config.py} (quyết định D-11; trước đây là 2.400 / 2.400 / 1.056 trên cả ba tập).
+  \item Mỗi bệnh viện nhận trước 100 ảnh mỗi lớp (sàn tối thiểu để huấn luyện ổn định).
+  \item Phân phối nhãn của Bạch Mai và Chợ Rẫy được lấy mẫu
+        $\pi_k \sim \operatorname{Dir}(5\alpha \cdot \hat{\pi})$ với $\alpha = 0{,}5$ và
+        $\hat{\pi}$ là tỉ lệ lớp toàn cục; phần hạn mức còn lại được điền theo $\pi_k$.
+  \item TW Huế nhận toàn bộ ảnh còn lại.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig4_1_partition.pdf}
+\caption{Số ảnh huấn luyện theo lớp ở mỗi bệnh viện (bình thường / viêm phổi). Tỉ lệ ảnh bình thường
+lần lượt là 8\%, 16\% và 88\%: lệch nhãn rất mạnh.}
+\label{fig:partition}
+\end{figure}
+
+Hai điểm cần nói rõ: tham số tập trung thực tế là $5\alpha\hat{\pi}$ chứ không phải $\alpha$ thuần;
+và TW Huế nhận phần dư nên phân phối của nút này do hai nút đầu quyết định. Việc chia có tính
+tất định: cùng hạt giống cho cùng chỉ số, khác hạt giống cho cách chia khác (đã kiểm thử).
+
+% ----------------------------------------------------------------------------
+\subsection{Mô hình ToyCNN (44.400 tham số)}
+
+Hợp đồng chung (\code{src/common/config.py}) cố định mô hình ở đúng 44.400 tham số float32
+(vector 177.600 byte) để mọi thành viên dùng chung kích thước cho mặt nạ SecAgg+, chữ ký và
+kiểm tra chuẩn. Kiến trúc là LeNet-5 hiện đại hóa (Bảng~\ref{tab:toycnn}).
+
+\begin{table}[H]
+\centering
+\caption{Kiến trúc ToyCNN và số tham số mỗi lớp.}
+\label{tab:toycnn}
+\begin{tabular}{llr}
+\toprule
+Lớp & Cấu hình & Tham số \\
+\midrule
+Conv1 & $1\to16$, nhân $3\times3$, pad 1, ReLU, MaxPool $2\times2$ $\Rightarrow 16\times14\times14$ & 160 \\
+Conv2 & $16\to32$, nhân $3\times3$, pad 1, ReLU, MaxPool $2\times2$ $\Rightarrow 32\times7\times7$ & 4.640 \\
+FC1   & $1.568 \to 64$, chỉ giữ 39.406 trọng số + 64 bias, ReLU & 39.470 \\
+FC2   & $64 \to 2$ (logit) & 130 \\
+\midrule
+Tổng  & & \textbf{44.400} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Một FC1 đầy đủ có $1.568 \times 64 + 64 = 100.416$ tham số. Để khớp con số 44.400 của hợp đồng,
+FC1 chỉ giữ 39.406 trọng số đầu tiên theo thứ tự hàng, phần còn lại bằng 0 cố định. Hệ quả là
+chỉ $\lceil 39.406 / 1.568 \rceil = 26$ trên 64 nơ-ron của FC1 có trọng số đầu vào; 38 nơ-ron còn
+lại chỉ có bias. Đây là đánh đổi có chủ đích để giữ kích thước vector, được ghi lại bằng một
+kiểm thử đặc tả (\code{test\_fc1\_pruning\_characterisation}).
+
+Thứ tự tham số khi làm phẳng là thứ tự của \code{model.parameters()}; 130 phần tử cuối là FC2.
+Thứ tự này được kiểm thử vì tấn công DLG (khôi phục nhãn từ FC2) và mặt nạ SecAgg+ đều phụ thuộc vào nó.
+
+% ----------------------------------------------------------------------------
+\subsection{Huấn luyện cục bộ và luật gộp}
+
+\paragraph{Huấn luyện cục bộ (F4).} Mỗi bệnh viện bắt đầu từ mô hình toàn cục $w_t$ và chạy SGD
+3 epoch, batch 32, $\eta = 0{,}01$, momentum 0,9, weight decay $10^{-4}$, hàm mất mát
+cross-entropy. Cập nhật gửi đi là
+\begin{equation}
+\Delta_i = w_i^{(t+1)} - w_t \in \mathbb{R}^{44.400}.
+\end{equation}
+
+\paragraph{Luật gộp.} Hệ thống dùng hai luật:
+\begin{itemize}
+  \item \textbf{FedAvg theo số mẫu}~\cite{mcmahan2017} cho baseline tuần 2:
+        $w_{t+1} = \sum_i \frac{n_i}{N} w_i^{(t+1)}$. Sau 10 vòng đạt \textbf{83,01\%} trên test.
+  \item \textbf{Trung bình không trọng số} theo luật F11 của server SecAgg+ (TV1):
+        $w_{t+1} = w_t + \frac{1}{|\mathcal{U}|}\sum_{i \in \mathcal{U}} \Delta_i$.
+        Server chỉ thấy tổng nên không thể nhân trọng số riêng cho từng bệnh viện. Mọi kịch bản ở
+        Chương~5 dùng luật này để so sánh công bằng; Plain FL đạt \textbf{83,33\%}.
+\end{itemize}
+
+\paragraph{Độ lớn cập nhật trung thực.} Chuẩn $\lVert\Delta_i\rVert_2$ của bệnh viện trung thực
+là 0,9--1,9 ở vòng 1 và giảm còn 0,4--0,8 từ vòng 3. Như vậy ngưỡng cắt $C = 1{,}5$ (F5) chỉ
+tác động nhẹ ở vòng đầu, nhưng thấp hơn khoảng 20 lần so với cập nhật độc hại $\gamma = 10$
+($\approx 28$, Chương~5).
+
+% ----------------------------------------------------------------------------
+\subsection{Tập kiểm định giữ riêng cho F12}
+\label{sec:heldout}
+
+\code{src/ml/datasets/heldout\_builder.py} sinh \code{heldout.npz} theo đúng hợp đồng của TV3:
+\code{clean\_images} và \code{trigger\_images} kiểu \code{uint8} $(N, 28, 28)$, \code{clean\_labels} và
+\code{trigger\_labels} là nhãn gốc. Kết quả có $N = 516$ ảnh (135 bình thường, 381 viêm phổi) sau
+khi loại 8 ảnh trùng; mẫu số ASR là 381 ảnh ngoài lớp đích. Ảnh trigger chỉ khác ảnh sạch đúng 9
+pixel (ô trắng $3\times3$ tại $[25{:}28, 25{:}28]$). Tệp manifest
+\code{evidence/d7\_robustness\_poisoning/heldout\_manifest.json} ghi chỉ số val được giữ, 8 chỉ số bị
+loại và SHA-256 của từng mảng, để TV3 kiểm tra lại tệp do mình sinh ra.
+
+Hai kiểm thử chéo bảo đảm F12 đo đúng thứ TV2 đo:
+\begin{itemize}
+  \item Cách TV3 giải mã ảnh ($x/127{,}5 - 1$) cho kết quả trùng từng pixel với phép biến đổi của TV2.
+  \item Hàm tính ASR của TV2 và hàm \code{count\_predictions} của TV3 cho cùng kết quả trên cùng
+        mô hình và dữ liệu.
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\subsection{Client bệnh viện trong hệ thống bảo mật}
+\label{sec:client}
+
+\paragraph{Phiên SecAgg+ phía bệnh viện.} \code{SecAggClientSession} hiện thực phần client của
+SecAgg+~\cite{bonawitz2017,bell2020}, dùng \code{SecAggMasker} của TV1:
+\begin{enumerate}
+  \item \textbf{AdvertiseKeys:} sinh cặp khóa X25519 mới và hạt giống tự che $b_i$ cho mỗi vòng.
+  \item \textbf{ShareKeys:} chia $b_i$ và mọi $s_{ij}$ bằng Shamir $(t=2, n=3)$. Mảnh $x=j$ được đặt
+        trong một phong bì AES-256-GCM với khóa $\operatorname{HKDF\text{-}SHA256}(\operatorname{ECDH}(i,j),
+        \text{``round}|i\to j\text{''})$ và dữ liệu xác thực kèm $(\text{round}, i, j)$. Server chỉ
+        chuyển tiếp phong bì nên không giữ mảnh nào trước pha gỡ mặt nạ.
+  \item \textbf{MaskedInput:} $y_i = \Delta_i + \mathrm{PRG}(b_i) + \sum_{j>i}\mathrm{PRG}(s_{ij}) - \sum_{j<i}\mathrm{PRG}(s_{ji})$.
+  \item \textbf{Unmasking:} nộp mảnh $b_o$ của các bên đã đóng góp; chỉ nộp mảnh $s_{ok}$ nếu $k$ rớt
+        \emph{trước} khi upload; không bao giờ nộp cả hai cho cùng một chủ $o$.
+\end{enumerate}
+
+\paragraph{Client Flower.} \code{FlowerHospitalClient} (kế thừa \code{flwr.client.NumPyClient}) điều phối
+các pha qua \code{config["stage"]}. Thứ tự xử lý mỗi vòng:
+\begin{enumerate}
+  \item F3: kiểm tra chữ ký ML-DSA-65 của manifest. Sai một bit, sai vòng, sai phiên bản, sai $C$
+        hoặc sai SHA-256 mô hình thì từ chối vòng.
+  \item F4: huấn luyện cục bộ.
+  \item F5: \code{clip\_l2} của TV3 (chỉ với client trung thực).
+  \item F6: che mặt nạ.
+  \item F13: nhận bản phát hành vào SQLite riêng của bệnh viện, bảo đảm phiên bản tăng nghiêm ngặt.
+\end{enumerate}
+Flower chỉ vận chuyển giá trị vô hướng trong \code{config}/\code{metrics}, nên mọi trường có cấu trúc
+được gửi dưới dạng JSON hoặc hex. Điểm khởi chạy gRPC là \code{src/federation/run\_client.py}, với
+cờ \code{--backdoor-rounds} và \code{--dropout} cho TW Huế.
+
+\paragraph{Driver thực nghiệm.} Theo quyết định của nhóm, bốn kịch bản được chạy trong một tiến trình
+bằng \code{src/ml/secure\_fl\_driver.py}. Driver gọi đúng mã nguồn của cả ba thành viên theo thứ tự
+F2$\to$F14: \code{SecAggServer}/\code{SecAggMasker} (TV1); \code{clip\_l2},
+\code{check\_aggregate}, \code{ValidationGate} và \code{sign/accept\_release} (TV3). Có thể tắt từng
+lớp phòng vệ để làm ablation; khi tắt F10, hàm kiểm tra chỉ được thay tạm thời trong lúc chạy,
+không sửa mã của TV1/TV3.
+
+% ----------------------------------------------------------------------------
+\subsection{Kết quả của pipeline}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig4_2_convergence.pdf}
+\caption{Clean Acc trên test theo vòng. S1 (Plain FL) và S2 (SecAgg+, TW Huế rớt mạng ở vòng 10)
+trùng nhau hoàn toàn. Ở S4, vòng gắn ``từ chối'' giữ nguyên mô hình đang phát hành (Mục~\ref{sec:scenarios}).}
+\label{fig:convergence}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{SecAgg+ không làm thay đổi kết quả học (10 vòng, test 624 ảnh).}
+\label{tab:secagg-equal}
+\begin{tabular}{lcc}
+\toprule
+Chỉ số & S1 Plain FL & S2 SecAgg+ + rớt mạng \\
+\midrule
+Clean Acc cuối & 83,33\% & 83,33\% \\
+Sai số giải mã lớn nhất $\max|\sum y_i - \text{mặt nạ} - \sum\Delta_i|$ & -- & $1{,}9\cdot10^{-9}$ -- $2{,}2\cdot10^{-8}$ \\
+Thời gian gỡ mặt nạ (F9) & -- & 1,6 -- 2,1 ms/vòng \\
+Vòng 10: TW Huế rớt sau khi upload & -- & khôi phục thành công, 3 bên đóng góp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mô hình của S2 khớp với S1 tới sai số dấu phẩy động ($< 10^{-6}$ mỗi tham số, đã kiểm thử): mặt nạ
+cặp triệt tiêu, mặt nạ tự thân được gỡ đúng nhờ mảnh Shamir của hai nút còn sống. Thời gian một
+vòng là 4--10 giây trên CPU laptop, gồm huấn luyện, che mặt nạ, cổng F12 và ký ML-DSA-65.
+
+% ----------------------------------------------------------------------------
+\subsection{Kiểm thử phần TV2}
+
+Phần TV2 có 83 kiểm thử tự động (toàn repo: 183; 182 đạt, 1 lỗi nằm ở mã benchmark của TV3 vẫn
+dùng chữ ký hàm cũ). Các nhóm chính:
+\begin{itemize}
+  \item \textbf{Dữ liệu} (12): số mẫu, hạn mức 1.930/1.930/848, ba tập rời nhau theo chỉ số và pixel,
+        hợp đồng \code{heldout.npz}, ảnh trigger chỉ khác 9 pixel.
+  \item \textbf{Tính đúng đắn ML} (16): hạn mức trong \code{config.py} khớp đúng số ảnh loader chia, bố cục vector tham số/gradient, chuẩn hóa train khớp
+        val/test và khớp TV3, định nghĩa ASR khớp TV3, chia dữ liệu tất định, huấn luyện tái lập,
+        $\Delta = w_i - w_t$, loss giảm sau một epoch, FedAvg đúng trọng số, \code{clip\_l2} giữ hướng.
+  \item \textbf{Mô hình} (8) và \textbf{FedAvg} (2).
+  \item \textbf{Đầu cuối} (22): SecAgg+ bằng Plain; rớt mạng sau upload được cứu, trước upload thì vòng
+        bị hủy an toàn; F10 từ chối cập nhật độc hại; PQC qua nhiều vòng; giao thức client Flower với
+        server thật; phong bì bị sửa, gửi nhầm người hoặc bị thay khóa đều bị phát hiện.
+  \item \textbf{Tấn công và đối chứng} (23): DLG/Inverting Gradients, Backdoor, tamper/rollback,
+        Trimmed Mean (Chương~5).
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\subsection{Tái lập}
+\label{sec:ch4-repro}
+
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{6.4cm}X}
+\toprule
+Lệnh & Kết quả \\
+\midrule
+\code{python -m pytest tests -q} & toàn bộ kiểm thử \\
+\code{python scripts/run\_week2\_federation.py} & FedAvg 10 vòng; D1, D2, \code{fl\_baseline\_summary.json} \\
+\code{python -m src.ml.datasets.heldout\_builder} & \code{data/heldout.npz} + manifest D7 \\
+\code{python scripts/run\_golden\_scenarios.py} & 4 kịch bản; \code{evidence/ablation/tv2\_scenario\{1..4\}.json}, \code{models/scenarios/*.npy} \\
+\code{python docs/report/make\_figures.py} & toàn bộ hình của Chương 4--5 \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Hạn chế}
+\begin{itemize}
+  \item Mỗi cấu hình FL chỉ chạy với một hạt giống; Clean Acc dao động 83--87\% giữa các vòng.
+  \item ToyCNN chỉ dùng thực sự 26/64 nơ-ron FC1 vì ràng buộc 44.400 tham số.
+  \item Ba bệnh viện và tỉ lệ 41/41/18 là giả lập trên một bộ dữ liệu công khai, không phải dữ liệu bệnh viện thật.
+  \item Đường mạng Flower đầy đủ cần TV1 cập nhật strategy sang 4 pha và giá trị vô hướng
+        (đã bàn giao hợp đồng ở \code{docs/TV2\_HANDOFF\_NOTES.md}); số liệu chương này đo bằng driver trong một tiến trình.
+\end{itemize}

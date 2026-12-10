@@ -1,0 +1,83 @@
+{
+  "event": "Plain_FedAvg_Baseline_Summary",
+  "num_rounds": 10,
+  "data_split": {
+    "partitioned_to_hospitals": "medmnist_train",
+    "train_samples": 4708,
+    "held_out_val_samples": 524,
+    "test_samples_evaluated": 624,
+    "test_in_training": false
+  },
+  "hospital_samples": {
+    "hospital_bach_mai": 1930,
+    "hospital_cho_ray": 1930,
+    "hospital_hue": 848
+  },
+  "seed": 42,
+  "initial_test_acc": 62.5,
+  "rounds": [
+    {
+      "round_id": 1,
+      "test_loss": 0.5941,
+      "test_acc": 62.5,
+      "duration_s": 3.8994
+    },
+    {
+      "round_id": 2,
+      "test_loss": 0.5229,
+      "test_acc": 83.4936,
+      "duration_s": 4.0194
+    },
+    {
+      "round_id": 3,
+      "test_loss": 0.7027,
+      "test_acc": 81.4103,
+      "duration_s": 4.2733
+    },
+    {
+      "round_id": 4,
+      "test_loss": 0.7175,
+      "test_acc": 81.4103,
+      "duration_s": 5.3538
+    },
+    {
+      "round_id": 5,
+      "test_loss": 0.5814,
+      "test_acc": 84.4551,
+      "duration_s": 3.8924
+    },
+    {
+      "round_id": 6,
+      "test_loss": 0.6087,
+      "test_acc": 84.7756,
+      "duration_s": 3.7935
+    },
+    {
+      "round_id": 7,
+      "test_loss": 0.5651,
+      "test_acc": 85.5769,
+      "duration_s": 4.9152
+    },
+    {
+      "round_id": 8,
+      "test_loss": 0.5444,
+      "test_acc": 85.5769,
+      "duration_s": 4.8471
+    },
+    {
+      "round_id": 9,
+      "test_loss": 0.5435,
+      "test_acc": 86.859,
+      "duration_s": 3.9274
+    },
+    {
+      "round_id": 10,
+      "test_loss": 0.7166,
+      "test_acc": 83.0128,
+      "duration_s": 3.8686
+    }
+  ],
+  "final_test_acc": 83.01,
+  "total_duration_s": 42.79,
+  "timestamp": "2026-12-07T07:12:03.719982+00:00"
+}

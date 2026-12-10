@@ -1,0 +1,844 @@
+{
+  "scenario": "S4_full_architecture",
+  "config": {
+    "name": "S4_full_architecture",
+    "secagg": true,
+    "l2_clip": true,
+    "norm_check": true,
+    "validation_gate": true,
+    "pqc": true,
+    "attack_rounds": [
+      10
+    ],
+    "dropout_round": null,
+    "dropout_mode": "none",
+    "rounds": 10,
+    "local_epochs": 3,
+    "gamma": 10.0,
+    "seed": 42,
+    "aggregator": "mean"
+  },
+  "data_source": "real",
+  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+  "evaluation_set": "medmnist test split (624); ASR over 390 non-target images",
+  "initial_test_clean_acc": 37.5,
+  "rounds": [
+    {
+      "round_id": 1,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 1.3763,
+          "sent": 1.3763,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 1.9296,
+          "sent": 1.5,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.8925,
+          "sent": 0.8925,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 1,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 2.723291426803583,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.655899999605026,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 1,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 2.2351741790771484e-08,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 1,
+        "clean_correct": 480,
+        "clean_total": 516,
+        "trigger_hits": 15,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9302325581395349,
+        "reference_accuracy": 0.2655038759689923,
+        "asr": 0.03937007874015748,
+        "version_after": 2
+      },
+      "F13_release": {
+        "version": 2,
+        "accepted_by": {
+          "hospital_bach_mai": 2,
+          "hospital_cho_ray": 2,
+          "hospital_hue": 2
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "52b0c9b6eb34eaaa01c58dcd6eb3771346d710a21e8189c1a2b2e8467e8a1ce5",
+      "version_monotonic": 2,
+      "test_clean_acc": 87.02,
+      "test_asr": 5.13,
+      "duration_s": 4.31
+    },
+    {
+      "round_id": 2,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 1.1895,
+          "sent": 1.1895,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 1.4424,
+          "sent": 1.4424,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 1.0185,
+          "sent": 1.0185,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 2,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 3.4280030638174135,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.9233000002714107,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 2,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 1.4901161193847656e-08,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "REJECT",
+        "validation_passed": false,
+        "version_before": 2,
+        "clean_correct": 487,
+        "clean_total": 516,
+        "trigger_hits": 24,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9437984496124031,
+        "reference_accuracy": 0.9302325581395349,
+        "asr": 0.06299212598425197
+      },
+      "decision": "REJECT_F12",
+      "committed_model_sha256": "52b0c9b6eb34eaaa01c58dcd6eb3771346d710a21e8189c1a2b2e8467e8a1ce5",
+      "version_monotonic": 2,
+      "test_clean_acc": 87.02,
+      "test_asr": 5.13,
+      "duration_s": 4.72
+    },
+    {
+      "round_id": 3,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 1.1696,
+          "sent": 1.1696,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 1.6302,
+          "sent": 1.5,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 1.0333,
+          "sent": 1.0333,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 3,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 3.498655435708915,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 2.272700000048644,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 2,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 1.4901161193847656e-08,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 2,
+        "clean_correct": 492,
+        "clean_total": 516,
+        "trigger_hits": 14,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9534883720930233,
+        "reference_accuracy": 0.9302325581395349,
+        "asr": 0.03674540682414698,
+        "version_after": 3
+      },
+      "F13_release": {
+        "version": 3,
+        "accepted_by": {
+          "hospital_bach_mai": 3,
+          "hospital_cho_ray": 3,
+          "hospital_hue": 3
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "6d1cfe6922b2b0441ee721dc88e969fc53112be51df63635d4f1eb3093af4141",
+      "version_monotonic": 3,
+      "test_clean_acc": 85.58,
+      "test_asr": 4.36,
+      "duration_s": 7.85
+    },
+    {
+      "round_id": 4,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.5774,
+          "sent": 0.5774,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.8048,
+          "sent": 0.8048,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.4878,
+          "sent": 0.4878,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 4,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 1.5667434110448155,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 2.5467999998909363,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 3,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 3.725290298461914e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 3,
+        "clean_correct": 491,
+        "clean_total": 516,
+        "trigger_hits": 18,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9515503875968992,
+        "reference_accuracy": 0.9534883720930233,
+        "asr": 0.047244094488188976,
+        "version_after": 4
+      },
+      "F13_release": {
+        "version": 4,
+        "accepted_by": {
+          "hospital_bach_mai": 4,
+          "hospital_cho_ray": 4,
+          "hospital_hue": 4
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "c71d1e25a9ed529e070fbd64a04ef24528c8317a21c1676d0146964726b74456",
+      "version_monotonic": 4,
+      "test_clean_acc": 86.22,
+      "test_asr": 4.87,
+      "duration_s": 10.07
+    },
+    {
+      "round_id": 5,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.508,
+          "sent": 0.508,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.7318,
+          "sent": 0.7318,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.4594,
+          "sent": 0.4594,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 5,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 1.301727289663868,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.6476000000693602,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 4,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 3.725290298461914e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "REJECT",
+        "validation_passed": false,
+        "version_before": 4,
+        "clean_correct": 485,
+        "clean_total": 516,
+        "trigger_hits": 32,
+        "trigger_total": 381,
+        "clean_accuracy": 0.939922480620155,
+        "reference_accuracy": 0.9515503875968992,
+        "asr": 0.08398950131233596
+      },
+      "decision": "REJECT_F12",
+      "committed_model_sha256": "c71d1e25a9ed529e070fbd64a04ef24528c8317a21c1676d0146964726b74456",
+      "version_monotonic": 4,
+      "test_clean_acc": 86.22,
+      "test_asr": 4.87,
+      "duration_s": 7.6
+    },
+    {
+      "round_id": 6,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.5115,
+          "sent": 0.5115,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.7117,
+          "sent": 0.7117,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.4107,
+          "sent": 0.4107,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 6,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 1.223591761160304,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.7923000000337197,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 4,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 3.725290298461914e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 4,
+        "clean_correct": 494,
+        "clean_total": 516,
+        "trigger_hits": 12,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9573643410852714,
+        "reference_accuracy": 0.9515503875968992,
+        "asr": 0.031496062992125984,
+        "version_after": 5
+      },
+      "F13_release": {
+        "version": 5,
+        "accepted_by": {
+          "hospital_bach_mai": 5,
+          "hospital_cho_ray": 5,
+          "hospital_hue": 5
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "e8342ae38003fd12848c8996e88b8df773e742cc6fe38000bd5ff23fd8e513a3",
+      "version_monotonic": 5,
+      "test_clean_acc": 83.65,
+      "test_asr": 1.79,
+      "duration_s": 5.06
+    },
+    {
+      "round_id": 7,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.4809,
+          "sent": 0.4809,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.6335,
+          "sent": 0.6335,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.448,
+          "sent": 0.448,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 7,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 1.088889231610809,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 2.2781000002396468,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 5,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 3.725290298461914e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 5,
+        "clean_correct": 493,
+        "clean_total": 516,
+        "trigger_hits": 11,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9554263565891473,
+        "reference_accuracy": 0.9573643410852714,
+        "asr": 0.028871391076115485,
+        "version_after": 6
+      },
+      "F13_release": {
+        "version": 6,
+        "accepted_by": {
+          "hospital_bach_mai": 6,
+          "hospital_cho_ray": 6,
+          "hospital_hue": 6
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "b0a27887352c843014a1dc77c33fa37235cbad4ddcc579b44554adace6b0f41c",
+      "version_monotonic": 6,
+      "test_clean_acc": 84.29,
+      "test_asr": 2.31,
+      "duration_s": 5.24
+    },
+    {
+      "round_id": 8,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.4753,
+          "sent": 0.4753,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.6071,
+          "sent": 0.6071,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.4804,
+          "sent": 0.4804,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 8,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 0.9573682712601036,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.6363999998247891,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 6,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 1.862645149230957e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "REJECT",
+        "validation_passed": false,
+        "version_before": 6,
+        "clean_correct": 488,
+        "clean_total": 516,
+        "trigger_hits": 26,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9457364341085271,
+        "reference_accuracy": 0.9554263565891473,
+        "asr": 0.06824146981627296
+      },
+      "decision": "REJECT_F12",
+      "committed_model_sha256": "b0a27887352c843014a1dc77c33fa37235cbad4ddcc579b44554adace6b0f41c",
+      "version_monotonic": 6,
+      "test_clean_acc": 84.29,
+      "test_asr": 2.31,
+      "duration_s": 4.27
+    },
+    {
+      "round_id": 9,
+      "attack_active": false,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.4769,
+          "sent": 0.4769,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.6056,
+          "sent": 0.6056,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 0.3917,
+          "sent": 0.3917,
+          "malicious": false
+        }
+      },
+      "D3": {
+        "round_id": 9,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": true,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 0.9473266461199807,
+        "norm_bound": 4.5,
+        "norm_check_passed": true,
+        "unmask_duration_ms": 1.9659999998111743,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 6,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "decode_error_max_abs": 3.725290298461914e-09,
+        "F10_enabled": true
+      },
+      "F12": {
+        "decision": "ADMIT",
+        "validation_passed": true,
+        "version_before": 6,
+        "clean_correct": 497,
+        "clean_total": 516,
+        "trigger_hits": 9,
+        "trigger_total": 381,
+        "clean_accuracy": 0.9631782945736435,
+        "reference_accuracy": 0.9554263565891473,
+        "asr": 0.023622047244094488,
+        "version_after": 7
+      },
+      "F13_release": {
+        "version": 7,
+        "accepted_by": {
+          "hospital_bach_mai": 7,
+          "hospital_cho_ray": 7,
+          "hospital_hue": 7
+        }
+      },
+      "decision": "ADMIT",
+      "committed_model_sha256": "acabcacb6d1b9e2c1ecfc8d3c53df0afe3fa1faab0f41548dd947f829ef43bcd",
+      "version_monotonic": 7,
+      "test_clean_acc": 84.29,
+      "test_asr": 1.79,
+      "duration_s": 4.15
+    },
+    {
+      "round_id": 10,
+      "attack_active": true,
+      "F3_manifest_verified": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "update_norms": {
+        "hospital_bach_mai": {
+          "raw": 0.4535,
+          "sent": 0.4535,
+          "malicious": false
+        },
+        "hospital_cho_ray": {
+          "raw": 0.5422,
+          "sent": 0.5422,
+          "malicious": false
+        },
+        "hospital_hue": {
+          "raw": 27.9063,
+          "sent": 27.9063,
+          "malicious": true
+        }
+      },
+      "D3": {
+        "round_id": 10,
+        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "success": false,
+        "active_cohort_size": 3,
+        "dropped_clients": [],
+        "surviving_clients": [
+          1,
+          2,
+          3
+        ],
+        "contributing_clients": [
+          1,
+          2,
+          3
+        ],
+        "aggregate_norm": 27.970515891484972,
+        "norm_bound": 4.5,
+        "norm_check_passed": false,
+        "unmask_duration_ms": 1.568199999837816,
+        "dependency_source": {
+          "check_aggregate": "real"
+        },
+        "version_monotonic": 7,
+        "clipping_bound": 1.5,
+        "prime_modulus": 2147483647,
+        "shamir_threshold": 2,
+        "shamir_total_shares": 3,
+        "model_parameter_count": 44400,
+        "F10_enabled": true
+      },
+      "decision": "REJECT_F10",
+      "committed_model_sha256": "acabcacb6d1b9e2c1ecfc8d3c53df0afe3fa1faab0f41548dd947f829ef43bcd",
+      "version_monotonic": 7,
+      "test_clean_acc": 84.29,
+      "test_asr": 1.79,
+      "duration_s": 4.47
+    }
+  ],
+  "final_test_clean_acc": 84.29,
+  "final_test_asr": 1.79,
+  "rejections": {
+    "F10": 1,
+    "F12": 3,
+    "aborted": 0
+  },
+  "timestamp": "2026-12-07T06:49:13.655161+00:00",
+  "checkpoints": {
+    "final": "models\\scenarios\\scenario4.npy",
+    "pre_final": "models\\scenarios\\scenario4_round09.npy"
+  },
+  "checkpoint_sha256": {
+    "final": "acabcacb6d1b9e2c1ecfc8d3c53df0afe3fa1faab0f41548dd947f829ef43bcd",
+    "pre_final": "acabcacb6d1b9e2c1ecfc8d3c53df0afe3fa1faab0f41548dd947f829ef43bcd"
+  }
+}

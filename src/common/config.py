@@ -44,30 +44,35 @@ LEARNING_RATE = 0.01
 MOMENTUM = 0.9
 
 # Hospital Consortium Participants (3 Silos)
+# Sample quotas cover ONLY the official MedMNIST train split (4,708 images):
+# round(0.41 * 4708) = 1930 for Bach Mai and Cho Ray, TW Hue gets the remainder 848.
+# The val split (524) is held out for the F12 gate and the test split (624) for evaluation
+# (team decision D-11, 07/12/2026; previously 2400/2400/1056 over train+val+test = data leakage).
 HOSPITAL_CLIENTS: Dict[str, Dict[str, Any]] = {
     "client_1": {
         "id": "hospital_bach_mai",
         "name": "Bệnh viện Bạch Mai (Hà Nội)",
-        "samples": 2400,
+        "samples": 1930,
         "ratio": 0.410,
         "status": "HONEST",
     },
     "client_2": {
         "id": "hospital_cho_ray",
         "name": "Bệnh viện Chợ Rẫy (TP.HCM)",
-        "samples": 2400,
+        "samples": 1930,
         "ratio": 0.410,
         "status": "HONEST",
     },
     "client_3": {
         "id": "hospital_hue",
         "name": "Bệnh viện Trung ương Huế (Huế)",
-        "samples": 1056,
+        "samples": 848,
         "ratio": 0.180,
         "status": "BYZANTINE_OR_DROPOUT",  # Adversarial / Dropout target
     },
 }
 
+# Total training images across the consortium (= MedMNIST train split, 4,708)
 TOTAL_SAMPLES_NATIONAL = sum(c["samples"] for c in HOSPITAL_CLIENTS.values())
 
 # ==============================================================================
