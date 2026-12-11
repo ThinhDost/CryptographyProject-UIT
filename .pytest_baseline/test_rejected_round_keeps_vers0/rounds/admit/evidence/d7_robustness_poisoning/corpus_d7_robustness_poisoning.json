@@ -1,0 +1,22 @@
+[
+  {
+    "round_id": 1,
+    "input_source": "synthetic_control",
+    "model_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
+    "clean_correct": 3,
+    "clean_total": 3,
+    "trigger_hits": 0,
+    "trigger_total": 3,
+    "clean_accuracy": 1.0,
+    "reference_accuracy": 1.0,
+    "asr": 0.0,
+    "decision": "ADMIT",
+    "rss_before_bytes": 516087808,
+    "wall_ms": 16.963200000191136,
+    "cpu_ms": 171.875,
+    "rss_after_bytes": 516222976,
+    "reference_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
+    "validation_file_hash": "64337db81fe722c298194300cb0fa2a9d63f66ba87a73d4f8a31a06a26a30cdd",
+    "timestamp": "2026-12-11T14:21:35.780411+00:00"
+  }
+]
