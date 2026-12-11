@@ -12,7 +12,7 @@ except ImportError:
     torch = None
     HAS_TORCH = False
 
-from src.common.config import TOTAL_MODEL_PARAMS, PRIME_MERSENNE_31
+from src.common.config import SEED_FIELD_PRIME, TOTAL_MODEL_PARAMS
 from src.crypto.prg import CryptographicPRG, zeroize_bytes, seed_to_key_bytes
 
 
@@ -71,7 +71,7 @@ class TestCryptographicPRG(unittest.TestCase):
 
     def test_seed_to_key_bytes_range_check(self):
         with self.assertRaises(ValueError):
-            seed_to_key_bytes(PRIME_MERSENNE_31 + 10)
+            seed_to_key_bytes(SEED_FIELD_PRIME + 1)
 
     def test_torch_tensor_compatibility(self):
         prg = CryptographicPRG(999)

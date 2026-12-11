@@ -24,7 +24,7 @@ from enum import Enum
 import numpy as np
 
 from src.common.config import (
-    PRIME_MERSENNE_31,
+    SEED_FIELD_PRIME,
     THRESHOLD_T,
     NUM_CLIENTS_N,
     TOTAL_MODEL_PARAMS,
@@ -124,7 +124,7 @@ class SecAggServer:
         self,
         model_params: np.ndarray,
         version_monotonic: int = 1,
-        p: int = PRIME_MERSENNE_31,
+        p: int = SEED_FIELD_PRIME,
         t: int = THRESHOLD_T,
         n: int = NUM_CLIENTS_N,
         param_dimension: int = TOTAL_MODEL_PARAMS,
@@ -136,7 +136,8 @@ class SecAggServer:
         Args:
             model_params: Initial global model parameters (float32, shape 44,400).
             version_monotonic: NIST SP 800-193 monotonic version counter.
-            p: Mersenne prime modulus (2^31 - 1).
+            p: Seed-sharing field modulus (2^521 - 1), large enough for
+                256-bit self and pairwise seeds.
             t: Shamir threshold (default 2).
             n: Total clients (default 3).
             param_dimension: Model parameter count (44,400).

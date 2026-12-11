@@ -5,7 +5,7 @@ Verifies ECDH key agreement, cancellation without dropout, and dropout unmasking
 import unittest
 import numpy as np
 
-from src.common.config import TOTAL_MODEL_PARAMS, THRESHOLD_T, NUM_CLIENTS_N
+from src.common.config import SEED_FIELD_PRIME, TOTAL_MODEL_PARAMS, THRESHOLD_T, NUM_CLIENTS_N
 from src.crypto.pairwise_masking import (
     generate_x25519_keypair,
     compute_ecdh_shared_secret,
@@ -127,7 +127,7 @@ class TestPairwiseMasking(unittest.TestCase):
 
         # Server collects shares from surviving clients (client 1 and client 2)
         # Note: Threshold t = 2, exactly 2 shares from clients 1 and 2 are sufficient!
-        shamir = ShamirMath(t=THRESHOLD_T, n=NUM_CLIENTS_N)
+        shamir = ShamirMath(p=SEED_FIELD_PRIME, t=THRESHOLD_T, n=NUM_CLIENTS_N)
 
         # Reconstruct self seeds:
         recovered_b1 = shamir.recover_secret([shares_b1[0], shares_b1[1]])

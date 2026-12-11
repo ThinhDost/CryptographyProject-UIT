@@ -27,7 +27,8 @@ from cryptography.hazmat.primitives.asymmetric import x25519
 from cryptography.hazmat.primitives import serialization
 
 from src.common.config import (
-    PRIME_MERSENNE_31,
+    SEED_FIELD_PRIME,
+    SEED_SECURITY_BITS,
     THRESHOLD_T,
     NUM_CLIENTS_N,
     TOTAL_MODEL_PARAMS,
@@ -69,7 +70,7 @@ def derive_pairwise_seed_zp(
     shared_secret_bytes: bytes,
     client_a_idx: int,
     client_b_idx: int,
-    p: int = PRIME_MERSENNE_31,
+    p: int = SEED_FIELD_PRIME,
 ) -> int:
     """
     Ánh xạ xác định ECDH shared secret thô và chỉ số client đã sắp xếp
@@ -106,7 +107,7 @@ class SecAggMasker:
     def __init__(
         self,
         client_idx: int,
-        p: int = PRIME_MERSENNE_31,
+        p: int = SEED_FIELD_PRIME,
         t: int = THRESHOLD_T,
         n: int = NUM_CLIENTS_N,
         param_dimension: int = TOTAL_MODEL_PARAMS,
@@ -132,7 +133,10 @@ class SecAggMasker:
         self.shamir = ShamirMath(p=p, t=t, n=n)
 
         # Tạo self-seed b_i ngẫu nhiên trong Z_p — dùng CSPRNG an toàn
-        self.self_seed: int = secrets.randbelow(self.p)
+        if self.p > (1 << SEED_SECURITY_BITS):
+            self.self_seed: int = secrets.randbits(SEED_SECURITY_BITS) | (1 << (SEED_SECURITY_BITS - 1))
+        else:
+            self.self_seed = secrets.randbelow(self.p)
 
         # Tạo cặp khóa ECDH X25519 (sk bí mật, pk_bytes chia sẻ với peers)
         self.sk, self.pk_bytes = generate_x25519_keypair()
