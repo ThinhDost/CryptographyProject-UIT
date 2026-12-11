@@ -12,8 +12,9 @@ Integration Points:
 - Delegates validation gate (Flow F12) and PQC signing (Flow F13) to TV3 modules
 - Evidence recording to Corpus D3 (SecAgg+), D7 (Robustness), D8 (PQC)
 """
-from typing import Dict, List, Optional, Tuple, Any, Callable
+from typing import Dict, List, Optional, Tuple, Any, Callable, Set
 import warnings
+import json
 from dataclasses import dataclass
 import numpy as np
 
@@ -53,7 +54,11 @@ class SecAggConfig:
     """Configuration for SecAgg+ strategy."""
     fraction_fit: float = 1.0
     fraction_evaluate: float = 1.0
-    min_fit_clients: int = 2  # Must meet threshold t=2
+    # The staged protocol needs every enrolled public key before ShareKeys;
+    # sampling only two clients would make the three-hospital cohort unable to
+    # construct pairwise masks and would silently turn a real dropout into a
+    # missing key exchange.
+    min_fit_clients: int = 3
     min_evaluate_clients: int = 2
     min_available_clients: int = 3
     clipping_bound: float = L2_NORM_CLIPPING_BOUND
@@ -108,7 +113,7 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
         super().__init__(
             fraction_fit=config.fraction_fit if config else 1.0,
             fraction_evaluate=config.fraction_evaluate if config else 1.0,
-            min_fit_clients=config.min_fit_clients if config else 2,
+            min_fit_clients=config.min_fit_clients if config else 3,
             min_evaluate_clients=config.min_evaluate_clients if config else 2,
             min_available_clients=config.min_available_clients if config else 3,
             initial_parameters=initial_parameters,
@@ -153,6 +158,32 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
         self.client_to_idx: Dict[str, int] = {}  # Flower CID -> our 1-indexed idx
         self._setup_client_mapping()
 
+        # A Flower ``server_round`` carries one FitIns/FitRes exchange.  SecAgg+
+        # needs several authenticated exchanges, so one logical training round
+        # is represented by these physical Flower stages.  All structured data
+        # below is serialized before it crosses the Flower boundary.
+        self._protocol_stage = "advertise_keys"
+        self._logical_round = 0
+        self._phase_proxies: Dict[int, ClientProxy] = {}
+        self._phase_expected: Set[int] = set()
+        self._peer_public_keys: Dict[int, bytes] = {}
+        self._envelopes_by_receiver: Dict[int, Dict[int, str]] = {}
+        self._contributors: List[int] = []
+        self._dropped_before_upload: List[int] = []
+        self._unmask_expected: Set[int] = set()
+        self._manifest: Optional[RoundManifest] = None
+        self._manifest_signature = ""
+        self._release_envelope: Optional[Dict[str, Any]] = None
+        self._release_model: Optional[np.ndarray] = None
+
+    @property
+    def flower_rounds_per_logical_round(self) -> int:
+        """Number of physical Flower rounds needed for one logical FL round."""
+
+        # The release acknowledgement is a control-plane stage.  It is present
+        # whenever F13 callbacks are configured, and is otherwise omitted.
+        return 5 if self.release_sign_fn is not None else 4
+
     def _setup_client_mapping(self) -> None:
         """Map Flower client IDs to our fixed 1,2,3 indices."""
         # Expected client IDs from config
@@ -171,48 +202,502 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
         self, server_round: int, parameters: Parameters, client_manager
     ) -> List[Tuple[ClientProxy, FitIns]]:
         """
-        Configure fit for this round - dispatch RoundManifest (Flow F2).
+        Configure one serialized SecAgg+ phase.
 
-        Override to include SecAgg+ manifest in fit instructions.
+        Flower invokes this method once per physical server round.  The
+        logical SecAgg+ round is therefore driven as:
+
+        ``advertise_keys -> share_keys -> masked_input -> unmask -> release``.
+
+        The last stage is omitted when no F13 release callbacks are supplied.
         """
         self.current_round = server_round
 
-        # Start SecAgg+ round, get manifest
-        manifest = self.secagg_server.start_round(server_round)
+        if self._protocol_stage == "advertise_keys":
+            self._logical_round += 1
+            self._manifest = self.secagg_server.start_round(self._logical_round)
+            signature = self.manifest_sign_fn(self._manifest) if self.manifest_sign_fn else b""
+            self._manifest_signature = signature.hex()
+            self._phase_proxies = {}
+            self._phase_expected = set(range(1, self.secagg_server.n + 1))
+            sample_size, min_num_clients = self.num_fit_clients(client_manager.num_available())
+            clients = client_manager.sample(
+                num_clients=sample_size,
+                min_num_clients=min_num_clients,
+            )
+            fit_ins = FitIns(
+                parameters=ndarrays_to_parameters([]),
+                config={
+                    "stage": "advertise_keys",
+                    "round_id": self._manifest.round_id,
+                    # Kept in the advertise message for backwards-compatible
+                    # inspection tools; the client verifies the complete
+                    # manifest during masked_input.
+                    "model_hash": self._manifest.model_hash,
+                    "clipping_bound": self._manifest.clipping_bound,
+                    "version_monotonic": self._manifest.version_monotonic,
+                    "manifest_signature": self._manifest_signature,
+                },
+            )
+            return [(client, fit_ins) for client in clients]
 
-        # Sign manifest with ML-DSA-65 (TV3 responsibility)
-        manifest_signature = b""
-        if self.manifest_sign_fn:
-            manifest_signature = self.manifest_sign_fn(manifest)
+        if self._protocol_stage == "share_keys":
+            fit_ins = FitIns(
+                parameters=ndarrays_to_parameters([]),
+                config={
+                    "stage": "share_keys",
+                    "round_id": self._logical_round,
+                    "peer_public_keys_json": json.dumps(
+                        {str(idx): key.hex() for idx, key in sorted(self._peer_public_keys.items())},
+                        sort_keys=True,
+                    ),
+                },
+            )
+            return self._fit_for_indices(fit_ins, self._phase_expected)
 
-        # Convert model parameters to ndarrays for Flower
-        model_ndarrays = [self.secagg_server.get_global_model()]
+        if self._protocol_stage == "masked_input":
+            if self._manifest is None:
+                raise RuntimeError("MaskedInput configured without a round manifest")
+            fit_ins = FitIns(
+                parameters=ndarrays_to_parameters([self.secagg_server.get_global_model()]),
+                config={
+                    "stage": "masked_input",
+                    "round_id": self._manifest.round_id,
+                    "model_hash": self._manifest.model_hash,
+                    "clipping_bound": self._manifest.clipping_bound,
+                    "version_monotonic": self._manifest.version_monotonic,
+                    "active_cohort_json": json.dumps(self._manifest.active_cohort),
+                    "manifest_signature": self._manifest_signature,
+                    "envelopes_json": "{}",  # replaced per client below
+                },
+            )
+            configured: List[Tuple[ClientProxy, FitIns]] = []
+            for idx in sorted(self._phase_expected):
+                proxy = self._phase_proxies[idx]
+                client_config = dict(fit_ins.config)
+                client_config["envelopes_json"] = json.dumps(
+                    {
+                        str(sender): blob
+                        for sender, blob in sorted(
+                            self._envelopes_by_receiver.get(idx, {}).items()
+                        )
+                    },
+                    sort_keys=True,
+                )
+                configured.append(
+                    (
+                        proxy,
+                        FitIns(parameters=fit_ins.parameters, config=client_config),
+                    )
+                )
+            return configured
 
-        # Build fit instructions with SecAgg+ metadata
-        fit_ins = FitIns(
-            parameters=ndarrays_to_parameters(model_ndarrays),
-            config={
-                "round_id": manifest.round_id,
-                "model_hash": manifest.model_hash,
-                "clipping_bound": manifest.clipping_bound,
-                "active_cohort": manifest.active_cohort,
-                "version_monotonic": manifest.version_monotonic,
-                "manifest_signature": manifest_signature.hex(),
-                "secagg_enabled": True,
-                "client_indices": {cid: idx for cid, idx in self.client_to_idx.items()},
-            },
-        )
+        if self._protocol_stage == "unmask":
+            fit_ins = FitIns(
+                parameters=ndarrays_to_parameters([]),
+                config={
+                    "stage": "unmask",
+                    "round_id": self._logical_round,
+                    "contributors_json": json.dumps(self._contributors),
+                    "dropped_before_json": json.dumps(self._dropped_before_upload),
+                },
+            )
+            return self._fit_for_indices(fit_ins, self._unmask_expected)
 
-        # Sample clients (standard Flower logic)
-        sample_size, min_num_clients = self.num_fit_clients(client_manager.num_available())
-        clients = client_manager.sample(
-            num_clients=sample_size,
-            min_num_clients=min_num_clients,
-        )
+        if self._protocol_stage == "release":
+            if self._release_envelope is None or self._release_model is None:
+                raise RuntimeError("Release configured without an accepted F13 envelope")
+            fit_ins = FitIns(
+                parameters=ndarrays_to_parameters([self._release_model]),
+                config={
+                    "stage": "release",
+                    "round_id": self._logical_round,
+                    "release_envelope_json": json.dumps(self._release_envelope, sort_keys=True),
+                },
+            )
+            return self._fit_for_indices(fit_ins, self._unmask_expected)
 
-        return [(client, fit_ins) for client in clients]
+        raise RuntimeError(f"Unknown SecAgg+ protocol stage: {self._protocol_stage}")
+
+    def _fit_for_indices(
+        self, fit_ins: FitIns, indices: Set[int]
+    ) -> List[Tuple[ClientProxy, FitIns]]:
+        """Return instructions only for proxies that completed the prior phase."""
+
+        return [(self._phase_proxies[idx], fit_ins) for idx in sorted(indices)]
 
     def aggregate_fit(
+        self,
+        server_round: int,
+        results: List[Tuple[ClientProxy, FitRes]],
+        failures: List[BaseException],
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Consume one physical Flower phase or a legacy in-process upload."""
+
+        # Existing unit/in-process callers submit masked vectors directly after
+        # calling ``SecAggServer.start_round``.  Keep that API working while all
+        # real Flower traffic uses the serialized stage machine below.
+        if (
+            self._protocol_stage == "advertise_keys"
+            and self.secagg_server.round_phase.value == "masked_collection"
+            and any("masked_vector_hex" in fit_res.metrics for _, fit_res in results)
+        ):
+            return self._aggregate_fit_legacy(server_round, results, failures)
+
+        if self._protocol_stage == "advertise_keys":
+            return self._aggregate_advertise_keys(results)
+        if self._protocol_stage == "share_keys":
+            return self._aggregate_share_keys(results)
+        if self._protocol_stage == "masked_input":
+            return self._aggregate_masked_input(results)
+        if self._protocol_stage == "unmask":
+            return self._aggregate_unmask(server_round, results, failures)
+        if self._protocol_stage == "release":
+            return self._aggregate_release(results, failures)
+        raise RuntimeError(f"Unknown SecAgg+ protocol stage: {self._protocol_stage}")
+
+    def _aggregate_advertise_keys(
+        self, results: List[Tuple[ClientProxy, FitRes]]
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Collect public X25519 keys; no secret or share crosses this phase."""
+
+        for proxy, fit_res in results:
+            try:
+                client_idx = int(fit_res.metrics["client_idx"])
+                client_id = str(fit_res.metrics["client_id"])
+                pk = bytes.fromhex(str(fit_res.metrics["pk_hex"]))
+            except (KeyError, TypeError, ValueError) as exc:
+                return self._abort_protocol(f"invalid advertise_keys response: {exc}")
+            if client_idx not in self._phase_expected or len(pk) != 32:
+                return self._abort_protocol("invalid client index or X25519 public key")
+            if self.client_to_idx.get(client_id, client_idx) != client_idx:
+                return self._abort_protocol("client_id/client_idx mapping mismatch")
+            self._phase_proxies[client_idx] = proxy
+            self._peer_public_keys[client_idx] = pk
+            self.secagg_server.register_client_public_key(client_idx, pk)
+
+        if set(self._peer_public_keys) != self._phase_expected:
+            return self._abort_protocol(
+                f"advertise_keys incomplete: got {sorted(self._peer_public_keys)}, "
+                f"expected {sorted(self._phase_expected)}"
+            )
+        self._protocol_stage = "share_keys"
+        return ndarrays_to_parameters([self.secagg_server.get_global_model()]), {
+            "stage": "share_keys"
+        }
+
+    def _aggregate_share_keys(
+        self, results: List[Tuple[ClientProxy, FitRes]]
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Relay authenticated opaque share envelopes without decrypting them."""
+
+        self._envelopes_by_receiver = {idx: {} for idx in self._phase_expected}
+        seen: Set[int] = set()
+        for proxy, fit_res in results:
+            try:
+                sender = int(fit_res.metrics["client_id"] and fit_res.metrics.get("client_idx", 0))
+                if not sender:
+                    # TV2's handoff intentionally identifies this phase by the
+                    # Flower client id only; use the proxy recorded in advertise.
+                    sender = next(
+                        idx for idx, known_proxy in self._phase_proxies.items()
+                        if known_proxy is proxy
+                    )
+                raw = fit_res.metrics["envelopes_json"]
+                envelopes = json.loads(raw) if isinstance(raw, str) else raw
+            except (KeyError, TypeError, ValueError, StopIteration, json.JSONDecodeError) as exc:
+                return self._abort_protocol(f"invalid share_keys response: {exc}")
+            if sender not in self._phase_expected or not isinstance(envelopes, dict):
+                return self._abort_protocol("invalid share_keys sender or envelope map")
+            seen.add(sender)
+            for receiver_raw, blob in envelopes.items():
+                receiver = int(receiver_raw)
+                if receiver not in self._phase_expected or not isinstance(blob, str):
+                    return self._abort_protocol("invalid share envelope routing")
+                # Validate hex here, but keep ciphertext opaque.
+                try:
+                    bytes.fromhex(blob)
+                except ValueError as exc:
+                    return self._abort_protocol(f"invalid share envelope encoding: {exc}")
+                self._envelopes_by_receiver[receiver][sender] = blob
+
+        if seen != self._phase_expected:
+            return self._abort_protocol(
+                f"share_keys incomplete: got {sorted(seen)}, expected {sorted(self._phase_expected)}"
+            )
+        self._protocol_stage = "masked_input"
+        return ndarrays_to_parameters([self.secagg_server.get_global_model()]), {
+            "stage": "masked_input"
+        }
+
+    def _aggregate_masked_input(
+        self, results: List[Tuple[ClientProxy, FitRes]]
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Collect only public masked vectors (F7), then open F9 explicitly."""
+
+        received: Set[int] = set()
+        for proxy, fit_res in results:
+            try:
+                client_idx = int(fit_res.metrics["client_id"] and fit_res.metrics.get("client_idx", 0))
+            except (KeyError, TypeError, ValueError):
+                client_idx = 0
+            if not client_idx:
+                client_id = str(fit_res.metrics.get("client_id", ""))
+                client_idx = self.client_to_idx.get(client_id, 0)
+            if client_idx not in self._phase_expected:
+                return self._abort_protocol("masked_input contains an unknown client")
+            try:
+                masked = np.frombuffer(
+                    bytes.fromhex(str(fit_res.metrics["masked_vector_hex"])),
+                    dtype=np.float64,
+                )
+                cohort_raw = fit_res.metrics.get("masking_cohort_json", "[]")
+                cohort = json.loads(cohort_raw) if isinstance(cohort_raw, str) else cohort_raw
+                delta_norm = float(fit_res.metrics.get("delta_norm", 0.0))
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                return self._abort_protocol(f"invalid masked_input response: {exc}")
+            if masked.shape != (TOTAL_MODEL_PARAMS,) or not isinstance(cohort, list):
+                return self._abort_protocol("masked vector or masking cohort has invalid shape")
+            self._phase_proxies[client_idx] = proxy
+            self.secagg_server.receive_masked_update(
+                client_idx=client_idx,
+                masked_vector=masked,
+                delta_norm=delta_norm,
+                masking_cohort=cohort,
+            )
+            received.add(client_idx)
+
+        missing = sorted(self._phase_expected - received)
+        for client_idx in missing:
+            self.secagg_server.report_client_dropout(client_idx)
+        self._contributors = sorted(received)
+        self._dropped_before_upload = missing
+        try:
+            self._unmask_expected = set(self.secagg_server.begin_unmasking())
+        except RuntimeError as exc:
+            return self._abort_protocol(f"unmasking cannot begin: {exc}")
+        self._protocol_stage = "unmask"
+        return ndarrays_to_parameters([self.secagg_server.get_global_model()]), {
+            "stage": "unmask",
+            "contributors": len(self._contributors),
+        }
+
+    def _aggregate_unmask(
+        self,
+        server_round: int,
+        results: List[Tuple[ClientProxy, FitRes]],
+        failures: List[BaseException],
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Open F9, collect per-submitter shares, and finish F8--F13."""
+
+        seen: Set[int] = set()
+        from src.crypto.shamir_math import ShamirShare
+
+        for proxy, fit_res in results:
+            client_id = str(fit_res.metrics.get("client_id", ""))
+            client_idx = self.client_to_idx.get(client_id)
+            if client_idx is None:
+                continue
+            if client_idx not in self._unmask_expected:
+                continue
+            try:
+                raw_self = fit_res.metrics.get("unmasking_self_seed_shares_json", "{}")
+                raw_pair = fit_res.metrics.get("unmasking_pairwise_seed_shares_json", "{}")
+                self_map = json.loads(raw_self) if isinstance(raw_self, str) else raw_self
+                pair_map = json.loads(raw_pair) if isinstance(raw_pair, str) else raw_pair
+                self_shares = {
+                    int(owner): ShamirShare(x=int(data["x"]), y=int(data["y"]))
+                    for owner, data in self_map.items()
+                }
+                pairwise_shares = {
+                    tuple(int(part) for part in key.split(":", 1)): ShamirShare(
+                        x=int(data["x"]), y=int(data["y"])
+                    )
+                    for key, data in pair_map.items()
+                }
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                return self._abort_protocol(f"invalid unmask response: {exc}")
+            self.secagg_server.submit_unmasking_shares(
+                submitter_idx=client_idx,
+                self_seed_shares=self_shares,
+                pairwise_seed_shares=pairwise_shares,
+            )
+            seen.add(client_idx)
+            self._phase_proxies[client_idx] = proxy
+
+        for client_idx in sorted(self._unmask_expected - seen):
+            self.secagg_server.report_client_dropout(client_idx)
+
+        result = self.secagg_server.perform_secure_aggregation()
+        return self._finish_aggregation(server_round, result)
+
+    def _aggregate_release(
+        self,
+        results: List[Tuple[ClientProxy, FitRes]],
+        failures: List[BaseException],
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Collect hospital release acknowledgements and start the next round."""
+
+        accepted = 0
+        expected_version = int(self.secagg_server.version_monotonic)
+        for _, fit_res in results:
+            if int(fit_res.metrics.get("accepted_version", -1)) == expected_version:
+                accepted += 1
+        missing = len(self._unmask_expected) - accepted
+        model = self.secagg_server.get_global_model()
+        self._protocol_stage = "advertise_keys"
+        self._phase_expected = set()
+        self._unmask_expected = set()
+        self._release_envelope = None
+        self._release_model = None
+        return ndarrays_to_parameters([model]), {
+            "stage": "release",
+            "accepted_clients": accepted,
+            "missing_clients": max(0, missing),
+            "version_monotonic": expected_version,
+        }
+
+    def _finish_aggregation(
+        self, server_round: int, result: SecAggRoundResult
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Apply the existing F10--F14 admission/release logic to a staged result."""
+
+        if self.evidence_recorder_fn:
+            evidence = self.secagg_server.get_round_evidence(result)
+            evidence["corpus"] = "D3_secagg"
+            evidence["data_source"] = self.data_source
+            evidence.setdefault("dependency_source", {}).update(
+                {"ValidationGate": VALIDATION_GATE_SOURCE, "CorpusRecorder": EVIDENCE_SOURCE,
+                 "zeroize": ZEROIZE_SOURCE}
+            )
+            self.evidence_recorder_fn(evidence)
+
+        if not result.success:
+            current = self.secagg_server.get_global_model()
+            self._zeroize_end_of_round()
+            self._protocol_stage = "advertise_keys"
+            return ndarrays_to_parameters([current]), {
+                "round": self._logical_round,
+                "success": False,
+                "aggregate_norm": result.aggregate_norm,
+                "norm_bound": result.norm_bound,
+                "dropped_clients": len(result.dropped_clients),
+                "error": result.error_message or "aggregation failed",
+            }
+
+        candidate = result.candidate_model
+        if candidate is None:
+            return self._abort_protocol("successful aggregation returned no candidate model")
+        previous = self.secagg_server.get_global_model().copy()
+        previous_hash = self._compute_model_hash(previous)
+        candidate_hash = self._compute_model_hash(candidate)
+        validation_passed = False
+        validation_metrics: Dict[str, Any] = {
+            "decision": "REJECT",
+            "previous_model_hash": previous_hash,
+            "candidate_model_hash": candidate_hash,
+            "version_before": self.secagg_server.version_monotonic,
+        }
+        if self.validation_gate_fn is not None:
+            validation_passed, validation_metrics = self.secagg_server.validate_and_maybe_commit(
+                candidate, self.validation_gate_fn
+            )
+        validation_metrics = dict(validation_metrics)
+        if self.evidence_recorder_fn:
+            self.evidence_recorder_fn({
+                "corpus": "D7_robustness", "round": server_round,
+                "commit_hash": _repository_commit_hash(), **validation_metrics,
+                "validation_passed": bool(validation_passed), "data_source": self.data_source,
+                "dependency_source": {"ValidationGate": VALIDATION_GATE_SOURCE,
+                                       "CorpusRecorder": EVIDENCE_SOURCE},
+            })
+        if not validation_passed:
+            self._zeroize_end_of_round()
+            self._protocol_stage = "advertise_keys"
+            return ndarrays_to_parameters([previous]), {
+                "round": server_round, "success": False, "validation_passed": False,
+                "decision": "REJECT", "aggregate_norm": result.aggregate_norm,
+                "norm_bound": result.norm_bound, "dropped_clients": len(result.dropped_clients),
+                "surviving_clients": len(result.surviving_clients),
+                "version_monotonic": self.secagg_server.version_monotonic,
+                "previous_model_hash": previous_hash, "candidate_model_hash": candidate_hash,
+                **validation_metrics,
+            }
+
+        updated = self.secagg_server.get_global_model()
+        release_envelope: Optional[Dict[str, Any]] = None
+        if self.release_sign_fn is not None:
+            if self.release_accept_fn is None:
+                self.secagg_server.restore_committed_state(
+                    previous, int(validation_metrics["version_before"])
+                )
+                return self._abort_protocol("release_accept_fn is required with release_sign_fn")
+            model_bytes = updated.astype(np.float32).tobytes()
+            previous_bytes = previous.astype(np.float32).tobytes()
+            try:
+                # A client that uploaded before dropping is still a contributor
+                # and must be included in the signed ModelRelease cohort.
+                release_envelope = self.release_sign_fn(
+                    model_bytes, server_round, self.secagg_server.version_monotonic,
+                    result.contributing_clients,
+                )
+                self.release_accept_fn(release_envelope, model_bytes, previous_bytes)
+            except Exception as exc:
+                self.secagg_server.restore_committed_state(
+                    previous, int(validation_metrics["version_before"])
+                )
+                return self._abort_protocol(f"F13 release acceptance failed: {exc}")
+            if self.evidence_recorder_fn:
+                self.evidence_recorder_fn({
+                    "corpus": "D8_pqc", "round": server_round,
+                    "commit_hash": _repository_commit_hash(),
+                    "version_monotonic": self.secagg_server.version_monotonic,
+                    "algorithm": "ML-DSA-65",
+                    "signature_bytes": len(release_envelope.get("signature", "")) // 2,
+                    "model_hash": self._compute_model_hash(updated),
+                    "contributing_clients": result.contributing_clients,
+                    "data_source": self.data_source,
+                    "dependency_source": {"PQCProvenance": PQC_SOURCE,
+                                           "CorpusRecorder": EVIDENCE_SOURCE},
+                })
+            self._release_envelope = release_envelope
+            self._release_model = updated.copy()
+            self._unmask_expected = set(result.surviving_clients)
+            self._zeroize_end_of_round()
+            self._protocol_stage = "release"
+        else:
+            self._zeroize_end_of_round()
+            self._protocol_stage = "advertise_keys"
+
+        return ndarrays_to_parameters([updated]), {
+            "round": server_round, "success": True, "validation_passed": True,
+            "aggregate_norm": result.aggregate_norm, "norm_bound": result.norm_bound,
+            "dropped_clients": len(result.dropped_clients),
+            "surviving_clients": len(result.surviving_clients),
+            "contributing_clients": len(result.contributing_clients),
+            "version_monotonic": self.secagg_server.version_monotonic,
+            "release_signature_bytes": (
+                len(release_envelope.get("signature", "")) // 2
+                if release_envelope is not None else 0
+            ),
+            **validation_metrics,
+        }
+
+    def _abort_protocol(
+        self, reason: str
+    ) -> Tuple[Optional[Parameters], Dict[str, Scalar]]:
+        """Fail closed and leave the committed model/version untouched."""
+
+        current = self.secagg_server.get_global_model()
+        self._zeroize_end_of_round()
+        self._protocol_stage = "advertise_keys"
+        self._phase_expected = set()
+        self._unmask_expected = set()
+        self._release_envelope = None
+        self._release_model = None
+        return ndarrays_to_parameters([current]), {"success": False, "error": reason}
+
+    def _aggregate_fit_legacy(
         self,
         server_round: int,
         results: List[Tuple[ClientProxy, FitRes]],
@@ -245,6 +730,8 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
             masked_vector_hex = fit_res.metrics.get("masked_vector_hex")
             delta_norm = fit_res.metrics.get("delta_norm", 0.0)
             masking_cohort = fit_res.metrics.get("masking_cohort", self.secagg_server.active_cohort)
+            if isinstance(masking_cohort, str):
+                masking_cohort = json.loads(masking_cohort)
 
             if masked_vector_hex is None:
                 # Client failed to provide masked vector - treat as dropout
@@ -282,8 +769,18 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                 if client_idx not in live_clients:
                     continue
 
-                raw_self = fit_res.metrics.get("unmasking_self_seed_shares", {})
-                raw_pairwise = fit_res.metrics.get("unmasking_pairwise_seed_shares", {})
+                raw_self = fit_res.metrics.get(
+                    "unmasking_self_seed_shares_json",
+                    fit_res.metrics.get("unmasking_self_seed_shares", {}),
+                )
+                raw_pairwise = fit_res.metrics.get(
+                    "unmasking_pairwise_seed_shares_json",
+                    fit_res.metrics.get("unmasking_pairwise_seed_shares", {}),
+                )
+                if isinstance(raw_self, str):
+                    raw_self = json.loads(raw_self)
+                if isinstance(raw_pairwise, str):
+                    raw_pairwise = json.loads(raw_pairwise)
                 self_shares = {
                     int(owner): ShamirShare(x=data["x"], y=data["y"])
                     for owner, data in raw_self.items()
@@ -427,7 +924,7 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                     release_model_bytes,
                     server_round,
                     self.secagg_server.version_monotonic,
-                    result.surviving_clients,
+                    result.contributing_clients,
                 )
                 self.release_accept_fn(
                     release_envelope,
@@ -509,7 +1006,13 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
     def configure_evaluate(
         self, server_round: int, parameters: Parameters, client_manager
     ) -> List[Tuple[ClientProxy, EvaluateIns]]:
-        """Configure evaluation for global model validation."""
+        """Evaluate only after a logical round's release acknowledgement."""
+
+        # Intermediate protocol phases are not model-evaluation rounds.  An
+        # empty list avoids sending local evaluation traffic between key/share
+        # exchanges while remaining compatible with Flower's Strategy API.
+        if self._logical_round == 0 or self._protocol_stage != "advertise_keys":
+            return []
         # Standard evaluation - clients evaluate global model on local data
         model_ndarrays = parameters_to_ndarrays(parameters)
         eval_ins = EvaluateIns(

@@ -37,7 +37,9 @@ from src.common.config import (
     PRG_KEY_BYTES,
     PRG_NONCE_BYTES,
     TOTAL_MODEL_PARAMS,
-    PRIME_MERSENNE_31,
+    SEED_BYTES,
+    SEED_FIELD_PRIME,
+    SEED_SECURITY_BITS,
 )
 
 
@@ -63,10 +65,12 @@ def seed_to_key_bytes(seed: Union[int, bytes]) -> bytes:
     """
     if isinstance(seed, int):
         # Seed là số nguyên trong Z_p → mã hóa thành bytes rồi hash
-        if not (0 <= seed < PRIME_MERSENNE_31):
-            raise ValueError(f"Integer seed must be in range [0, {PRIME_MERSENNE_31 - 1}], got {seed}")
-        domain_prefix = b"SecAggPlus:ZpSeed:AES256Key:"
-        seed_raw = domain_prefix + seed.to_bytes(4, byteorder="big", signed=False)
+        if not (0 <= seed < SEED_FIELD_PRIME):
+            raise ValueError(f"Integer seed must be in range [0, {SEED_FIELD_PRIME - 1}], got {seed}")
+        if seed.bit_length() > SEED_SECURITY_BITS:
+            raise ValueError("Integer seed exceeds the configured 256-bit seed size")
+        domain_prefix = b"SecAggPlus:Seed:AES256Key:"
+        seed_raw = domain_prefix + seed.to_bytes(SEED_BYTES, byteorder="big", signed=False)
         return hashlib.sha256(seed_raw).digest()  # 32 bytes
     elif isinstance(seed, bytes):
         if len(seed) == PRG_KEY_BYTES:

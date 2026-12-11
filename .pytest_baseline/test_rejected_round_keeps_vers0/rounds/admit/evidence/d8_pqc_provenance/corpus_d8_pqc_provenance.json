@@ -1,0 +1,34 @@
+[
+  {
+    "round_id": 1,
+    "input_source": "synthetic_control",
+    "model_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
+    "event": "verified_release",
+    "algorithm": "ML-DSA-65",
+    "version_monotonic": 1,
+    "sign_ms": 250.4055000003973,
+    "verify_and_store_ms": 167.68279999996594,
+    "signature_bytes": 3309,
+    "timestamp": "2026-12-11T14:21:36.243102+00:00"
+  },
+  {
+    "event": "replay",
+    "input_source": "synthetic_control",
+    "round_id": 1,
+    "blocked": true,
+    "reason": "Phiên bản này đã cũ hoặc đã được tiếp nhận.",
+    "retained_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
+    "version": 1,
+    "timestamp": "2026-12-11T14:21:36.367456+00:00"
+  },
+  {
+    "event": "modified_checkpoint",
+    "input_source": "synthetic_control",
+    "round_id": 1,
+    "blocked": true,
+    "reason": "Nội dung checkpoint không khớp bản đã ký.",
+    "retained_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
+    "version": 1,
+    "timestamp": "2026-12-11T14:21:36.417701+00:00"
+  }
+]

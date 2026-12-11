@@ -1,0 +1,62 @@
+% ============================================================================
+% CHƯƠNG 3 - SECAGG+
+% ============================================================================
+\section{Giao thức SecAgg+ và tích hợp Flower}
+\label{chap:secagg}
+
+\subsection{Che mặt nạ hai lớp}
+
+Mỗi client $i$ tạo cặp khóa X25519 và tính seed đối xứng cho peer $j$:
+\begin{equation}
+  s_{ij}=\operatorname{SHA256}(\operatorname{ECDH}(sk_i,pk_j)\,\|\,i\,\|\,j)
+  \pmod p,
+  \qquad p=2^{521}-1.
+\end{equation}
+Seed self-mask $b_i$ được sinh bằng CSPRNG 256 bit. Cả $b_i$ và $s_{ij}$ được chia
+bằng Shamir $(t,n)=(2,3)$ trên cùng trường lớn. AES-256-CTR mở rộng seed thành vector
+mặt nạ có 44.400 phần tử. Với cohort $U$, client gửi
+\begin{equation}
+  y_i=\Delta_i+\operatorname{PRG}(b_i)
+      +\sum_{j>i,\,j\in U}\operatorname{PRG}(s_{ij})
+      -\sum_{j<i,\,j\in U}\operatorname{PRG}(s_{ji}).
+\end{equation}
+Khi đủ các client upload, các pairwise mask triệt tiêu theo từng cặp. Self-mask được
+khôi phục từ hai share sau F9; server chỉ có thể tính tổng sau khi đã mở đúng giai đoạn.
+
+\subsection{Dropout và điều kiện dừng}
+
+Nếu một client rớt sau F7, vector của nó vẫn là contributor; server chỉ cần share của
+client sống để khôi phục self-mask của contributor đó. Nếu client rớt trước F7, các
+pairwise mask với client đó còn trong tổng và cần share bổ sung. Contract hiện tại cấm
+một submitter gửi đồng thời $b_i$ và $s_{i,k}$ của cùng owner trong một payload. Do đó,
+với $t=2,n=3$, ca rớt trước upload được xử lý fail-closed khi không thể thu đủ share;
+mô hình và version giữ nguyên. Đây là giới hạn an toàn có chủ ý, không phải coi vòng
+thất bại là kết quả khôi phục thành công.
+
+D3 hiện lưu bốn ca \code{all\_three\_clients}, \code{drop\_before\_upload},
+\code{drop\_after\_upload} và \code{live\_below\_threshold}. Ba ca đầu đi qua driver
+secure FL thật; ca dưới ngưỡng chạy trực tiếp server/masker thật để kiểm tra đường
+fail-closed. Các bản ghi có \code{performance\_claim\_allowed=false}; chúng chứng minh
+contract giao thức, không phải độ chính xác PneumoniaMNIST.
+
+\subsection{F10, F11 và F13}
+
+Sau unmask, server tính chuẩn của tổng trước khi chia trung bình:
+\begin{equation}
+  \lVert\Delta_{\mathrm{agg}}\rVert_2\leq |C|\,C_{clip}.
+\end{equation}
+Chỉ khi F10 đạt, candidate mới được chuyển cho F12. F12 đánh giá held-out clean và
+trigger; dữ liệu được dựng từ validation thành 516 ảnh sạch và 516 ảnh có trigger,
+không trùng train/test. Nếu candidate được admit, F13 ký model release với danh sách
+\emph{contributing clients}; danh sách này bao gồm client đã upload rồi mới rớt, không
+chỉ các client còn kết nối ở cuối vòng.
+
+\subsection{Tích hợp Flower và kiểm thử}
+
+Các trường phức tạp được serialize bằng JSON/hex để tương thích Flower gRPC. Kiểm thử
+in-process xác minh trình tự bốn pha, còn kiểm thử gRPC khởi chạy server Flower thật
+và ba client CPU trong các thread riêng. Kết quả gRPC không dropout xác minh stage cuối,
+version và evidence D3; dropout sau upload được kiểm chứng thêm qua API SecAgg+ thật.
+Benchmark cũ đã được cập nhật để không gửi share trong F7: nó gọi
+\code{receive\_masked\_update}, sau đó \code{begin\_unmasking} và
+\code{submit\_unmasking\_shares} ở F9.

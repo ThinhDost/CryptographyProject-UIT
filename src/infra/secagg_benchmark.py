@@ -21,24 +21,55 @@ def profile_round(count: int, recorder: CorpusRecorder) -> None:
     clients = {i: SecAggMasker(i) for i in cohort}
     keys = {i: client.pk_bytes for i, client in clients.items()}
     reference_sum = np.zeros_like(weights, dtype=np.float64)
+    self_shares = {}
+    pairwise_shares = {}
     try:
         server.start_round(round_id=count)
+        for client in clients.values():
+            client.establish_pairwise_seeds(keys)
+        for i, client in clients.items():
+            self_shares[i] = client.generate_self_seed_shares()
+            for dropped_idx in cohort:
+                if dropped_idx != i:
+                    pairwise_shares[(i, dropped_idx)] = client.generate_pairwise_seed_shares(dropped_idx)
+
         with measure() as masking:
             for i, client in clients.items():
                 if i > count:
                     server.report_client_dropout(i)
                     continue
-                client.establish_pairwise_seeds(keys)
                 # Vector thưa giúp đọc được tổng tham chiếu, khóa che vẫn sinh ngẫu nhiên.
                 update = weights.copy()
                 update[i] = i
                 clipped = clip_l2(update)
                 reference_sum += clipped
                 masked = client.compute_masked_vector(clipped, cohort)
-                shares = {j: client.generate_pairwise_seed_shares(j) for j in cohort if j > count}
-                server.receive_masked_update(i, masked, client.generate_self_seed_shares(),
-                                             shares, float(np.linalg.norm(clipped)))
+                server.receive_masked_update(
+                    i,
+                    masked,
+                    float(np.linalg.norm(clipped)),
+                    cohort,
+                )
         with measure() as unmasking:
+            live_clients = server.begin_unmasking()
+            dropped_before_upload = [i for i in cohort if i > count]
+            for submitter in live_clients:
+                server.submit_unmasking_shares(
+                    submitter,
+                    self_seed_shares={
+                        owner: self_shares[owner][submitter - 1]
+                        for owner in range(1, count + 1)
+                    },
+                )
+                if dropped_before_upload:
+                    server.submit_unmasking_shares(
+                        submitter,
+                        pairwise_seed_shares={
+                            (owner, dropped): pairwise_shares[(owner, dropped)][submitter - 1]
+                            for owner in range(1, count + 1)
+                            for dropped in dropped_before_upload
+                        },
+                    )
             result = server.perform_secure_aggregation()
         record = server.get_round_evidence(result)
         record.update(input_source="synthetic_sparse_vectors", stage="in_process",

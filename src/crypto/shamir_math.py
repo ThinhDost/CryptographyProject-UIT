@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import secrets
 from typing import List, Tuple, Sequence
 
-from src.common.config import PRIME_MERSENNE_31, THRESHOLD_T, NUM_CLIENTS_N
+from src.common.config import PRIME_MERSENNE_31, SEED_FIELD_PRIME, THRESHOLD_T, NUM_CLIENTS_N
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class ShamirShare:
         if self.x <= 0:
             raise ValueError(f"Share x-coordinate must be positive integer, got {self.x}")
         # y phải nằm trong khoảng [0, p-1] của trường Z_p
-        if not (0 <= self.y < PRIME_MERSENNE_31):
+        if not (0 <= self.y < SEED_FIELD_PRIME):
             raise ValueError(f"Share y-value must be in [0, p-1], got {self.y}")
 
 
@@ -162,6 +162,8 @@ class ShamirMath:
 
         # Chỉ lấy t phần chia đầu tiên để nội suy (đủ để xác định đa thức bậc t-1)
         selected_shares = shares[:t]
+        if any(not (0 <= share.y < self.p) for share in selected_shares):
+            raise ValueError("Share y-value is outside the configured finite field")
         x_coords = [s.x for s in selected_shares]
         # Đảm bảo không có điểm nội suy trùng nhau (điều kiện nội suy Lagrange hợp lệ)
         if len(set(x_coords)) != len(x_coords):

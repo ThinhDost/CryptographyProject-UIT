@@ -12,6 +12,13 @@ from typing import Dict, Any
 # Mersenne Prime M31 = 2^31 - 1 for Shamir Secret Sharing in Z_p
 PRIME_MERSENNE_31 = 2**31 - 1
 
+# SecAgg+ seeds use the full 256-bit output of SHA-256.  The original M31
+# field remains available for the course's reference Shamir tests; seed shares
+# use this larger field so they are never reduced to 31 bits.
+SEED_SECURITY_BITS = 256
+SEED_BYTES = SEED_SECURITY_BITS // 8
+SEED_FIELD_PRIME = 2**521 - 1
+
 # SecAgg+ Threshold Scheme Configuration (t=2, n=3)
 THRESHOLD_T = 2
 NUM_CLIENTS_N = 3

@@ -2,3 +2,4 @@
 # Máy chủ phân phối checkpoint và ba bệnh viện xác minh qua mạng riêng.
 include:
   - docker/compose.tv3.yml
+  - docker/compose.flower.yml

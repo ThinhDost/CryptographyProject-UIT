@@ -355,10 +355,11 @@ Toàn bộ mất 26,7 giây trên CPU. Mỗi lần chạy ghi một bản tóm t
         tổng cần thêm Differential Privacy.
   \item \textbf{Rớt mạng trước khi upload không cứu được} với $t = 2$, $n = 3$: hai nút sống phải lộ cả
         $b_i$ và $s_{ik}$ của cùng một chủ, điều server cấm. Vòng bị hủy an toàn (mô hình và phiên bản giữ nguyên).
-  \item \textbf{Phát hiện khi kiểm chứng chéo (thuộc phần TV1):} hạt giống $b_i$, $s_{ij}$ chỉ 31 bit
-        ($\mathbb{Z}_p$, $p = 2^{31}-1$), về lý thuyết có thể vét cạn; mặt nạ cộng trên $\mathbb{R}$ thay vì
-        $\mathbb{Z}_{2^k}$ nên không che giấu hoàn hảo theo lý thuyết thông tin. Đề xuất chi tiết ở
-        \code{docs/TV2\_HANDOFF\_NOTES.md}.
+  \item \textbf{Cập nhật khi kiểm chứng chéo (thuộc phần TV1):} bản hiện tại sinh hạt giống
+        $b_i$, $s_{ij}$ bằng 256 bit và chia trên trường $p = 2^{521}-1$; $p=2^{31}-1$ chỉ còn là
+        hằng số tham chiếu cho các kiểm thử toán học cũ. Mặt nạ vẫn được biểu diễn bằng số thực,
+        vì vậy bản chuẩn hóa tiếp theo có thể lượng tử hóa và cộng trên $\mathbb{Z}_{2^k}$ để có
+        biên bảo mật thông tin rõ hơn.
   \item \textbf{Ngưỡng F12} cần điều chỉnh theo ASR nền (Bảng~\ref{tab:s4}).
   \item Mỗi kịch bản chạy với một hạt giống; ASR và Clean Acc cần được báo cáo kèm khoảng tin cậy ở bản sau.
 \end{itemize}

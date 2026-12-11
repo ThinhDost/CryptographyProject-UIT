@@ -167,7 +167,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     fl.server.start_server(
         server_address=f"{args.host}:{args.port}",
-        config=fl.server.ServerConfig(num_rounds=args.num_rounds),
+        # One logical FL round is driven by the strategy as four SecAgg+
+        # phases plus the optional F13 release acknowledgement.
+        config=fl.server.ServerConfig(
+            num_rounds=args.num_rounds * strategy.flower_rounds_per_logical_round
+        ),
         strategy=strategy,
     )
     return 0

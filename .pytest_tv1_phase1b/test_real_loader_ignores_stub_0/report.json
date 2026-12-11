@@ -1,0 +1,99 @@
+{
+  "schema": "tv1.ablation.v2",
+  "data_source": "real",
+  "performance_claim_allowed": true,
+  "scenarios": [
+    {
+      "scenario_id": "scenario_1",
+      "scenario": "S1",
+      "data_source": "real",
+      "performance_claim_allowed": true,
+      "commit_hash": "abc123",
+      "source_file": "D:\\GitHub\\CryptographyProject-UIT\\.pytest_tv1_phase1b\\test_real_loader_ignores_stub_0\\ablation\\tv2_scenario1.json",
+      "final_test_clean_acc": 80.0,
+      "final_test_asr": 2.0,
+      "rejections": {
+        "F10": 0,
+        "F12": 0
+      },
+      "rounds": [
+        {
+          "round_id": 1,
+          "clean_acc": 80.0,
+          "asr": 2.0,
+          "duration_s": 1.0,
+          "decision": null
+        }
+      ]
+    },
+    {
+      "scenario_id": "scenario_2",
+      "scenario": "S2",
+      "data_source": "real",
+      "performance_claim_allowed": true,
+      "commit_hash": "abc123",
+      "source_file": "D:\\GitHub\\CryptographyProject-UIT\\.pytest_tv1_phase1b\\test_real_loader_ignores_stub_0\\ablation\\tv2_scenario2.json",
+      "final_test_clean_acc": 80.0,
+      "final_test_asr": 2.0,
+      "rejections": {
+        "F10": 0,
+        "F12": 0
+      },
+      "rounds": [
+        {
+          "round_id": 1,
+          "clean_acc": 80.0,
+          "asr": 2.0,
+          "duration_s": 1.0,
+          "decision": null
+        }
+      ]
+    },
+    {
+      "scenario_id": "scenario_3",
+      "scenario": "S3",
+      "data_source": "real",
+      "performance_claim_allowed": true,
+      "commit_hash": "abc123",
+      "source_file": "D:\\GitHub\\CryptographyProject-UIT\\.pytest_tv1_phase1b\\test_real_loader_ignores_stub_0\\ablation\\tv2_scenario3.json",
+      "final_test_clean_acc": 80.0,
+      "final_test_asr": 2.0,
+      "rejections": {
+        "F10": 0,
+        "F12": 0
+      },
+      "rounds": [
+        {
+          "round_id": 1,
+          "clean_acc": 80.0,
+          "asr": 2.0,
+          "duration_s": 1.0,
+          "decision": null
+        }
+      ]
+    },
+    {
+      "scenario_id": "scenario_4",
+      "scenario": "S4",
+      "data_source": "real",
+      "performance_claim_allowed": true,
+      "commit_hash": "abc123",
+      "source_file": "D:\\GitHub\\CryptographyProject-UIT\\.pytest_tv1_phase1b\\test_real_loader_ignores_stub_0\\ablation\\tv2_scenario4.json",
+      "final_test_clean_acc": 80.0,
+      "final_test_asr": 2.0,
+      "rejections": {
+        "F10": 0,
+        "F12": 0
+      },
+      "rounds": [
+        {
+          "round_id": 1,
+          "clean_acc": 80.0,
+          "asr": 2.0,
+          "duration_s": 1.0,
+          "decision": null
+        }
+      ]
+    }
+  ]
+}

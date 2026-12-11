@@ -1,0 +1,149 @@
+[
+  {
+    "round_id": 1,
+    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "success": true,
+    "active_cohort_size": 3,
+    "dropped_clients": [],
+    "surviving_clients": [
+      1,
+      2,
+      3
+    ],
+    "contributing_clients": [
+      1,
+      2,
+      3
+    ],
+    "aggregate_norm": 1.3860997673136954,
+    "norm_bound": "unbounded",
+    "norm_check_passed": true,
+    "unmask_duration_ms": 1.2815000000045984,
+    "dependency_source": {
+      "check_aggregate": "real"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "decode_error_max_abs": 1.4901161193847656e-08,
+    "F10_enabled": false,
+    "corpus": "D3_secagg",
+    "case": "all_three_clients",
+    "data_source": "real",
+    "input_source": "real_secure_fl_driver",
+    "performance_claim_allowed": false
+  },
+  {
+    "round_id": 1,
+    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "success": false,
+    "active_cohort_size": 2,
+    "dropped_clients": [
+      3
+    ],
+    "surviving_clients": [
+      1,
+      2
+    ],
+    "contributing_clients": [
+      1,
+      2
+    ],
+    "aggregate_norm": 0.0,
+    "norm_bound": 3.0,
+    "norm_check_passed": false,
+    "unmask_duration_ms": 0.16880000021046726,
+    "dependency_source": {
+      "check_aggregate": "real"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "F10_enabled": false,
+    "share_submission_errors": [
+      "hospital 1: A submitter cannot provide both b_i and s_i* for the same owner",
+      "hospital 2: A submitter cannot provide both b_i and s_i* for the same owner"
+    ],
+    "corpus": "D3_secagg",
+    "case": "drop_before_upload",
+    "data_source": "real",
+    "input_source": "real_secure_fl_driver",
+    "performance_claim_allowed": false
+  },
+  {
+    "round_id": 1,
+    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "success": true,
+    "active_cohort_size": 2,
+    "dropped_clients": [
+      3
+    ],
+    "surviving_clients": [
+      1,
+      2
+    ],
+    "contributing_clients": [
+      1,
+      2,
+      3
+    ],
+    "aggregate_norm": 1.3860997673136954,
+    "norm_bound": "unbounded",
+    "norm_check_passed": true,
+    "unmask_duration_ms": 0.8195000000341679,
+    "dependency_source": {
+      "check_aggregate": "real"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "decode_error_max_abs": 1.4901161193847656e-08,
+    "F10_enabled": false,
+    "corpus": "D3_secagg",
+    "case": "drop_after_upload",
+    "data_source": "real",
+    "input_source": "real_secure_fl_driver",
+    "performance_claim_allowed": false
+  },
+  {
+    "round_id": 1,
+    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "success": false,
+    "active_cohort_size": 1,
+    "dropped_clients": [
+      2,
+      3
+    ],
+    "surviving_clients": [
+      1
+    ],
+    "contributing_clients": [],
+    "aggregate_norm": 0.0,
+    "norm_bound": 1.5,
+    "norm_check_passed": false,
+    "unmask_duration_ms": 0.0,
+    "dependency_source": {
+      "check_aggregate": "real"
+    },
+    "version_monotonic": 1,
+    "clipping_bound": 1.5,
+    "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
+    "shamir_threshold": 2,
+    "shamir_total_shares": 3,
+    "model_parameter_count": 44400,
+    "corpus": "D3_secagg",
+    "case": "live_below_threshold",
+    "data_source": "real",
+    "input_source": "real_protocol_fail_closed",
+    "performance_claim_allowed": false
+  }
+]
