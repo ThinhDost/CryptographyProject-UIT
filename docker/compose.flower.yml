@@ -1,0 +1,123 @@
+# Four-container CPU Flower integration for one logical SecAgg+ round.
+#
+# Prepare an absolute TV1_RUN directory containing:
+#   initial.npy, reference.npy, heldout.npz, signing.key, trusted.pub
+# Then run:
+#   $env:TV1_RUN = (Resolve-Path .\checkpoint\flower-run).Path
+#   docker compose -f docker/compose.flower.yml up --build --abort-on-container-exit
+
+x-training: &training
+  image: nt219-secagg-flower
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    target: training
+  working_dir: /app
+  environment:
+    PYTHONUNBUFFERED: "1"
+    CUDA_VISIBLE_DEVICES: ""
+  volumes:
+    - type: bind
+      source: ${TV1_RUN:-.}
+      target: /run/tv1
+      read_only: false
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${TV1_DATA:-./data}
+      target: /app/data
+      read_only: false
+      bind: {create_host_path: false}
+  networks: [flower]
+
+services:
+  flower-server:
+    <<: *training
+    command:
+      - python
+      - -m
+      - src.federation.run_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --num-rounds
+      - "${TV1_NUM_ROUNDS:-1}"
+      - --initial-model
+      - /run/tv1/initial.npy
+      - --reference-model
+      - /run/tv1/reference.npy
+      - --heldout
+      - /run/tv1/heldout.npz
+      - --signing-key
+      - /run/tv1/signing.key
+      - --trusted-pub
+      - /run/tv1/trusted.pub
+      - --registry
+      - /run/tv1/server-release.sqlite
+      - --evidence
+      - /run/tv1/evidence
+      - --data-source
+      - real
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('localhost',8080),2); s.close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  flower-client-bachmai:
+    <<: *training
+    depends_on:
+      flower-server:
+        condition: service_healthy
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_bach_mai
+      - --server
+      - flower-server:8080
+      - --trusted-pub
+      - /run/tv1/trusted.pub
+      - --release-db
+      - /run/tv1/bachmai-release.sqlite
+
+  flower-client-choray:
+    <<: *training
+    depends_on:
+      flower-server:
+        condition: service_healthy
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_cho_ray
+      - --server
+      - flower-server:8080
+      - --trusted-pub
+      - /run/tv1/trusted.pub
+      - --release-db
+      - /run/tv1/choray-release.sqlite
+
+  flower-client-hue:
+    <<: *training
+    depends_on:
+      flower-server:
+        condition: service_healthy
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_hue
+      - --server
+      - flower-server:8080
+      - --trusted-pub
+      - /run/tv1/trusted.pub
+      - --release-db
+      - /run/tv1/hue-release.sqlite
+
+networks:
+  flower:
+    internal: true
