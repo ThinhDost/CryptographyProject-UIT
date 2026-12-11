@@ -41,10 +41,10 @@ class TestConfigContract(unittest.TestCase):
 
     def test_hospital_clients(self):
         self.assertEqual(len(HOSPITAL_CLIENTS), 3)
-        self.assertEqual(TOTAL_SAMPLES_NATIONAL, 5856)
-        self.assertEqual(HOSPITAL_CLIENTS["client_1"]["samples"], 2400)
-        self.assertEqual(HOSPITAL_CLIENTS["client_2"]["samples"], 2400)
-        self.assertEqual(HOSPITAL_CLIENTS["client_3"]["samples"], 1056)
+        self.assertEqual(TOTAL_SAMPLES_NATIONAL, 4708)
+        self.assertEqual(HOSPITAL_CLIENTS["client_1"]["samples"], 1930)
+        self.assertEqual(HOSPITAL_CLIENTS["client_2"]["samples"], 1930)
+        self.assertEqual(HOSPITAL_CLIENTS["client_3"]["samples"], 848)
 
     def test_pqc_specs(self):
         self.assertEqual(PQC_ALGORITHM_NAME, "ML-DSA-65")

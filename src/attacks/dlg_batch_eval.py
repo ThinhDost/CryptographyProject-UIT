@@ -129,10 +129,12 @@ class DLGBatchEvaluator:
         s01 = compute_ssim(orig[0], recon[1])
         s10 = compute_ssim(orig[1], recon[0])
 
-        avg_ssim = max((s00 + s11) / 2.0, (s01 + s10) / 2.0)
-        p00 = compute_psnr(orig[0], recon[0])
-        p11 = compute_psnr(orig[1], recon[1])
-        avg_psnr = (p00 + p11) / 2.0
+        # Use the same (best) alignment for PSNR as for SSIM; the batch order is unknown to the attacker.
+        straight = (s00 + s11) / 2.0
+        swapped = (s01 + s10) / 2.0
+        avg_ssim = max(straight, swapped)
+        pairs = ((0, 0), (1, 1)) if straight >= swapped else ((0, 1), (1, 0))
+        avg_psnr = sum(compute_psnr(orig[a], recon[b]) for a, b in pairs) / 2.0
 
         return {
             "batch_size": 2,

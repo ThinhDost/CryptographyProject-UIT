@@ -1,0 +1,66 @@
+{
+  "corpus": "D8_pqc_provenance",
+  "event": "TV2_Tamper_Rollback_Attacks_on_Hospital_Verifier",
+  "data_source": "real",
+  "algorithm": "ML-DSA-65 (dilithium-py)",
+  "hospital_version_after_honest_history": 3,
+  "attacks": [
+    {
+      "attack": "T1_tamper_clipping_bound",
+      "description": "C changed 1.5 -> 100 after signing",
+      "blocked": true,
+      "reason": "PermissionError: F3: manifest rejected by hospital_bach_mai (round 3)"
+    },
+    {
+      "attack": "T2_tamper_model_hash",
+      "description": "manifest bound to another model",
+      "blocked": true,
+      "reason": "PermissionError: F3: manifest rejected by hospital_bach_mai (round 3)"
+    },
+    {
+      "attack": "T3_bitflip_signature",
+      "description": "one bit flipped in the ML-DSA-65 signature",
+      "blocked": true,
+      "reason": "PermissionError: F3: manifest rejected by hospital_bach_mai (round 3)"
+    },
+    {
+      "attack": "T4_untrusted_signer",
+      "description": "manifest signed with a key the hospital never trusted",
+      "blocked": true,
+      "reason": "PermissionError: F3: manifest rejected by hospital_bach_mai (round 3)"
+    },
+    {
+      "attack": "T5_manifest_rollback",
+      "description": "validly signed manifest of version 2 while hospital is at 3",
+      "blocked": true,
+      "reason": "PermissionError: F3: manifest rejected by hospital_bach_mai (round 3)"
+    },
+    {
+      "attack": "R1_tampered_checkpoint",
+      "description": "one byte of the released weights modified",
+      "blocked": true,
+      "reason": "ValueError: N\u1ed9i dung checkpoint kh\u00f4ng kh\u1edbp b\u1ea3n \u0111\u00e3 k\u00fd."
+    },
+    {
+      "attack": "R2_release_rollback",
+      "description": "replay of the signed v2 release after v3",
+      "blocked": true,
+      "reason": "ValueError: Phi\u00ean b\u1ea3n n\u00e0y \u0111\u00e3 c\u0169 ho\u1eb7c \u0111\u00e3 \u0111\u01b0\u1ee3c ti\u1ebfp nh\u1eadn."
+    },
+    {
+      "attack": "R3_rollback_after_restart",
+      "description": "same replay against a restarted hospital process",
+      "blocked": true,
+      "reason": "ValueError: Phi\u00ean b\u1ea3n n\u00e0y \u0111\u00e3 c\u0169 ho\u1eb7c \u0111\u00e3 \u0111\u01b0\u1ee3c ti\u1ebfp nh\u1eadn."
+    },
+    {
+      "attack": "R4_domain_separation",
+      "description": "RoundManifest signature reused as ModelRelease signature",
+      "blocked": true,
+      "reason": "ValueError: Ch\u1eef k\u00fd ho\u1eb7c lo\u1ea1i th\u00f4ng \u0111i\u1ec7p kh\u00f4ng h\u1ee3p l\u1ec7."
+    }
+  ],
+  "blocked": 9,
+  "total": 9,
+  "timestamp": "2026-12-07T06:58:31.067964+00:00"
+}

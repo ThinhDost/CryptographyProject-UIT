@@ -14,18 +14,18 @@
 
 ### 1.1. Bối cảnh Liên minh Y tế 3 Bệnh viện
 Trong bài toán y tế bảo vệ quyền riêng tư hồ sơ bệnh án (tuân thủ HIPAA, GDPR), ba bệnh viện lớn tại Việt Nam cùng tham gia huấn luyện phân tán mô hình AI chẩn đoán viêm phổi trên tập dữ liệu chuẩn hóa quốc tế **MedMNIST (PneumoniaMNIST 28x28 grayscale, ~5 MB)**:
-- **Client 1 — Bệnh viện Bạch Mai (Hà Nội):** Phân bổ ~2.400 ảnh (41.0%).
-- **Client 2 — Bệnh viện Chợ Rẫy (TP.HCM):** Phân bổ ~2.400 ảnh (41.0%).
-- **Client 3 — Bệnh viện Trung ương Huế (Huế):** Phân bổ ~1.056 ảnh (18.0%) — Giả định là node bị tấn công Byzantine cấy backdoor hoặc rớt mạng (Dropout).
+- **Client 1 — Bệnh viện Bạch Mai (Hà Nội):** Phân bổ 1.930 ảnh train (41.0%).
+- **Client 2 — Bệnh viện Chợ Rẫy (TP.HCM):** Phân bổ 1.930 ảnh train (41.0%).
+- **Client 3 — Bệnh viện Trung ương Huế (Huế):** Phân bổ 848 ảnh train (18.0%) — Giả định là node bị tấn công Byzantine cấy backdoor hoặc rớt mạng (Dropout).
 
-Dữ liệu phân bổ không đồng nhất **Non-IID theo phân phối Dirichlet $\alpha = 0.5$**. Các bệnh viện tuyệt đối không gửi ảnh gốc về Máy chủ Trung tâm (Bộ Y tế) mà chỉ trao đổi vector cập nhật mô hình.
+Chỉ tập **train (4.708 ảnh)** được chia cho bệnh viện; tập **val (524)** giữ riêng cho cổng F12 và tập **test (624)** chỉ dùng để đánh giá. Dữ liệu phân bổ không đồng nhất **Non-IID theo phân phối Dirichlet $\alpha = 0.5$**. Các bệnh viện tuyệt đối không gửi ảnh gốc về Máy chủ Trung tâm (Bộ Y tế) mà chỉ trao đổi vector cập nhật mô hình.
 
 ```
 +---------------------------------------------------------------------------------------------------+
 |               BỐI CẢNH THỰC TIỄN: LIÊN MINH Y TẾ 3 BỆNH VIỆN TRÊN PNEUMONIAMNIST                  |
 +---------------------------------------------------------------------------------------------------+
 |  BỆNH VIỆN BẠCH MAI (Hà Nội)      BỆNH VIỆN CHỢ RẪY (TP.HCM)       BỆNH VIỆN TW HUẾ (Huế)         |
-|  - Mẫu: ~2.400 ảnh (41.0%)        - Mẫu: ~2.400 ảnh (41.0%)        - Mẫu: ~1.056 ảnh (18.0%)      |
+|  - Mẫu: 1.930 ảnh (41.0%)         - Mẫu: 1.930 ảnh (41.0%)         - Mẫu: 848 ảnh (18.0%)         |
 |  - Non-IID Dirichlet alpha=0.5    - Non-IID Dirichlet alpha=0.5    - Non-IID Dirichlet alpha=0.5  |
 |  - Trạng thái: TRUNG THỰC         - Trạng thái: TRUNG THỰC         - Trạng thái: PHẢN BỘI / RỚT   |
 +-----------------------------------+--------------------------------+------------------------------+
