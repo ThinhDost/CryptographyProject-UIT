@@ -276,6 +276,7 @@ Lệnh & Kết quả \\
   \item Mỗi cấu hình FL chỉ chạy với một hạt giống; Clean Acc dao động 83--87\% giữa các vòng.
   \item ToyCNN chỉ dùng thực sự 26/64 nơ-ron FC1 vì ràng buộc 44.400 tham số.
   \item Ba bệnh viện và tỉ lệ 41/41/18 là giả lập trên một bộ dữ liệu công khai, không phải dữ liệu bệnh viện thật.
-  \item Đường mạng Flower đầy đủ cần TV1 cập nhật strategy sang 4 pha và giá trị vô hướng
-        (đã bàn giao hợp đồng ở \code{docs/TV2\_HANDOFF\_NOTES.md}); số liệu chương này đo bằng driver trong một tiến trình.
+  \item Đường mạng Flower đã có strategy bốn pha và chỉ dùng giá trị vô hướng/JSON/hex trong
+        config và metrics; kiểm thử gRPC tích hợp xác nhận đường truyền không dropout. Các số liệu
+        ablation của chương này vẫn được giữ theo driver trong một tiến trình để tái lập nhanh.
 \end{itemize}

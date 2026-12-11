@@ -1,0 +1,78 @@
+% ============================================================================
+% CHƯƠNG 2 - KIẾN TRÚC VÀ MÔ HÌNH ĐE DỌA
+% ============================================================================
+\section{Kiến trúc và mô hình đe dọa}
+\label{chap:architecture}
+
+\subsection{Kiến trúc ba trụ cột}
+
+Hệ thống gồm một orchestrator/server và ba client đại diện cho Bạch Mai, Chợ Rẫy và
+Trung ương Huế. Mỗi vòng bắt đầu bằng manifest chứa round ID, hash mô hình, clipping
+bound và phiên bản đơn điệu. Client xác minh manifest trước khi huấn luyện. Sau local
+SGD, client tạo $\Delta_i$, áp dụng F5 nếu là client trung thực, rồi chỉ gửi vector đã
+che $y_i$.
+
+\begin{table}[H]
+\centering
+\caption{Ba trụ cột và điểm kiểm soát trong vòng F0--F14.}
+\label{tab:architecture-pillars}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.2cm}X>{\raggedright\arraybackslash}p{4cm}}
+\toprule
+Trụ cột & Cơ chế & Luồng chính \\
+\midrule
+Riêng tư trong xử lý & X25519, AES-256-CTR, self-mask, pairwise-mask và Shamir & F6--F9 \\
+Chống poisoning & clip chuẩn $L_2$, kiểm tra norm tổng và held-out gate & F5, F10, F12 \\
+Toàn vẹn phát hành & ML-DSA-65, hash checkpoint, bộ đếm phiên bản & F2--F3, F13--F14 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Các luồng dữ liệu quan trọng}
+
+Ở F7, server chỉ lưu $y_i$ và metadata cần cho việc gộp; share bí mật chưa được mở ở
+giai đoạn này. F9 chỉ mở sau khi xác định client sống và client rớt. Server khi đó nhận
+share từ các client sống, khôi phục seed cần thiết, triệt tiêu mặt nạ rồi mới chạy F10.
+Thiết kế này tách rõ dữ liệu cần để tính tổng khỏi dữ liệu khôi phục bí mật.
+
+Strategy Flower dùng năm lượt vật lý khi có release acknowledgement và bốn lượt khi
+không cấu hình callback phát hành. Config/metrics chỉ chứa scalar, chuỗi JSON hoặc hex:
+\begin{enumerate}
+  \item \code{advertise\_keys}: phân phối round manifest và public key;
+  \item \code{share\_keys}: chuyển tiếp envelope peer-to-peer dạng opaque;
+  \item \code{masked\_input}: nhận $y_i$, norm và cohort đã dùng để tạo mặt nạ;
+  \item \code{unmask}: nhận share sau khi server gọi \code{begin\_unmasking};
+  \item \code{release}: phân phối model đã được gate và envelope chữ ký.
+\end{enumerate}
+
+\subsection{Mô hình đe dọa}
+
+Máy chủ được xem là tò mò nhưng cần hoàn thành giao thức: nó có thể lưu và phân tích
+$y_i$, thử DLG/Inverting Gradients, hoặc nhận một client bị xâm nhập. Client độc hại có
+thể gửi cập nhật khuếch đại, cấy trigger 3$\times$3 hoặc dừng kết nối. Kẻ tấn công mặt
+phẳng điều khiển có thể sửa chữ ký, manifest, hash checkpoint hoặc phát lại release cũ.
+
+Mô hình không giả định đồng thời nhiều client thông đồng để phá ngưỡng Shamir, không
+che được tổng gộp sau khi unmask, và không biến số liệu mô phỏng ba bệnh viện thành dữ
+liệu lâm sàng. Vì vậy kết luận được giới hạn ở: server không thấy từng $\Delta_i$ trước
+F9; vòng thiếu ngưỡng phải dừng; và model release chỉ được chấp nhận sau xác minh.
+
+\subsection{Ma trận bốn kịch bản}
+
+\begin{table}[H]
+\centering
+\caption{Các kịch bản vàng và mục đích kiểm tra.}
+\label{tab:golden-scenarios}
+\begin{tabularx}{\linewidth}{c>{\raggedright\arraybackslash}p{4.5cm}X}
+\toprule
+Ca & Cấu hình & Câu hỏi kiểm tra \\
+\midrule
+S1 & Plain FL, không SecAgg+ & baseline và gradient leakage \\
+S2 & SecAgg+, Huế rớt sau upload & dropout recovery và DLG trên $y_i$ \\
+S3 & SecAgg+, tắt phòng vệ, Huế cấy backdoor & cryptographic paradox: server không lọc được vector đã che \\
+S4 & SecAgg+ + F5/F10/F12 + ML-DSA-65 & hiệu quả kiến trúc đầy đủ và rollback/tamper \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các kết quả được đọc trực tiếp từ bốn file \code{tv2\_scenario1.json} đến
+\code{tv2\_scenario4.json}; runner từ chối file thiếu, file sai nguồn hoặc file stub.

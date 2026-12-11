@@ -1,0 +1,91 @@
+% Báo cáo cuối kỳ - Đề tài 23, Đề tài Hẹp 1
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
+  \setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]
+\fi
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{navy}{HTML}{14284B}
+\definecolor{accent}{HTML}{1F6FB2}
+\definecolor{soft}{HTML}{EEF0FB}
+\definecolor{warn}{HTML}{B5462E}
+\definecolor{ok}{HTML}{2E7D32}
+\graphicspath{{figures/}{../plots/}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{Chương \thesection.}{0.6em}{}[{\color{accent}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection}{0.6em}{}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\begin{center}
+  {\small NT219 / NT2205 · Mật mã học và Ứng dụng · Đề tài 23 · UIT -- ĐHQG-HCM}\\[6pt]
+  {\LARGE\bfseries\color{navy} BÁO CÁO CUỐI KỲ}\\[4pt]
+  {\large Secure Federated Learning với SecAgg+, Robustness và ML-DSA-65}\\[8pt]
+  {\small Bản ghép kỹ thuật TV1--TV3 · 11/12/2026}
+\end{center}
+
+\tableofcontents
+\clearpage
+
+\input{ch1_introduction}
+\input{ch2_architecture_threats}
+\input{ch3_secagg_protocol}
+
+% Các chương TV2 đã có sẵn và dùng chung preamble, nhãn, bảng và tài liệu tham khảo.
+\input{ch4_ml_pipeline}
+\input{ch5_attacks_evaluation}
+
+\section{Kết luận}
+\label{chap:conclusion}
+
+Hệ thống đã nối được ba lớp bảo vệ vào cùng một vòng FL CPU: SecAgg+ giấu cập nhật
+riêng lẻ, F5/F10/F12 giới hạn poisoning, và ML-DSA-65 bảo vệ mặt phẳng phát hành.
+Evidence thực cho bốn kịch bản cho thấy S1 và S2 đạt 83,33\% clean accuracy, S3 đạt
+ASR 100\% khi tắt phòng vệ, còn S4 đạt 84,29\% clean accuracy và ASR 1,79\% với các
+lần reject được ghi rõ. D3 xác nhận riêng contract dropout và không được dùng để thay
+thế phép đo ML.
+
+Giới hạn còn lại là ca rớt trước upload với ngưỡng hiện tại phải dừng an toàn, mặt nạ
+đang ở miền số thực, và thực nghiệm chỉ đại diện cho ba silo mô phỏng. Hướng tiếp theo
+là chuẩn hóa cộng modulo, mở rộng đánh giá nhiều seed và xem xét Differential Privacy
+cho tổng đã unmask.
+
+\begin{thebibliography}{9}
+\bibitem{zhu2019} L. Zhu, Z. Liu, S. Han. \emph{Deep Leakage from Gradients}. NeurIPS 2019.
+\bibitem{geiping2020} J. Geiping, H. Bauermeister, H. Dröge, M. Moeller. \emph{Inverting Gradients}. NeurIPS 2020.
+\bibitem{bagdasaryan2020} E. Bagdasaryan et al. \emph{How To Backdoor Federated Learning}. AISTATS 2020.
+\bibitem{bonawitz2017} K. A. Bonawitz et al. \emph{Practical Secure Aggregation for Privacy-Preserving Machine Learning}. ACM CCS 2017.
+\bibitem{yang2023} J. Yang et al. \emph{MedMNIST v2}. Scientific Data, 2023.
+\bibitem{wang2004} Z. Wang et al. \emph{Image Quality Assessment}. IEEE TIP, 2004.
+\end{thebibliography}
+
+\end{document}

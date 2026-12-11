@@ -1,0 +1,60 @@
+% ============================================================================
+% CHƯƠNG 1 - GIỚI THIỆU
+% ============================================================================
+\section{Giới thiệu}
+\label{chap:introduction}
+
+\subsection{Bối cảnh và động lực}
+
+Học máy liên kết (Federated Learning -- FL) cho phép nhiều bệnh viện cùng huấn luyện
+một mô hình mà không chuyển ảnh X-quang thô về máy chủ. Tuy nhiên, việc không gửi ảnh
+không đồng nghĩa với bảo mật tuyệt đối: gradient hoặc cập nhật mô hình vẫn có thể bị
+đảo ngược, còn một bệnh viện bị xâm nhập có thể cấy hành vi backdoor vào mô hình chung.
+Hai yêu cầu này tạo ra một nghịch lý: mã hóa đầu vào làm máy chủ không nhìn thấy từng
+cập nhật, nhưng cũng làm các bộ lọc chống poisoning ở máy chủ mất dữ liệu để kiểm tra.
+
+Đề tài 23 giải quyết nghịch lý bằng ba lớp phối hợp. SecAgg+ che từng cập nhật trước
+khi upload; các kiểm tra F5, F10 và F12 giới hạn ảnh hưởng của cập nhật độc hại; mặt
+phẳng điều khiển dùng ML-DSA-65 để xác thực manifest và bản phát hành. Phạm vi thực
+nghiệm là PneumoniaMNIST trong MedMNIST v2 \cite{yang2023}, với ToyCNN 44.400 tham số
+chạy hoàn toàn trên CPU.
+
+\subsection{Mục tiêu và câu hỏi nghiên cứu}
+
+Mục tiêu của hệ thống là trả lời bốn câu hỏi thực nghiệm:
+
+\begin{enumerate}
+  \item Máy chủ có thể tính trung bình cập nhật mà không nhận gradient thô của từng bệnh viện không?
+  \item Khi một client rớt mạng ở các thời điểm khác nhau, giao thức có phục hồi đúng hoặc
+        dừng an toàn mà không phát hành mô hình lỗi không?
+  \item Backdoor có vượt qua được SecAgg+ nếu không có lớp kiểm tra bổ sung, và F5/F10/F12
+        có làm giảm ASR mà vẫn giữ độ chính xác sạch không?
+  \item Chữ ký hậu lượng tử và bộ đếm phiên bản có chặn được sửa manifest, sửa model release
+        và replay phiên bản cũ không?
+\end{enumerate}
+
+\subsection{Đóng góp của đồ án}
+
+Các đóng góp được kiểm chứng trong mã nguồn và evidence gồm:
+
+\begin{itemize}
+  \item hiện thực SecAgg+ với X25519, AES-256-CTR, Shamir $(t,n)=(2,3)$ và phục hồi
+        dropout theo các pha F7--F9;
+  \item nối strategy Flower thành các lượt \code{advertise\_keys}, \code{share\_keys},
+        \code{masked\_input}, \code{unmask} và \code{release}; dữ liệu có cấu trúc được
+        mã hóa JSON/hex để phù hợp contract gRPC;
+  \item nâng seed SecAgg lên 256 bit, chia trên trường $p=2^{521}-1$, đồng thời giữ
+        $2^{31}-1$ chỉ cho các kiểm thử tham chiếu cũ;
+  \item giữ lại D3 bốn ca chạy thật và báo cáo ablation chỉ từ bốn tệp evidence TV2
+        có nhãn \code{data\_source=real};
+  \item ghi rõ giới hạn: rớt trước upload với $t=2,n=3$ phải fail-closed, còn các phép đo
+        D3 giao thức không được dùng làm claim hiệu năng phân loại.
+\end{itemize}
+
+\subsection{Phạm vi và nguyên tắc bằng chứng}
+
+Mọi con số trong báo cáo được truy về tệp JSON trong \code{evidence/}, kèm mã commit và
+nguồn dữ liệu. Kết quả tổng hợp bốn kịch bản nằm trong
+\code{evidence/ablation/ablation\_results.json}; D3 hiện tại nằm trong
+\code{evidence/d3\_secagg/corpus\_d3\_secagg.json}. Các file có hậu tố
+\code{stub} chỉ dùng để kiểm thử contract, không được đưa vào kết luận định lượng.
