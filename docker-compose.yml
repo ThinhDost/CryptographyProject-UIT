@@ -1,5 +1,4 @@
-# Chạy từ thư mục gốc sau khi TV3_RUN trỏ tới thư mục ứng viên đã được duyệt.
-# Máy chủ phân phối checkpoint và ba bệnh viện xác minh qua mạng riêng.
+# Mặc định chạy cụm F13 (TV3): đặt $env:TV3_RUN rồi chạy `docker compose up --build`.
+# Để chạy cụm 4 container Flower đầu cuối: đặt $env:TV1_RUN rồi chạy `docker compose -f docker/compose.flower.yml up --build`.
 include:
   - docker/compose.tv3.yml
-  - docker/compose.flower.yml

@@ -18,9 +18,10 @@ def test_dockerfile_enforces_cpu_only_pytorch():
 
 
 def test_compose_tv3_avoids_parallel_shared_image_build_race():
-    compose_text = Path("docker/compose.tv3.yml").read_text(encoding="utf-8")
-    assert compose_text.count("dockerfile: docker/Dockerfile") == 1
-    assert "pull_policy: never" in compose_text
+    for rel in ("docker/compose.tv3.yml", "docker/compose.flower.yml"):
+        compose_text = Path(rel).read_text(encoding="utf-8")
+        assert compose_text.count("dockerfile: docker/Dockerfile") == 1
+        assert "pull_policy: never" in compose_text
 
 
 def test_corpus_audit_validates_real_synthetic_null_and_nan(tmp_path):
