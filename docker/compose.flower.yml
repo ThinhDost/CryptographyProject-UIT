@@ -6,12 +6,9 @@
 #   $env:TV1_RUN = (Resolve-Path .\checkpoint\flower-run).Path
 #   docker compose -f docker/compose.flower.yml up --build --abort-on-container-exit
 
+# Only flower-server builds the shared training image to avoid Compose v5 BuildKit parallel export races.
 x-training: &training
   image: nt219-secagg-flower
-  build:
-    context: ..
-    dockerfile: docker/Dockerfile
-    target: training
   working_dir: /app
   environment:
     PYTHONUNBUFFERED: "1"
@@ -32,6 +29,10 @@ x-training: &training
 services:
   flower-server:
     <<: *training
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: training
     command:
       - python
       - -m
@@ -66,6 +67,7 @@ services:
 
   flower-client-bachmai:
     <<: *training
+    pull_policy: never
     depends_on:
       flower-server:
         condition: service_healthy
@@ -84,6 +86,7 @@ services:
 
   flower-client-choray:
     <<: *training
+    pull_policy: never
     depends_on:
       flower-server:
         condition: service_healthy
@@ -102,6 +105,7 @@ services:
 
   flower-client-hue:
     <<: *training
+    pull_policy: never
     depends_on:
       flower-server:
         condition: service_healthy
