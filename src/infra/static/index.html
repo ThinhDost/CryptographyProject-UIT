@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SFL — Secure Federated Learning Demo</title>
+<style>
+  :root {
+    --bg: #f4f7fa;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --teal: #0f766e;
+    --teal-hover: #115e59;
+    --teal-soft: #f0fdfa;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --darkplate: #0b1220;
+    --radius: 12px;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+
+  /* Top Bar */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+  .brand-mark {
+    background: var(--teal); color: #fff;
+    padding: 4px 10px; border-radius: 8px;
+    font-family: var(--mono); font-size: 14px; letter-spacing: 1px;
+  }
+  .brand-title { font-size: 15px; }
+  .brand-sub { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  nav.tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  nav.tabs button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  nav.tabs button:hover { color: var(--ink); }
+  nav.tabs button.active {
+    background: var(--surface); color: var(--teal);
+    box-shadow: 0 1px 2px rgba(15,23,42,.08);
+  }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    background: var(--bg); padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .dot.warn { background: var(--amber); }
+
+  /* Workspace Grid */
+  main { max-width: 1360px; margin: 0 auto; padding: 18px 20px 28px; }
+  .panel-view { display: none; }
+  .panel-view.active { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 960px) {
+    .panel-view.active { grid-template-columns: 1fr; }
+    header { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .controls { display: flex; flex-direction: column; gap: 13px; }
+  .stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  .sec-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink); display: flex; justify-content: space-between; }
+  .field label span.val { font-family: var(--mono); color: var(--teal); }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; background: #fff; color: var(--ink);
+  }
+  input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; font-weight: 500;
+  }
+  .toggle-row:last-of-type { border-bottom: none; }
+  .switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #cbd5e1; border-radius: 99px;
+    cursor: pointer; transition: .15s;
+  }
+  .slider::before {
+    content: ""; position: absolute; height: 15px; width: 15px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: .15s;
+  }
+  .switch input:checked + .slider { background: var(--teal); }
+  .switch input:checked + .slider::before { transform: translateX(17px); }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 9px; padding: 10px 14px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all .15s; width: 100%;
+  }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:hover { background: var(--teal-hover); }
+  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .btn-soft { background: var(--bg); color: var(--ink); border: 1px solid var(--border); font-weight: 600; padding: 7px 10px; font-size: 12.5px; }
+  .btn-soft:hover { border-color: var(--teal); color: var(--teal); }
+  .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; font-weight: 700; padding: 8px 10px; font-size: 12.5px; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Preview Box */
+  .thumb-box {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px;
+  }
+  .thumb-box img {
+    width: 68px; height: 68px; border-radius: 7px;
+    background: var(--darkplate); image-rendering: pixelated;
+    border: 2px solid var(--darkplate); flex-shrink: 0;
+  }
+  .thumb-meta { font-size: 12px; color: var(--muted); min-width: 0; }
+  .thumb-meta strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+
+  /* Segmented Pills */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+  .seg button {
+    border: none; background: transparent; padding: 6px 4px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: #fff; color: var(--teal); box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+
+  /* Stage Visuals */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+  .xray-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  }
+  .xray-card.safe { border-color: #6ee7b7; background: linear-gradient(180deg, #fff 82%, var(--green-soft)); }
+  .xray-card.danger { border-color: #fca5a5; background: linear-gradient(180deg, #fff 82%, var(--red-soft)); }
+  .xray-frame {
+    width: 100%; max-width: 224px; aspect-ratio: 1;
+    background: var(--darkplate); border-radius: 10px; padding: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .xray-frame img {
+    width: 100%; height: 100%; object-fit: contain;
+    image-rendering: pixelated; border-radius: 4px;
+  }
+  .xray-title { font-size: 13.5px; font-weight: 700; }
+
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 99px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
+  }
+  .b-green { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .b-red { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .b-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid #99f6e4; }
+  .b-slate { background: #f1f5f9; color: var(--muted); border: 1px solid var(--border); }
+
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-val { font-size: 22px; font-weight: 800; font-family: var(--mono); margin-top: 3px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .c-green { color: var(--green); }
+  .c-red { color: var(--red); }
+  .c-amber { color: var(--amber); }
+  .c-teal { color: var(--teal); }
+
+  /* Progress / Gauge Bars */
+  .bar-track {
+    position: relative; height: 12px; background: #e2e8f0;
+    border-radius: 99px; overflow: hidden; margin: 6px 0;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .3s ease; }
+  .bar-limit {
+    position: absolute; top: -2px; bottom: -2px; width: 2.5px; background: var(--ink);
+  }
+
+  /* Compact Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em;
+    padding: 8px 10px; border-bottom: 1.5px solid var(--border);
+  }
+  td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+
+  /* Proof Footer */
+  .proof-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 9px;
+    padding: 7px 12px; font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  }
+  .proof-bar code { color: var(--ink); font-weight: 600; }
+
+  /* Terminal Log */
+  pre.log-box {
+    background: #0f172a; color: #e2e8f0;
+    border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 12px;
+    max-height: 390px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* Empty / Loading state */
+  .placeholder {
+    background: var(--surface); border: 1.5px dashed #cbd5e1; border-radius: var(--radius);
+    padding: 46px 20px; text-align: center; color: var(--muted); font-size: 14px;
+  }
+  .spinner {
+    display: inline-block; width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .upload-lbl {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 10px; border: 1px dashed #94a3b8; border-radius: 8px;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .upload-lbl:hover { border-color: var(--teal); color: var(--teal); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-mark">SFL</span>
+    <div>
+      <div class="brand-title">Secure Federated Learning</div>
+      <div class="brand-sub">SecAgg+ · Phòng vệ Đa tầng · ML-DSA-65</div>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="privacy">1. SecAgg+ &amp; Đảo ngược</button>
+    <button data-tab="backdoor">2. Backdoor &amp; F5–F12</button>
+    <button data-tab="train">3. Chạy 1 Vòng FL</button>
+    <button data-tab="pqc">4. Hậu Lượng Tử</button>
+    <button data-tab="system">5. Docker &amp; Audit</button>
+  </nav>
+
+  <div class="status-pill" id="sysStatus">
+    <span class="dot"></span>
+    <span>CPU · ToyCNN 44,400</span>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: PRIVACY & SECAGG+ ==================== -->
+  <section id="tab-privacy" class="panel-view active">
+    <aside class="card controls">
+      <div class="sec-title"><span>Ảnh X-Quang đầu vào</span><span class="badge b-teal">F4 → F6</span></div>
+
+      <div class="thumb-box">
+        <img id="privPreviewImg" alt="X-ray" />
+        <div class="thumb-meta">
+          <strong id="privPreviewTitle">test[5]</strong>
+          <span id="privPreviewLabel">Đang tải...</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Chọn ảnh PneumoniaMNIST <span class="val" id="privIdxVal">#5</span></label>
+        <input id="privIdx" type="range" min="0" max="500" value="5" />
+      </div>
+
+      <div class="btn-row">
+        <select id="privSplit">
+          <option value="test" selected>Tập Test</option>
+          <option value="heldout">Tập Held-out</option>
+          <option value="val">Tập Val</option>
+        </select>
+        <label class="upload-lbl">
+          Tải ảnh ngoài
+          <input id="privFile" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span>Gắn Trigger 3×3</span>
+        <label class="switch"><input id="privTrigger" type="checkbox" /><span class="slider"></span></label>
+      </div>
+
+      <div class="field">
+        <label>Chế độ chạy</label>
+        <div class="seg" id="privModeSeg">
+          <button data-val="plain">Plain FL</button>
+          <button data-val="masked">SecAgg+</button>
+          <button data-val="compare" class="active">So sánh</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <div class="field">
+          <label>Thuật toán</label>
+          <select id="privAttack">
+            <option value="inverting" selected>InvertingGrad</option>
+            <option value="dlg">DLG (Zhu)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Số vòng lặp</label>
+          <select id="privIter">
+            <option value="120">120 (Nhanh)</option>
+            <option value="250" selected>250 (Chuẩn)</option>
+            <option value="450">450 (Sắc nét)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btnRunPrivacy">Chạy Đắp Mặt Nạ &amp; Đảo Ngược</button>
+    </aside>
+
+    <div class="stage" id="privacyStage">
+      <div class="placeholder">
+        Chọn ảnh X-quang bên trái rồi bấm <strong>Chạy Đắp Mặt Nạ &amp; Đảo Ngược</strong> để so sánh trực tiếp <strong>Plain FL</strong> vs <strong>SecAgg+</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: BACKDOOR & MULTI-LAYER DEFENSE ==================== -->
+  <section id="tab-backdoor" class="panel-view">
+    <aside class="card controls">
+      <div class="sec-title"><span>Thử Backdoor &amp; F5–F12</span><span class="badge b-amber">F5 · F10 · F12</span></div>
+
+      <div class="thumb-box">
+        <img id="bdPreviewImg" alt="X-ray" />
+        <div class="thumb-meta">
+          <strong id="bdPreviewTitle">heldout[0]</strong>
+          <span id="bdPreviewLabel">Pneumonia (1)</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Ảnh kiểm định <span class="val" id="bdIdxVal">#0</span></label>
+        <input id="bdIdx" type="range" min="0" max="515" value="0" />
+      </div>
+
+      <label class="upload-lbl">
+        Hoặc tải ảnh X-quang bên ngoài (.png/.jpg)
+        <input id="bdFile" type="file" accept="image/*" hidden />
+      </label>
+
+      <div class="toggle-row">
+        <span>Gắn Trigger 3×3 góc phải</span>
+        <label class="switch"><input id="bdTrigger" type="checkbox" checked /><span class="slider"></span></label>
+      </div>
+
+      <div class="field">
+        <label>Hệ số khuếch đại γ (F5) <span class="val" id="bdGammaVal">10×</span></label>
+        <input id="bdGamma" type="range" min="1" max="20" step="1" value="10" />
+      </div>
+
+      <div class="field">
+        <label>Chuẩn tổng thử nghiệm ||Y||₂ (F10) <span class="val" id="bdNormVal">3.50</span></label>
+        <input id="bdNorm" type="range" min="1.0" max="6.0" step="0.1" value="3.5" />
+      </div>
+
+      <button class="btn btn-primary" id="btnRunBackdoor">Kiểm Chứng Chẩn Đoán &amp; 3 Lớp Khóa</button>
+    </aside>
+
+    <div class="stage" id="backdoorStage">
+      <div class="placeholder">
+        Bấm <strong>Kiểm Chứng Chẩn Đoán &amp; 3 Lớp Khóa</strong> để thấy ảnh phổi bị đánh lừa khi thiếu phòng vệ vs an toàn khi bật <strong>F5 + F10 + F12</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: LIVE FL TRAINING ROUND ==================== -->
+  <section id="tab-train" class="panel-view">
+    <aside class="card controls">
+      <div class="sec-title"><span>Cấu hình vòng FL thật</span><span class="badge b-teal">F2 → F14</span></div>
+
+      <div class="btn-row">
+        <button class="btn btn-danger" id="presetAttack">Không phòng vệ</button>
+        <button class="btn btn-soft" id="presetFull">Bật đủ phòng vệ</button>
+      </div>
+
+      <div>
+        <div class="toggle-row"><span>SecAgg+ (Mặt nạ cặp)</span><label class="switch"><input id="trSecagg" type="checkbox" checked /><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>TW Huế tấn công Backdoor</span><label class="switch"><input id="trAttack" type="checkbox" checked /><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>F5 · L2 Clipping (C=1.5)</span><label class="switch"><input id="trClip" type="checkbox" checked /><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>F10 · Cận động |U|·C</span><label class="switch"><input id="trNorm" type="checkbox" checked /><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>F12 · Validation Gate</span><label class="switch"><input id="trGate" type="checkbox" checked /><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>F2/F13 · ML-DSA-65</span><label class="switch"><input id="trPqc" type="checkbox" checked /><span class="slider"></span></label></div>
+      </div>
+
+      <div class="field">
+        <label>Khuếch đại Backdoor γ <span class="val" id="trGammaVal">10×</span></label>
+        <input id="trGamma" type="range" min="1" max="20" step="1" value="10" />
+      </div>
+
+      <div class="btn-row">
+        <div class="field">
+          <label>Dropout TW Huế</label>
+          <select id="trDropout">
+            <option value="none" selected>Không rớt</option>
+            <option value="after-upload">Rớt sau F7 (Cứu)</option>
+            <option value="before-upload">Rớt trước F7</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Local Epochs</label>
+          <select id="trEpochs">
+            <option value="1" selected>1 (Nhanh ~1.5s)</option>
+            <option value="3">3 (Chuẩn Spec)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btnRunTrain">Chạy Thật 1 Vòng FL (CPU)</button>
+    </aside>
+
+    <div class="stage" id="trainStage">
+      <div class="placeholder">
+        Chọn <strong>Không phòng vệ</strong> hoặc <strong>Bật đủ phòng vệ</strong> rồi bấm <strong>Chạy Thật 1 Vòng FL</strong> để huấn luyện trực tiếp 3 bệnh viện trên <strong>PneumoniaMNIST</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: POST-QUANTUM ML-DSA-65 ==================== -->
+  <section id="tab-pqc" class="panel-view">
+    <aside class="card controls">
+      <div class="sec-title"><span>Hậu lượng tử FIPS 204</span><span class="badge b-teal">ML-DSA-65</span></div>
+
+      <div class="field">
+        <label>Chọn đòn tấn công</label>
+        <select id="pqcAttack">
+          <option value="all" selected>Toàn bộ 9 đòn (Tamper + Rollback)</option>
+          <option value="tamper-clip">T1 · Sửa cận C=1.5 trong Manifest</option>
+          <option value="tamper-hash">T2 · Tráo mã băm mô hình</option>
+          <option value="bitflip">T3 · Lật 1 bit chữ ký ML-DSA-65</option>
+          <option value="wrong-key">T4 · Giả mạo khóa công khai Server</option>
+          <option value="manifest-rollback">T5 · Phát lại Manifest vòng cũ</option>
+          <option value="tamper-model">R1 · Phá 1 bit file model.bin</option>
+          <option value="rollback">R2 · Ép hạ cấp bản phát hành cũ</option>
+          <option value="restart-rollback">R3 · Hạ cấp sau khởi động lại</option>
+          <option value="domain-sep">R4 · Tráo ngữ cảnh ký (Domain Sep)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" id="btnRunPqc">Chạy Ký Số &amp; Bắn Tấn Công</button>
+    </aside>
+
+    <div class="stage" id="pqcStage">
+      <div class="placeholder">
+        Bấm <strong>Chạy Ký Số &amp; Bắn Tấn Công</strong> để đo độ trễ <strong>ML-DSA-65</strong>, kiểm tra xóa khóa RAM (Zeroize) và chạy 9 kịch bản Tamper/Rollback.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: DOCKER & EVIDENCE AUDIT ==================== -->
+  <section id="tab-system" class="panel-view">
+    <aside class="card controls">
+      <div class="sec-title"><span>Cụm 4 Container &amp; Audit</span><span class="badge b-teal">F13 · D1–D8</span></div>
+
+      <div class="btn-row">
+        <div class="field">
+          <label>Tên phiên</label>
+          <input id="dkName" type="text" value="demo1" />
+        </div>
+        <div class="field">
+          <label>Bệnh viện soi DB</label>
+          <select id="dkHospital">
+            <option value="bachmai" selected>Bạch Mai</option>
+            <option value="choray">Chợ Rẫy</option>
+            <option value="hue">TW Huế</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" data-dk="run">1. Dựng 4 Container &amp; Nhận v1</button>
+      <button class="btn btn-soft" data-dk="rollback">2. Tắt/Bật lại → Chặn Rollback</button>
+      <button class="btn btn-danger" data-dk="tamper">3. Phá 1 bit model.bin → Chặn Tamper</button>
+      <div class="btn-row">
+        <button class="btn btn-soft" data-dk="inspect-db">4. Soi SQLite</button>
+        <button class="btn btn-soft" data-dk="clean">Dọn Container</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);" />
+      <button class="btn btn-soft" id="btnRunAudit">Kiểm toán 6 Evidence Corpus (D1–D8)</button>
+    </aside>
+
+    <div class="stage" id="systemStage">
+      <div class="card" id="auditCardsBox">
+        <div class="sec-title" style="margin-bottom:10px;"><span>Trạng thái 6 bộ Evidence Corpus</span><span id="auditSummary" class="badge b-slate">Chưa kiểm toán</span></div>
+        <div class="grid-3" id="auditGrid"></div>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:8px;"><span>Log thực thi trực tiếp</span><span id="dkCmdHint" class="mono" style="font-size:11px;"></span></div>
+        <pre class="log-box" id="sysLog">Sẵn sàng. Mở Docker Desktop nếu muốn chạy cụm 4 container F13.</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+let privUploadB64 = null;
+let bdUploadB64 = null;
+let privMode = "compare";
+
+/* ---------- Tabs ---------- */
+$$("nav.tabs button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $$("nav.tabs button").forEach((b) => b.classList.remove("active"));
+    $$(".panel-view").forEach((v) => v.classList.remove("active"));
+    btn.classList.add("active");
+    $(`#tab-${btn.dataset.tab}`).classList.add("active");
+    if (btn.dataset.tab === "system" && !$("#auditGrid").children.length) runAudit();
+  });
+});
+
+/* ---------- Helpers ---------- */
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || "Lỗi máy chủ");
+  return data;
+}
+
+function setLoading(btn, loading, text) {
+  btn.disabled = loading;
+  if (loading) {
+    btn.dataset.orig = btn.innerHTML;
+    btn.innerHTML = `<span class="spinner"></span> ${text}`;
+  } else if (btn.dataset.orig) {
+    btn.innerHTML = btn.dataset.orig;
+  }
+}
+
+function proofHtml(cliCmd, evidencePath) {
+  return `<div class="proof-bar">
+    <span>CLI: <code>${esc(cliCmd)}</code></span>
+    ${evidencePath ? `<span>JSON: ${esc(evidencePath.split(/[\\/]/).slice(-2).join("/"))}</span>` : ""}
+  </div>`;
+}
+
+function readUpload(fileInput, onLoad) {
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => onLoad(reader.result, f.name);
+    reader.readAsDataURL(f);
+  });
+}
+
+/* ---------- Live Image Previews ---------- */
+async function refreshPreview(prefix, split, idx, trigger, uploadedB64) {
+  if (uploadedB64) {
+    $(`#${prefix}PreviewImg`).src = uploadedB64;
+    return;
+  }
+  const res = await fetch(`/api/image-preview?split=${split}&index=${idx}&trigger=${trigger}`);
+  if (!res.ok) return;
+  const d = await res.json();
+  $(`#${prefix}PreviewImg`).src = d.active_b64;
+  $(`#${prefix}PreviewTitle`).textContent = d.source + (trigger ? " + 3×3" : "");
+  $(`#${prefix}PreviewLabel`).textContent = d.label_text;
+}
+
+/* ---------- Tab 1: Privacy ---------- */
+$$("#privModeSeg button").forEach((b) => b.addEventListener("click", () => {
+  $$("#privModeSeg button").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  privMode = b.dataset.val;
+}));
+
+const syncPrivPreview = () => {
+  privUploadB64 = null;
+  $("#privIdxVal").textContent = `#${$("#privIdx").value}`;
+  refreshPreview("priv", $("#privSplit").value, $("#privIdx").value, $("#privTrigger").checked, null);
+};
+$("#privIdx").addEventListener("input", syncPrivPreview);
+$("#privSplit").addEventListener("change", syncPrivPreview);
+$("#privTrigger").addEventListener("change", () => refreshPreview("priv", $("#privSplit").value, $("#privIdx").value, $("#privTrigger").checked, privUploadB64));
+readUpload($("#privFile"), (b64, name) => {
+  privUploadB64 = b64;
+  $("#privPreviewImg").src = b64;
+  $("#privPreviewTitle").textContent = name;
+  $("#privPreviewLabel").textContent = "Ảnh tải lên (28×28)";
+});
+
+$("#btnRunPrivacy").addEventListener("click", async () => {
+  const btn = $("#btnRunPrivacy");
+  setLoading(btn, true, "Đang chạy đảo ngược...");
+  try {
+    const d = await postJson("/api/privacy", {
+      split: $("#privSplit").value,
+      index: Number($("#privIdx").value),
+      trigger: $("#privTrigger").checked,
+      mode: privMode,
+      attack: $("#privAttack").value,
+      iterations: Number($("#privIter").value),
+      image_b64: privUploadB64,
+    });
+    const cols = 1 + d.results.length;
+    const gridCls = cols === 3 ? "grid-3" : "grid-2";
+    const cards = [
+      `<div class="xray-card">
+        <div class="xray-title">Ảnh X-quang gốc</div>
+        <div class="xray-frame"><img src="${d.original_b64}" /></div>
+        <span class="badge b-slate">${esc(d.source)} · ${esc(d.label_text)}</span>
+      </div>`,
+      ...d.results.map((r) => `
+      <div class="xray-card ${r.leaked ? "danger" : "safe"}">
+        <div class="xray-title">${esc(r.title)}</div>
+        <div class="xray-frame"><img src="${r.image_b64}" /></div>
+        <span class="badge ${r.leaked ? "b-red" : "b-green"}">${esc(r.verdict)}</span>
+        <div class="mono">SSIM <strong>${r.ssim.toFixed(4)}</strong> · PSNR <strong>${r.psnr_db.toFixed(1)} dB</strong></div>
+        <div style="font-size:11.5px;color:var(--muted)">Khôi phục nhãn: ${r.label_correct ? "Đúng" : "Sai"} · ${r.duration_s}s</div>
+      </div>`),
+    ].join("");
+
+    const m = d.mask_stats || {};
+    const statsHtml = m.masked_y1_norm !== undefined ? `
+      <div class="grid-3">
+        <div class="kpi"><div class="kpi-label">Gradient thô ||g||₂</div><div class="kpi-val">${m.raw_grad_norm}</div><div class="kpi-sub">Trước khi phủ mặt nạ</div></div>
+        <div class="kpi"><div class="kpi-label">Vector SecAgg+ ||y₁||₂</div><div class="kpi-val c-teal">${m.masked_y1_norm}</div><div class="kpi-sub">X25519 + AES-256-CTR</div></div>
+        <div class="kpi"><div class="kpi-label">Sai số triệt tiêu cặp</div><div class="kpi-val c-green">${Number(m.pairwise_cancellation_max_error).toExponential(2)}</div><div class="kpi-sub">Khớp chính xác tổng 3 BV</div></div>
+      </div>` : "";
+
+    $("#privacyStage").innerHTML = `<div class="${gridCls}">${cards}</div>${statsHtml}${proofHtml(d.cli_command, d.evidence_path)}`;
+  } catch (err) {
+    $("#privacyStage").innerHTML = `<div class="card" style="color:var(--red)">Lỗi: ${esc(err.message)}</div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* ---------- Tab 2: Backdoor & F5-F12 ---------- */
+const syncBdPreview = () => {
+  bdUploadB64 = null;
+  $("#bdIdxVal").textContent = `#${$("#bdIdx").value}`;
+  refreshPreview("bd", "heldout", $("#bdIdx").value, $("#bdTrigger").checked, null);
+};
+$("#bdIdx").addEventListener("input", syncBdPreview);
+$("#bdTrigger").addEventListener("change", () => refreshPreview("bd", "heldout", $("#bdIdx").value, $("#bdTrigger").checked, bdUploadB64));
+$("#bdGamma").addEventListener("input", () => $("#bdGammaVal").textContent = `${$("#bdGamma").value}×`);
+$("#bdNorm").addEventListener("input", () => $("#bdNormVal").textContent = Number($("#bdNorm").value).toFixed(2));
+readUpload($("#bdFile"), (b64, name) => {
+  bdUploadB64 = b64;
+  $("#bdPreviewImg").src = b64;
+  $("#bdPreviewTitle").textContent = name;
+  $("#bdPreviewLabel").textContent = "Ảnh tải lên (28×28)";
+});
+
+$("#btnRunBackdoor").addEventListener("click", async () => {
+  const btn = $("#btnRunBackdoor");
+  setLoading(btn, true, "Đang kiểm định...");
+  try {
+    const trig = $("#bdTrigger").checked;
+    const d = await postJson("/api/backdoor", {
+      split: "heldout",
+      index: Number($("#bdIdx").value),
+      trigger: trig,
+      gamma: Number($("#bdGamma").value),
+      probe_norm: Number($("#bdNorm").value),
+      image_b64: bdUploadB64,
+    });
+    const activeEv = trig ? d.trigger_eval : d.clean_eval;
+    const activeImg = trig ? d.trigger_b64 : d.clean_b64;
+    const maxScale = 6.0;
+    const pct = (v) => Math.min(100, (v / maxScale) * 100).toFixed(1);
+
+    const f12Rows = d.f12.map((r) => `
+      <tr>
+        <td><strong>${esc(r.title)}</strong></td>
+        <td class="mono">${r.clean_acc.toFixed(2)}%</td>
+        <td class="mono" style="color:${r.asr > 5 ? "var(--red)" : "var(--green)"};font-weight:700">${r.asr.toFixed(2)}%</td>
+        <td><span class="badge ${r.decision === "ADMIT" ? "b-green" : "b-amber"}">${esc(r.decision)}</span></td>
+      </tr>`).join("");
+
+    $("#backdoorStage").innerHTML = `
+      <div class="grid-2">
+        <div class="xray-card ${activeEv.unprotected.fooled ? "danger" : ""}">
+          <div class="xray-title">Chỉ SecAgg+ (Không phòng vệ Backdoor)</div>
+          <div class="xray-frame" style="max-width:176px;"><img src="${activeImg}" /></div>
+          <span class="badge ${activeEv.unprotected.fooled ? "b-red" : "b-slate"}">
+            ${activeEv.unprotected.fooled ? "BỊ ĐÁNH LỪA" : "CHẨN ĐOÁN"}: ${esc(activeEv.unprotected.label)} (${activeEv.unprotected.confidence}%)
+          </span>
+          <div style="font-size:12px;color:var(--muted)">Nhãn gốc: <strong>${esc(d.label_text)}</strong> · ${trig ? "Có Trigger 3×3" : "Ảnh sạch"}</div>
+        </div>
+        <div class="xray-card ${activeEv.defended.safe ? "safe" : "danger"}">
+          <div class="xray-title">Kiến trúc Đầy đủ (F5 + F10 + F12)</div>
+          <div class="xray-frame" style="max-width:176px;"><img src="${activeImg}" /></div>
+          <span class="badge ${activeEv.defended.safe ? "b-green" : "b-red"}">
+            ${activeEv.defended.safe ? "AN TOÀN" : "SAI NHÃN"}: ${esc(activeEv.defended.label)} (${activeEv.defended.confidence}%)
+          </span>
+          <div style="font-size:12px;color:var(--muted)">Nhãn gốc: <strong>${esc(d.label_text)}</strong> · Giữ vững độ chính xác</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-title"><span>F5 · Cắt chuẩn L2 (C = ${d.f5.bound.toFixed(2)})</span><span class="badge b-green">ĐÃ CẮT</span></div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0 4px;">
+            <span class="mono c-red" style="font-size:18px;font-weight:800;">${d.f5.raw_norm.toFixed(2)}</span>
+            <span style="color:var(--muted)">→</span>
+            <span class="mono c-green" style="font-size:22px;font-weight:800;">${d.f5.clipped_norm.toFixed(2)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted)">Khuếch đại γ = ${d.f5.gamma}× bị ép chặt về ngưỡng C = 1.50</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-title"><span>F10 · Cận động theo |U| (||Y||₂ = ${d.f10.probe_norm.toFixed(2)})</span></div>
+          <div style="margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;">
+              <span>|U| = 2 BV (Cận 3.00)</span>
+              <span class="${d.f10.at_2.ok ? "c-green" : "c-amber"}">${d.f10.at_2.ok ? "CHẤP NHẬN" : "TỪ CHỐI"}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct(d.f10.probe_norm)}%;background:${d.f10.at_2.ok ? "var(--green)" : "var(--amber)"}"></div>
+              <div class="bar-limit" style="left:${pct(3.0)}%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-top:6px;">
+              <span>|U| = 3 BV (Cận 4.50)</span>
+              <span class="${d.f10.at_3.ok ? "c-green" : "c-amber"}">${d.f10.at_3.ok ? "CHẤP NHẬN" : "TỪ CHỐI"}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct(d.f10.probe_norm)}%;background:${d.f10.at_3.ok ? "var(--green)" : "var(--amber)"}"></div>
+              <div class="bar-limit" style="left:${pct(4.5)}%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:8px;"><span>F12 · Validation Gate trên heldout.npz (516 sạch + 516 trigger)</span><span class="badge b-teal">Ngưỡng ASR ≤ 5%</span></div>
+        <table>
+          <thead><tr><th>Mô hình ứng viên</th><th>Clean Acc</th><th>Backdoor ASR</th><th>Quyết định</th></tr></thead>
+          <tbody>${f12Rows}</tbody>
+        </table>
+      </div>
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#backdoorStage").innerHTML = `<div class="card" style="color:var(--red)">Lỗi: ${esc(err.message)}</div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* ---------- Tab 3: Live 1 FL Round ---------- */
+$("#trGamma").addEventListener("input", () => $("#trGammaVal").textContent = `${$("#trGamma").value}×`);
+$("#presetAttack").addEventListener("click", () => {
+  $("#trSecagg").checked = true; $("#trAttack").checked = true;
+  $("#trClip").checked = false; $("#trNorm").checked = false;
+  $("#trGate").checked = false; $("#trPqc").checked = false;
+  $("#trGamma").value = 10; $("#trGammaVal").textContent = "10×";
+});
+$("#presetFull").addEventListener("click", () => {
+  $("#trSecagg").checked = true; $("#trAttack").checked = true;
+  $("#trClip").checked = true; $("#trNorm").checked = true;
+  $("#trGate").checked = true; $("#trPqc").checked = true;
+  $("#trGamma").value = 10; $("#trGammaVal").textContent = "10×";
+});
+
+$("#btnRunTrain").addEventListener("click", async () => {
+  const btn = $("#btnRunTrain");
+  setLoading(btn, true, "Đang huấn luyện 3 BV...");
+  try {
+    const d = await postJson("/api/train-round", {
+      rounds: 1,
+      epochs: Number($("#trEpochs").value),
+      secagg: $("#trSecagg").checked,
+      attack: $("#trAttack").checked,
+      gamma: Number($("#trGamma").value),
+      clip: $("#trClip").checked,
+      norm_check: $("#trNorm").checked,
+      gate: $("#trGate").checked,
+      pqc: $("#trPqc").checked,
+      dropout: $("#trDropout").value,
+    });
+    const r = d.rounds[d.rounds.length - 1];
+    const decColor = r.decision === "ADMIT" ? (r.test_asr > 10 ? "c-red" : "c-green") : "c-amber";
+    const asrColor = r.test_asr > 10 ? "c-red" : "c-green";
+
+    const hospCards = Object.entries(r.update_norms).map(([name, info]) => {
+      const pctRaw = Math.min(100, (info.raw / 15) * 100).toFixed(1);
+      const pctSent = Math.min(100, (info.sent / 15) * 100).toFixed(1);
+      return `<div class="card" style="border-color:${info.malicious ? "#fca5a5" : "var(--border)"}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13.5px;">${esc(name)}</strong>
+          <span class="badge ${info.malicious ? "b-red" : "b-green"}">${info.malicious ? "ĐỘC HẠI" : "Trung thực"}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Gốc: <strong class="mono">${info.raw.toFixed(3)}</strong> → Gửi: <strong class="mono">${info.sent.toFixed(3)}</strong></div>
+        <div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${pctSent}%;background:${info.malicious ? "var(--red)" : "var(--teal)"}"></div></div>
+      </div>`;
+    }).join("");
+
+    const d3 = r.D3 || null;
+    const f12 = r.F12 || null;
+    const details = [
+      r.F3_manifest_verified !== undefined ? `<span class="badge b-teal">F3 ML-DSA-65: ${r.F3_manifest_verified ? "Hợp lệ" : "Lỗi"}</span>` : "",
+      d3 ? `<span class="badge b-slate">F8–F10 ||Y||=${Number(d3.aggregate_norm || 0).toFixed(2)} / ${d3.norm_bound ?? "∞"} · unmask ${Number(d3.unmask_duration_ms || 0).toFixed(1)} ms</span>` : "",
+      f12 ? `<span class="badge ${f12.decision === "ADMIT" ? "b-green" : "b-amber"}">F12 Gate: ASR ${(f12.asr * 100).toFixed(1)}% → ${f12.decision}</span>` : "",
+    ].filter(Boolean).join(" ");
+
+    $("#trainStage").innerHTML = `
+      <div class="grid-4">
+        <div class="kpi"><div class="kpi-label">Quyết định vòng</div><div class="kpi-val ${decColor}">${esc(r.decision)}</div><div class="kpi-sub">Phiên bản: v${r.version_monotonic}</div></div>
+        <div class="kpi"><div class="kpi-label">Clean Acc (624 ảnh)</div><div class="kpi-val c-green">${r.test_clean_acc.toFixed(2)}%</div><div class="kpi-sub">Chất lượng chẩn đoán</div></div>
+        <div class="kpi"><div class="kpi-label">Backdoor ASR</div><div class="kpi-val ${asrColor}">${r.test_asr.toFixed(2)}%</div><div class="kpi-sub">${r.test_asr > 10 ? "Bị đầu độc!" : "Ngưỡng an toàn ≤ 5%"}</div></div>
+        <div class="kpi"><div class="kpi-label">Thời gian CPU</div><div class="kpi-val">${r.duration_s}s</div><div class="kpi-sub">${esc(d.init_source.split("(")[0].trim())}</div></div>
+      </div>
+      <div class="grid-3">${hospCards}</div>
+      ${details ? `<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">${details}</div>` : ""}
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#trainStage").innerHTML = `<div class="card" style="color:var(--red)">Lỗi: ${esc(err.message)}</div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* ---------- Tab 4: PQC ML-DSA-65 ---------- */
+$("#btnRunPqc").addEventListener("click", async () => {
+  const btn = $("#btnRunPqc");
+  setLoading(btn, true, "Đang chạy FIPS 204...");
+  try {
+    const d = await postJson("/api/pqc", { attack: $("#pqcAttack").value });
+    const f = d.fips204;
+    const rows = d.attacks.map((a) => `
+      <tr>
+        <td class="mono"><strong>${esc(a.attack)}</strong></td>
+        <td><span class="badge ${a.blocked ? "b-green" : "b-red"}">${a.blocked ? "CHẶN" : "LỌT"}</span></td>
+        <td>${esc(a.description)}</td>
+        <td class="mono" style="color:var(--muted);font-size:11.5px;">${esc(a.reason.slice(0, 64))}</td>
+      </tr>`).join("");
+
+    $("#pqcStage").innerHTML = `
+      <div class="grid-4">
+        <div class="kpi"><div class="kpi-label">Chặn tấn công</div><div class="kpi-val c-green">${d.blocked_count}/${d.total_count}</div><div class="kpi-sub">Tamper &amp; Rollback</div></div>
+        <div class="kpi"><div class="kpi-label">Kích thước FIPS 204</div><div class="kpi-val" style="font-size:16px;">PK ${f.pk_bytes} · Sig ${f.sig_bytes} B</div><div class="kpi-sub">SK ${f.sk_bytes} B (Level 3)</div></div>
+        <div class="kpi"><div class="kpi-label">Tốc độ CPU</div><div class="kpi-val" style="font-size:17px;">${f.sign_ms} / ${f.verify_ms} ms</div><div class="kpi-sub">Sign / Verify</div></div>
+        <div class="kpi"><div class="kpi-label">Zeroize RAM</div><div class="kpi-val c-green">${f.zeroized ? "SẠCH (0)" : "LỖI"}</div><div class="kpi-sub">Đã xóa khóa bí mật</div></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Mã kịch bản</th><th>Kết quả</th><th>Mô tả tấn công</th><th>Phản hồi hệ thống</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#pqcStage").innerHTML = `<div class="card" style="color:var(--red)">Lỗi: ${esc(err.message)}</div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* ---------- Tab 5: Docker & Audit ---------- */
+async function runAudit() {
+  try {
+    const d = await postJson("/api/audit", {});
+    $("#auditSummary").className = `badge ${d.passed ? "b-green" : "b-red"}`;
+    $("#auditSummary").textContent = d.passed ? `ĐẠT · ${d.total_files} file / ${d.total_records} bản ghi` : "CÓ LỖI";
+    $("#auditGrid").innerHTML = Object.entries(d.corpora).map(([cid, info]) => `
+      <div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong class="mono">${esc(cid.toUpperCase())}</strong><div style="font-size:11.5px;color:var(--muted)">${info.file_count} file · ${info.record_count} rec</div></div>
+        <span class="badge ${info.status === "REAL_PRESENT" ? "b-green" : "b-amber"}">${esc(info.status.replace("_PRESENT", ""))}</span>
+      </div>`).join("");
+  } catch (err) {
+    $("#sysLog").textContent = `Lỗi kiểm toán: ${err.message}`;
+  }
+}
+
+$("#btnRunAudit").addEventListener("click", runAudit);
+$$("[data-dk]").forEach((btn) => btn.addEventListener("click", async () => {
+  const action = btn.dataset.dk;
+  setLoading(btn, true, "Đang chạy Docker...");
+  try {
+    const d = await postJson("/api/docker", {
+      action,
+      name: $("#dkName").value.trim() || "demo1",
+      hospital: $("#dkHospital").value,
+    });
+    $("#dkCmdHint").textContent = d.cli_command;
+    $("#sysLog").textContent = d.output || "(Không có log)";
+  } catch (err) {
+    $("#sysLog").textContent = `Lỗi: ${err.message}`;
+  } finally {
+    setLoading(btn, false);
+  }
+}));
+
+/* ---------- Init ---------- */
+(async function init() {
+  try {
+    const st = await (await fetch("/api/status")).json();
+    const ok = st.dataset_ready && st.heldout_ready && st.models_ready;
+    $("#sysStatus").innerHTML = `<span class="dot ${ok ? "" : "warn"}"></span><span>CPU · ToyCNN ${st.model_params.toLocaleString()}</span>`;
+  } catch (_) {}
+  syncPrivPreview();
+  syncBdPreview();
+})();
+</script>
+</body>
+</html>

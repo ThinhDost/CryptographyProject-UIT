@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.infra.demo_cli import build_parser, main
+from src.infra.demo_cli import MENU_PRESETS, build_parser, main
 
 
 @pytest.mark.parametrize(
@@ -39,10 +39,10 @@ def test_cli_inspect_image_with_trigger(tmp_path):
     result = json.loads((out / "result.json").read_text(encoding="utf-8"))
     assert result["true_label"] == 1
     assert len(result["predictions"]) == 2
-    # On Pneumonia ca #0 with trigger, Scenario 3 is fooled (0) while Scenario 4 stays right (1).
+    # On Pneumonia ca #0 with trigger, unprotected model is fooled (0) while defended model stays right (1).
     trig_pred = result["predictions"][1]
-    assert trig_pred["scenario3_no_defense"]["pred"] == 0
-    assert trig_pred["scenario4_tv3_defense"]["pred"] == 1
+    assert trig_pred["unprotected_backdoor_model"]["pred"] == 0
+    assert trig_pred["defended_full_model"]["pred"] == 1
     assert (out / "inspect_image.png").is_file()
 
 
@@ -103,3 +103,22 @@ def test_cli_train_round_real_pneumoniamnist(tmp_path):
     assert rd["decision"] in ("REJECT_F10", "REJECT_F12")
     assert rd["test_clean_acc"] > 80.0
     assert rd["test_asr"] < 5.0
+
+
+def test_cli_bare_menu_and_presets_parse(capsys):
+    # Non-TTY invocation of bare `sfl` and `sfl menu` must render dashboard and exit 0.
+    assert main([]) == 0
+    out_bare = capsys.readouterr().out
+    assert "SECURE FEDERATED LEARNING CLI" in out_bare
+    assert "Kịch bản Demo" in out_bare
+
+    assert main(["menu"]) == 0
+    out_menu = capsys.readouterr().out
+    assert "SECURE FEDERATED LEARNING CLI" in out_menu
+
+    # Every interactive menu preset must parse cleanly without unrecognized flags.
+    parser = build_parser()
+    for num, _label, _scope, argv in MENU_PRESETS:
+        parsed = parser.parse_args(argv)
+        assert getattr(parsed, "func", None) is not None, f"Preset #{num} missing handler"
+
