@@ -23,6 +23,7 @@ INCLUDED_ROOT_FILES: Set[str] = {
     "requirements.txt",
     "docker-compose.yml",
     ".gitignore",
+    "sfl.cmd",
 }
 
 INCLUDED_ROOT_DIRS: Set[str] = {
