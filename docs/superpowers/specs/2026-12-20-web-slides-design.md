@@ -3,7 +3,8 @@
 - **Date:** 2026-12-20
 - **Course:** NT219 / NT2205 (Cryptography and Applications, UIT, VNU-HCM)
 - **Topic:** Topic 23, Narrow Topic 1: Secure Federated Learning Architecture using SecAgg+, Multi-Layer Poisoning Robustness, and Post-Quantum ML-DSA Provenance
-- **Branch Scope:** `feature/tv3-infra-pqc` (Slide deliverable under TV3 ownership; zero modifications to `src/common/config.py` or TV1/TV2 source files)
+- **Branch Scope:** `feature/tv3-infra-pqc` (Git branch for slide files; zero modifications to `src/common/config.py` or TV1/TV2 source files)
+- **Content Scope (Whole Team):** The presentation represents the **entire 3-member capstone team (TV1, TV2, TV3)** equally across all 3 architectural pillars (TV1 SecAgg+ & Flower Strategy, TV2 MedMNIST/ToyCNN & DLG/Backdoor Attacks, TV3 Multi-Layer Robustness & PQC/Infra), written in a unified team voice ("nhóm").
 
 ---
 
