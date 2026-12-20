@@ -77,3 +77,76 @@ def test_collect_slides_data_rejects_missing_evidence_file(tmp_path: Path) -> No
 
     with pytest.raises(FileNotFoundError):
         collect_slides_data(tmp_path)
+
+
+def test_slide_html_semantics_and_mount_points() -> None:
+    import re
+
+    html_path = REPO_ROOT / "slides" / "index.html"
+    assert html_path.is_file(), "slides/index.html must exist"
+    html = html_path.read_text(encoding="utf-8")
+
+    assert '<html lang="vi">' in html
+    assert "<title>" in html and "</title>" in html
+    for landmark in ("<header", "<nav", "<main", "<footer"):
+        assert landmark in html, f"Missing landmark {landmark}"
+
+    h1_matches = re.findall(r"<h1\b", html)
+    assert len(h1_matches) == 1, f"Expected exactly 1 <h1>, found {len(h1_matches)}"
+
+    main_slides = re.findall(r'data-kind="main"', html)
+    appendix_slides = re.findall(r'data-kind="appendix"', html)
+    assert len(main_slides) == 9, f"Expected 9 main slides, found {len(main_slides)}"
+    assert len(appendix_slides) == 3, f"Expected 3 appendix slides, found {len(appendix_slides)}"
+
+    assert 'width="1440"' in html and 'height="1260"' in html
+    assert "user-scalable=no" not in html and "maximum-scale=1" not in html
+    assert not re.search(r'(?:src|href)="https?://', html), "External HTTP/HTTPS assets are forbidden offline"
+
+    required_ids = (
+        "diagram-paradox",
+        "diagram-architecture",
+        "chart-he-vs-secagg",
+        "diagram-funnel",
+        "chart-pqc-overhead",
+        "diagram-pqc-flow",
+        "table-pqc-summary",
+        "chart-ablation",
+        "ablation-round-note",
+        "table-d3-cases",
+        "chart-appendix-limits",
+        "table-pqc-full",
+        "deck-error-banner",
+        "overview-dialog",
+        "notes-drawer",
+        "lightbox-dialog",
+    )
+    for dom_id in required_ids:
+        assert f'id="{dom_id}"' in html, f"Missing mount point id={dom_id}"
+
+
+def test_no_antislop_violations_in_slide_files() -> None:
+    slides_dir = REPO_ROOT / "slides"
+    files = [
+        slides_dir / "index.html",
+        slides_dir / "styles.css",
+        *sorted((slides_dir / "js").glob("*.js")),
+    ]
+    assert (slides_dir / "index.html").is_file()
+    assert (slides_dir / "styles.css").is_file()
+
+    forbidden_buzzwords = (
+        "AI Powered",
+        "Next Generation",
+        "Revolutionary",
+        "Seamless",
+        "Cutting Edge",
+        "Effortless",
+    )
+    for fpath in files:
+        text = fpath.read_text(encoding="utf-8")
+        assert "\u2014" not in text, f"Em dash found in {fpath}"
+        lower = text.lower()
+        for phrase in forbidden_buzzwords:
+            assert phrase.lower() not in lower, f"Forbidden buzzword '{phrase}' in {fpath}"
+
