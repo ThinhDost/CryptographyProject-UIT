@@ -21,7 +21,7 @@
   --ochre: #92400E;
   --ochre-tint: #FEF3C7;
 
-  --font-serif: "Georgia", "Cambria", "Times New Roman", serif;
+  --font-serif: "Cambria", "Times New Roman", "Noto Serif", serif;
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
 
@@ -1196,8 +1196,28 @@ button {
     display: none;
   }
 
+  .deck-footer {
+    padding: 8px 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
   .deck-nav {
-    gap: 6px;
+    gap: 4px;
+  }
+
+  .nav-group {
+    gap: 4px;
+  }
+
+  .nav-btn {
+    padding: 0 7px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .slide-counter {
+    min-width: 48px;
+    font-size: 0.78rem;
   }
 }
 

@@ -25,6 +25,23 @@
       .replace(/"/g, "&quot;");
   }
 
+  function wrapLines(text, maxChars) {
+    var words = String(text || "").trim().split(/\s+/);
+    var lines = [];
+    var current = "";
+    for (var i = 0; i < words.length; i++) {
+      var next = current ? current + " " + words[i] : words[i];
+      if (next.length > maxChars && current) {
+        lines.push(current);
+        current = words[i];
+      } else {
+        current = next;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
   function renderParadox(el, data, activeThreat) {
     if (!el) return;
     var dlg = data && data.dlg_d6 && data.dlg_d6.summary;
@@ -44,6 +61,8 @@
       pqc: "Đòn 3 (Control Plane): Kẻ tấn công mạng sửa ngưỡng C hoặc phát lại bản cũ để vô hiệu hóa phòng vệ -> Cần chữ ký hậu lượng tử ML-DSA-65 + bộ đếm đơn điệu."
     };
 
+    var noteLines = wrapLines(noteMap[active], 72);
+
     var svg =
       '<svg class="svg-stage" viewBox="0 0 560 330" role="img" aria-label="Sơ đồ vòng Nghịch lý Mật mã giữa che mờ DLG và phát hiện Backdoor">' +
       '<defs>' +
@@ -51,7 +70,7 @@
       '<marker id="arr-crim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="' + C.crimson + '"/></marker>' +
       '<marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="' + C.teal + '"/></marker>' +
       '</defs>' +
-      '<text x="16" y="24" font-family="Georgia, serif" font-size="15" font-weight="700" fill="' + C.ink + '">Vòng luẩn quẩn Nghịch lý Mật mã trong Federated Learning</text>' +
+      '<text x="16" y="24" font-family="Cambria, Times New Roman, serif" font-size="15" font-weight="700" fill="' + C.ink + '">Vòng luẩn quẩn Nghịch lý Mật mã trong Federated Learning</text>' +
       '<rect x="20" y="46" width="230" height="78" rx="6" fill="' + (active === "dlg" ? C.crimsonTint : C.paper) + '" stroke="' + c1 + '" stroke-width="' + (active === "dlg" ? "2.4" : "1.4") + '"/>' +
       '<text x="34" y="70" font-size="13" font-weight="700" fill="' + C.ink + '">1. Gửi Gradient bản rõ (Plain FL)</text>' +
       '<text x="34" y="90" font-size="11.5" fill="' + C.crimson + '" font-weight="700">Rò rỉ ảnh X-quang: SSIM ' + ssimPlain + '</text>' +
@@ -74,8 +93,8 @@
       '<text x="34" y="220" font-size="11.5" fill="' + C.ink + '">SecAgg+ (Riêng tư) + F5/F10/F12 (Lọc)</text>' +
       '<text x="34" y="240" font-size="11.5" fill="' + C.ink + '">+ ML-DSA-65 (Chống Tamper/Rollback)</text>' +
       '<rect x="20" y="274" width="520" height="44" rx="4" fill="' + C.paper + '" stroke="' + C.rule + '" stroke-width="1"/>' +
-      '<text x="32" y="294" font-size="11.5" font-weight="600" fill="' + C.ink + '">' + esc(noteMap[active].slice(0, 74)) + '</text>' +
-      '<text x="32" y="310" font-size="11" fill="' + C.muted + '">' + esc(noteMap[active].slice(74)) + '</text>' +
+      '<text x="32" y="294" font-size="11.5" font-weight="600" fill="' + C.ink + '">' + esc(noteLines[0] || "") + '</text>' +
+      '<text x="32" y="310" font-size="11" fill="' + C.muted + '">' + esc(noteLines.slice(1).join(" ")) + '</text>' +
       '</svg>';
 
     el.innerHTML = svg;
@@ -121,13 +140,13 @@
 
       /* Column Headers */
       '<rect x="14" y="12" width="320" height="338" rx="6" fill="' + C.paper + '" stroke="' + C.rule + '"/>' +
-      '<text x="28" y="36" font-family="Georgia, serif" font-size="14" font-weight="700" fill="' + C.ink + '">A. 3 Bệnh viện (Dữ liệu ở lại tại chỗ)</text>' +
+      '<text x="28" y="36" font-family="Cambria, Times New Roman, serif" font-size="14" font-weight="700" fill="' + C.ink + '">A. 3 Bệnh viện (Dữ liệu ở lại tại chỗ)</text>' +
 
       '<rect x="358" y="12" width="340" height="338" rx="6" fill="' + C.sheet + '" stroke="' + C.rule + '"/>' +
-      '<text x="372" y="36" font-family="Georgia, serif" font-size="14" font-weight="700" fill="' + C.ink + '">B. Kênh truyền &amp; Control Plane</text>' +
+      '<text x="372" y="36" font-family="Cambria, Times New Roman, serif" font-size="14" font-weight="700" fill="' + C.ink + '">B. Kênh truyền &amp; Control Plane</text>' +
 
       '<rect x="722" y="12" width="384" height="338" rx="6" fill="' + C.paper + '" stroke="' + C.rule + '"/>' +
-      '<text x="736" y="36" font-family="Georgia, serif" font-size="14" font-weight="700" fill="' + C.ink + '">C. Orchestrator Bộ Y tế (Semi-honest)</text>' +
+      '<text x="736" y="36" font-family="Cambria, Times New Roman, serif" font-size="14" font-weight="700" fill="' + C.ink + '">C. Orchestrator Bộ Y tế (Semi-honest)</text>' +
 
       /* Hospitals */
       '<rect x="28" y="50" width="292" height="58" rx="4" fill="' + C.sheet + '" stroke="' + C.teal + '" stroke-width="1.4"/>' +
@@ -324,6 +343,9 @@
     var explanation = chosen ? (descMap[chosen.attack] || chosen.description) : "Không có dữ liệu kiểm thử PQC.";
     var reasonText = chosen ? chosen.reason : "";
 
+    var expLines = wrapLines(explanation, 68);
+    var reasonShort = reasonText.length > 72 ? reasonText.slice(0, 69) + "..." : reasonText;
+
     var svg =
       '<svg class="svg-stage" viewBox="0 0 560 218" role="img" aria-label="Sơ đồ xác thực ML-DSA-65 và chống Rollback tại F2, F3 và F13" style="margin-top:12px;">' +
       '<rect x="8" y="10" width="256" height="82" rx="6" fill="' + (isManifest ? C.tealTint : C.paper) + '" stroke="' + (isManifest ? C.teal : C.rule) + '" stroke-width="' + (isManifest ? "2.2" : "1.4") + '"/>' +
@@ -338,9 +360,9 @@
 
       '<rect x="8" y="108" width="544" height="100" rx="6" fill="' + C.crimsonTint + '" stroke="' + C.crimson + '" stroke-width="1.6"/>' +
       '<text x="22" y="130" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="' + C.crimson + '">CHẶN THÀNH CÔNG | ' + esc(checkLayer) + '</text>' +
-      '<text x="22" y="152" font-size="11.5" fill="' + C.ink + '">' + esc(explanation.slice(0, 74)) + '</text>' +
-      '<text x="22" y="169" font-size="11.5" fill="' + C.ink + '">' + esc(explanation.slice(74)) + '</text>' +
-      '<text x="22" y="194" font-family="Consolas, monospace" font-size="10.5" fill="' + C.muted + '">Log thực đo: ' + esc(reasonText.slice(0, 74)) + '</text>' +
+      '<text x="22" y="152" font-size="11.5" fill="' + C.ink + '">' + esc(expLines[0] || "") + '</text>' +
+      '<text x="22" y="169" font-size="11.5" fill="' + C.ink + '">' + esc(expLines.slice(1).join(" ")) + '</text>' +
+      '<text x="22" y="194" font-family="Consolas, monospace" font-size="10.5" fill="' + C.muted + '">Log thực đo: ' + esc(reasonShort) + '</text>' +
       '</svg>';
 
     el.innerHTML = svg;

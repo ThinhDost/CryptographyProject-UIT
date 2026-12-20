@@ -150,3 +150,23 @@ def test_no_antislop_violations_in_slide_files() -> None:
         for phrase in forbidden_buzzwords:
             assert phrase.lower() not in lower, f"Forbidden buzzword '{phrase}' in {fpath}"
 
+
+def test_build_portable_html_is_self_contained(tmp_path: Path) -> None:
+    import re
+    from scripts.build_slides_data import build_portable_html
+
+    out_file = build_portable_html(REPO_ROOT, output_path=tmp_path / "portable.html")
+    assert out_file.is_file()
+    html = out_file.read_text(encoding="utf-8")
+
+    assert "window.SFL_SLIDES_DATA = " in html
+    assert "SFLDiagrams" in html
+    assert "SFLCharts" in html
+    assert "initDeck" in html
+    assert "data:image/png;base64," in html
+    assert 'src="js/deck.js"' not in html
+    assert 'href="styles.css"' not in html
+    assert not re.search(r'(?:src|href)="https?://', html)
+    assert "\u2014" not in html
+
+

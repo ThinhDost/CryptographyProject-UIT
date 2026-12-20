@@ -73,7 +73,7 @@
 
     var svg =
       '<svg class="svg-stage" viewBox="0 0 960 220" role="img" aria-label="Biểu đồ so sánh băng thông và thời gian giải mã giữa HE/CKKS và SecAgg+">' +
-      '<text x="12" y="22" font-family="Georgia, serif" font-size="14.5" font-weight="700" fill="' + C.ink + '">Chênh lệch chi phí truyền tải &amp; giải mã trên CPU: HE/CKKS (mốc tài liệu) so với SecAgg+ (thực đo D3)</text>' +
+      '<text x="12" y="22" font-family="Cambria, Times New Roman, serif" font-size="14.5" font-weight="700" fill="' + C.ink + '">Chênh lệch chi phí truyền tải &amp; giải mã trên CPU: HE/CKKS (mốc tài liệu) so với SecAgg+ (thực đo D3)</text>' +
 
       /* Metric 1: Payload */
       '<text x="12" y="54" font-size="12.5" font-weight="700" fill="' + C.ink + '">1. Dung lượng gói tải lên mỗi vòng (KB) - Càng nhỏ càng tốt</text>' +
@@ -119,7 +119,7 @@
 
     var svg =
       '<svg class="svg-stage" viewBox="0 0 460 278" role="img" aria-label="Biểu đồ chi phí kích thước và thời gian CPU của ML-DSA-65">' +
-      '<text x="8" y="20" font-family="Georgia, serif" font-size="14" font-weight="700" fill="' + C.ink + '">Chi phí ML-DSA-65 thuần Python (dilithium-py)</text>' +
+      '<text x="8" y="20" font-family="Cambria, Times New Roman, serif" font-size="14" font-weight="700" fill="' + C.ink + '">Chi phí ML-DSA-65 thuần Python (dilithium-py)</text>' +
 
       '<text x="8" y="48" font-size="12" font-weight="700" fill="' + C.ink + '">Tỷ lệ chữ ký so với vector mô hình (byte)</text>' +
       '<rect x="8" y="58" width="444" height="24" rx="4" fill="' + C.paper + '" stroke="' + C.border + '"/>' +
@@ -287,7 +287,7 @@
 
     el.innerHTML =
       '<svg class="svg-stage" viewBox="0 0 560 228" role="img" aria-label="Biểu đồ đối chiếu SSIM giữa Plain FL, tổng 3 bệnh viện và SecAgg+ masked">' +
-      '<text x="8" y="22" font-family="Georgia, serif" font-size="14" font-weight="700" fill="' + C.ink + '">SSIM thực đo (Corpus D6): Minh bạch giới hạn cohort n = 3</text>' +
+      '<text x="8" y="22" font-family="Cambria, Times New Roman, serif" font-size="14" font-weight="700" fill="' + C.ink + '">SSIM thực đo (Corpus D6): Minh bạch giới hạn cohort n = 3</text>' +
       bars +
       '<text x="8" y="218" font-size="11" fill="' + C.muted + '">Trimmed Mean trên Plain FL: Acc ' + tmAcc + '% | ASR ' + tmAsr + '% (không tương thích SecAgg+).</text>' +
       "</svg>";

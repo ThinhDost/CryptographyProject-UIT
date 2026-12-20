@@ -1,7 +1,7 @@
 window.SFL_SLIDES_DATA = {
   "meta": {
     "schema": "sfl.slides.bundle.v1",
-    "generated_at": "2026-12-20T14:00:55.983920+00:00",
+    "generated_at": "2026-12-20T14:21:23.991314+00:00",
     "course": "NT219 / NT2205 (UIT, ĐHQG-HCM)",
     "topic": "Topic 23, Đề tài Hẹp 1",
     "sources": [
