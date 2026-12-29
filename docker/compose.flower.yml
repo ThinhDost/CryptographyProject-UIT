@@ -5,6 +5,10 @@
 # Then run:
 #   $env:TV1_RUN = (Resolve-Path .\checkpoint\flower-run).Path
 #   docker compose -f docker/compose.flower.yml up --build --abort-on-container-exit
+#
+# Security isolation:
+#   - signing.key is mounted ONLY into flower-server (read-only).
+#   - Hospital clients receive ONLY trusted.pub (read-only) and isolated per-hospital SQLite volumes.
 
 # Only flower-server builds the shared training image to avoid Compose v5 BuildKit parallel export races.
 x-training: &training
@@ -13,17 +17,6 @@ x-training: &training
   environment:
     PYTHONUNBUFFERED: "1"
     CUDA_VISIBLE_DEVICES: ""
-  volumes:
-    - type: bind
-      source: ${TV1_RUN:-.}
-      target: /run/tv1
-      read_only: false
-      bind: {create_host_path: false}
-    - type: bind
-      source: ${TV1_DATA:-./data}
-      target: /app/data
-      read_only: false
-      bind: {create_host_path: false}
   networks: [flower]
 
 services:
@@ -33,6 +26,17 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
       target: training
+    volumes:
+      - type: bind
+        source: ${TV1_RUN:-.}
+        target: /run/tv1
+        read_only: false
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TV1_DATA:-../data}
+        target: /app/data
+        read_only: false
+        bind: {create_host_path: false}
     command:
       - python
       - -m
@@ -71,6 +75,18 @@ services:
     depends_on:
       flower-server:
         condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${TV1_RUN:-.}/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TV1_DATA:-../data}
+        target: /app/data
+        read_only: false
+        bind: {create_host_path: false}
+      - bachmai_state:/state
     command:
       - python
       - -m
@@ -80,9 +96,9 @@ services:
       - --server
       - flower-server:8080
       - --trusted-pub
-      - /run/tv1/trusted.pub
+      - /pub/trusted.pub
       - --release-db
-      - /run/tv1/bachmai-release.sqlite
+      - /state/client.sqlite
 
   flower-client-choray:
     <<: *training
@@ -90,6 +106,18 @@ services:
     depends_on:
       flower-server:
         condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${TV1_RUN:-.}/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TV1_DATA:-../data}
+        target: /app/data
+        read_only: false
+        bind: {create_host_path: false}
+      - choray_state:/state
     command:
       - python
       - -m
@@ -99,9 +127,9 @@ services:
       - --server
       - flower-server:8080
       - --trusted-pub
-      - /run/tv1/trusted.pub
+      - /pub/trusted.pub
       - --release-db
-      - /run/tv1/choray-release.sqlite
+      - /state/client.sqlite
 
   flower-client-hue:
     <<: *training
@@ -109,6 +137,18 @@ services:
     depends_on:
       flower-server:
         condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${TV1_RUN:-.}/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TV1_DATA:-../data}
+        target: /app/data
+        read_only: false
+        bind: {create_host_path: false}
+      - hue_state:/state
     command:
       - python
       - -m
@@ -118,10 +158,15 @@ services:
       - --server
       - flower-server:8080
       - --trusted-pub
-      - /run/tv1/trusted.pub
+      - /pub/trusted.pub
       - --release-db
-      - /run/tv1/hue-release.sqlite
+      - /state/client.sqlite
 
 networks:
   flower:
     internal: true
+
+volumes:
+  bachmai_state:
+  choray_state:
+  hue_state:

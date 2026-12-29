@@ -38,9 +38,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--reference-model", type=Path, required=True)
     parser.add_argument("--heldout", type=Path, required=True)
     parser.add_argument("--signing-key", type=Path, required=True)
+    parser.add_argument(
+        "--kek-secret",
+        type=Path,
+        default=Path(_env("FL_KEK_FILE", "")) if _env("FL_KEK_FILE", "") else None,
+        help="Optional out-of-band KEK secret file (e.g. /run/secrets/fl_kek) for signing.key.enc",
+    )
     parser.add_argument("--trusted-pub", type=Path, required=True)
     parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument(
+        "--release-dir",
+        type=Path,
+        default=Path(_env("TV3_RELEASE_DIR", "")) if _env("TV3_RELEASE_DIR", "") else None,
+        help="Optional directory where signed release.json and model.bin are exported after F13 commit",
+    )
     parser.add_argument("--evidence", type=Path, default=Path(_env("TV1_EVIDENCE", "evidence")))
+    parser.add_argument("--hash-chain", action="store_true", help="Enable SHA-256 hash-chain for recorded evidence")
     parser.add_argument(
         "--data-source",
         choices=("real", "synthetic"),
@@ -102,26 +115,54 @@ def _load_heldout(path: Path) -> tuple[Any, Any, Any, Any]:
 def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
     """Build explicit F2/F12/F13/F14 callbacks from CLI-supplied resources."""
 
-    secret_key = bytearray(args.signing_key.read_bytes())
+    from src.pqc.keystore import is_encrypted_key_file, unlock_signing_key
+
+    kek_secret: Path | None = getattr(args, "kek_secret", None)
+    use_encrypted_keystore = is_encrypted_key_file(args.signing_key)
+    secret_key: bytearray | None = None
+    if use_encrypted_keystore:
+        # Fail fast at startup if KEK is wrong or signing.key.enc was tampered,
+        # then immediately zeroize the RAM buffer until a signing call occurs.
+        with unlock_signing_key(args.signing_key, kek_secret):
+            pass
+    else:
+        secret_key = bytearray(args.signing_key.read_bytes())
+
     public_key = args.trusted_pub.read_bytes()
     reference_model = load_model(args.reference_model)
     clean_loader, trigger_loader, _clean_images, _trigger_images = _load_heldout(args.heldout)
     validation_gate = ValidationGate(reference_model, clean_loader, trigger_loader)
+    enable_hash_chain = bool(getattr(args, "hash_chain", False))
 
     def sign_manifest(manifest: Any) -> bytes:
+        if use_encrypted_keystore:
+            with unlock_signing_key(args.signing_key, kek_secret) as sk_buf:
+                return tv3_sign_manifest(manifest, bytes(sk_buf))
+        assert secret_key is not None
         return tv3_sign_manifest(manifest, bytes(secret_key))
 
     def sign_release(model: bytes, round_id: int, version: int, cohort: list[int]) -> dict[str, Any]:
+        if use_encrypted_keystore:
+            with unlock_signing_key(args.signing_key, kek_secret) as sk_buf:
+                return tv3_sign_release(model, round_id, version, cohort, bytes(sk_buf))
+        assert secret_key is not None
         return tv3_sign_release(model, round_id, version, cohort, bytes(secret_key))
 
+    release_dir: Path | None = getattr(args, "release_dir", None)
+
     def accept_release(envelope: dict[str, Any], model: bytes, expected_base: bytes) -> int:
-        return tv3_accept_release(
+        version = tv3_accept_release(
             args.registry,
             envelope,
             model,
             public_key,
             expected_base=expected_base,
         )
+        if release_dir is not None:
+            from src.infra.export_release import write_bundle
+
+            write_bundle(release_dir, model, envelope)
+        return version
 
     def evidence(event: dict[str, Any]) -> None:
         # Real TV3 recorder is selected when available; the compat fallback is
@@ -129,14 +170,15 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
         try:
             from src.infra.corpus_recorder import CorpusRecorder
 
-            CorpusRecorder(str(args.evidence)).record_event(event)
+            CorpusRecorder(str(args.evidence), enable_hash_chain=enable_hash_chain).record_event(event)
         except ImportError:
             compat_record_event(event)
 
     def zeroize() -> None:
-        # The TV1 server clears its own round state.  This callback is reserved
-        # for TV3 key buffers supplied by the caller.
-        compat_zeroize(secret_key)
+        # Encrypted keystore already zeroizes on every sign call; legacy plaintext
+        # buffers are zeroized explicitly at end of round.
+        if secret_key is not None:
+            compat_zeroize(secret_key)
 
     return {
         "validation_gate_fn": validation_gate,

@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảo mật Federated Learning Y tế: SecAgg+, Phòng vệ Đa tầng &amp; PQC ML-DSA-65 | NT219 UIT</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="data/evidence_data.js"></script>
+  <script defer src="js/diagrams.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/deck.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#deck-stage">Chuyển đến nội dung slide</a>
+
+  <div id="deck-error-banner" class="deck-error-banner" role="alert" hidden>
+    <strong>Lỗi nạp dữ liệu thực nghiệm:</strong>
+    <span id="deck-error-text">Không tìm thấy tệp slides/data/evidence_data.js.</span>
+    Chạy lại lệnh <code>python scripts/build_slides_data.py</code> rồi tải lại trang.
+  </div>
+
+  <header class="folio-header">
+    <div class="folio-brand">
+      <span class="folio-code">NT219 / TOPIC 23</span>
+      <span class="folio-course">Khoa Mạng máy tính &amp; Truyền thông, UIT (ĐHQG-HCM)</span>
+    </div>
+    <span id="folio-section-label" class="folio-section-label">01. Mở đầu &amp; Bối cảnh</span>
+  </header>
+
+  <main id="deck-stage" class="deck-main" tabindex="-1">
+    <div id="deck-status-live" class="sr-only" aria-live="polite"></div>
+
+    <!-- =========================================================
+         SLIDE 01: COVER & REAL-WORLD CONTEXT (0:30)
+         ========================================================= -->
+    <section
+      class="slide is-active"
+      id="s01"
+      data-slide-id="s01"
+      data-kind="main"
+      data-title="Trang bìa &amp; Bối cảnh liên minh 3 bệnh viện"
+      data-section="01. Mở đầu &amp; Bối cảnh"
+      data-pacing-sec="30"
+      data-notes="Mở bài gọn trong 30 giây: Giới thiệu đề tài của nhóm 3 thành viên. Bối cảnh 3 bệnh viện tại Việt Nam (Bạch Mai, Chợ Rẫy, TW Huế) cùng huấn luyện mô hình chẩn đoán viêm phổi trên PneumoniaMNIST mà không gửi ảnh bệnh án ra ngoài. Nhấn mạnh ràng buộc thực tế: toàn bộ hệ thống chạy 100% trên CPU laptop với ToyCNN 44.400 tham số."
+    >
+      <div class="cover-grid">
+        <div class="cover-left">
+          <p class="cover-meta">Đồ án Môn học Mật mã học &amp; Ứng dụng (NT219 / NT2205) | Nhóm 3 thành viên (TV1, TV2, TV3)</p>
+          <h1 class="cover-h1">Kiến trúc Federated Learning Y tế Bảo mật: SecAgg+, Phòng vệ Đa tầng &amp; PQC ML-DSA-65</h1>
+          <p class="cover-sub">
+            Thiết kế và kiểm chứng thực nghiệm hệ thống huấn luyện phân tán chẩn đoán viêm phổi cho liên minh 3 bệnh viện (Bạch Mai, Chợ Rẫy, Trung ương Huế) mà không chia sẻ ảnh X-quang gốc, vận hành hoàn toàn trên CPU phổ thông.
+          </p>
+          <div class="cover-actions">
+            <button type="button" class="btn-primary" data-goto="s02">Bắt đầu trình bày</button>
+            <button type="button" class="btn-secondary" id="cover-open-overview">Xem mục lục slide (G)</button>
+            <span class="cover-hint">Phím tắt: mũi tên trái/phải, A (Phụ lục Q&amp;A), N (Ghi chú &amp; Đồng hồ)</span>
+          </div>
+        </div>
+
+        <aside class="cover-ledger" aria-label="Thông số hệ thống thực nghiệm">
+          <h2 class="cover-ledger-title">Thông số Khế ước Hệ thống (Contract-First)</h2>
+          <dl class="spec-dl">
+            <div class="spec-row">
+              <dt>Liên minh 3 Bệnh viện (Non-IID Dirichlet alpha = 0.5)</dt>
+              <dd class="mono">Bạch Mai 1.930 (41%) | Chợ Rẫy 1.930 (41%) | TW Huế 848 (18%)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Tách tập dữ liệu MedMNIST PneumoniaMNIST (28x28)</dt>
+              <dd class="mono">4.708 train | 524 val (riêng F12) | 624 test</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Mô hình ToyCNN &amp; Môi trường vận hành</dt>
+              <dd class="mono">44.400 tham số float32 (173,44 KB) | 100% CPU</dd>
+            </div>
+            <div class="spec-row">
+              <dt>3 Trụ cột Kỹ thuật của Nhóm</dt>
+              <dd>SecAgg+ (TV1) + ML &amp; Đối kháng (TV2) + Phòng vệ &amp; PQC FIPS 204 (TV3)</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 02: PROBLEM & CRYPTOGRAPHIC PARADOX (0:50)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s02"
+      data-slide-id="s02"
+      data-kind="main"
+      data-title="Vấn đề thực tiễn &amp; Nghịch lý Mật mã"
+      data-section="02. Vấn đề &amp; Nghịch lý Mật mã"
+      data-pacing-sec="50"
+      data-notes="50 giây: Nêu 3 mối đe dọa thực tế nhóm phải giải quyết đồng thời. (1) Chỉ gửi gradient vẫn bị Server tò mò tái tạo ảnh X-quang (thực đo SSIM 0,9429). (2) TW Huế phản bội có thể cấy Backdoor khuếch đại gamma=10 đẩy ASR lên 100% hoặc rớt mạng làm kẹt vòng. (3) Kẻ tấn công mạng sửa manifest hoặc ép nạp lại bản cũ (Rollback). Chốt điểm đắt giá nhất: Nghịch lý Mật mã, bật mã hóa che gradient chống DLG thì Server bị mù và để lọt Backdoor."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 02 / 09</span>
+          <h2 class="slide-title">Vấn đề cần giải quyết &amp; Nghịch lý Mật mã (Cryptographic Paradox)</h2>
+          <p class="slide-lead">Không chia sẻ ảnh X-quang gốc vẫn chưa đủ an toàn. Hệ thống phải chịu đựng đồng thời 3 hướng tấn công đối nghịch nhau.</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="split-problem">
+          <div>
+            <div class="threat-list" role="group" aria-label="Chọn mối đe dọa để xem tác động">
+              <button type="button" class="threat-item" data-threat="dlg" aria-pressed="true">
+                <div class="threat-item-head">
+                  <span class="threat-item-title">1. Rò rỉ ảnh từ Gradient (Server tò mò)</span>
+                  <span class="threat-item-metric">SSIM 0,9429</span>
+                </div>
+                <p class="threat-item-desc">
+                  Máy chủ trung thực nhưng tò mò chạy InvertingGradients/DLG trên gradient thô khôi phục rõ ảnh X-quang phổi (PSNR 30,36 dB, đúng 100% nhãn bệnh).
+                </p>
+              </button>
+
+              <button type="button" class="threat-item" data-threat="backdoor" aria-pressed="false">
+                <div class="threat-item-head">
+                  <span class="threat-item-title">2. Đầu độc Backdoor &amp; Rớt mạng (TW Huế phản bội)</span>
+                  <span class="threat-item-metric">ASR 100,0%</span>
+                </div>
+                <p class="threat-item-desc">
+                  Cấy dấu trigger 3x3 pixel kết hợp khuếch đại vector gamma = 10 khiến ca viêm phổi bị chẩn đoán nhầm là bình thường, hoặc ngắt kết nối đột ngột (Dropout).
+                </p>
+              </button>
+
+              <button type="button" class="threat-item" data-threat="pqc" aria-pressed="false">
+                <div class="threat-item-head">
+                  <span class="threat-item-title">3. Giả mạo cấu hình &amp; Ép nạp bản cũ (Control Plane)</span>
+                  <span class="threat-item-metric">Tamper &amp; Rollback</span>
+                </div>
+                <p class="threat-item-desc">
+                  Kẻ tấn công mạng sửa ngưỡng cắt clip C trong manifest, tráo trọng số mô hình phát hành, hoặc phát lại phiên bản cũ có lỗ hổng. Nguy cơ bị lượng tử phá chữ ký cổ điển.
+                </p>
+              </button>
+            </div>
+
+            <div class="paradox-callout">
+              <strong>Nghịch lý Mật mã (Cryptographic Paradox):</strong> Nếu dùng giao thức ẩn gradient để chặn DLG, Máy chủ sẽ bị "mù" trước từng vector cập nhật của từng bệnh viện, khiến các bộ lọc chống đầu độc truyền thống (như Krum, Trimmed Mean) không thể hoạt động.
+            </div>
+          </div>
+
+          <div class="data-sheet" id="diagram-paradox">
+            <p class="loading-note">Đang nạp sơ đồ Nghịch lý Mật mã...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 03: 3-PILLAR ARCHITECTURE & F0-F14 (0:55)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s03"
+      data-slide-id="s03"
+      data-kind="main"
+      data-title="Kiến trúc 3 Trụ cột &amp; Vòng đời F0 đến F14"
+      data-section="03. Kiến trúc tổng thể"
+      data-pacing-sec="55"
+      data-notes="55 giây: Trình bày bức tranh toàn cảnh kiến trúc nhóm xây dựng với 3 trụ cột gắn chặt lên 15 luồng F0 đến F14. Bấm nút từng trụ cột hoặc bấm Bước tiếp để dẫn mắt hội đồng: (1) F0-F3 xác thực cấu hình bằng ML-DSA-65; (2) F4-F7 huấn luyện cục bộ, cắt chuẩn L2 ở F5 và phủ mặt nạ kép SecAgg+ ở F6; (3) F8-F10 cộng triệt tiêu mặt nạ, cứu Dropout bằng Shamir và kiểm tra chuẩn tổng ở F10; (4) F11-F14 cổng kiểm định độc lập F12, ký phát hành F13 và xóa sạch seed trong RAM ở F14."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 03 / 09</span>
+          <h2 class="slide-title">Kiến trúc 3 Trụ cột trên vòng đời 15 luồng (F0 đến F14)</h2>
+          <p class="slide-lead">Ba lớp bảo vệ phối hợp khép kín từ lúc khởi tạo khóa đến khi phát hành mô hình toàn cục và xóa khóa khỏi bộ nhớ.</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="arch-toolbar">
+          <div class="control-strip" role="group" aria-label="Lọc theo trụ cột kiến trúc">
+            <button type="button" class="btn-secondary" data-arch-pillar="all" aria-pressed="true">Toàn hệ thống (F0-F14)</button>
+            <button type="button" class="btn-secondary" data-arch-pillar="pillar1" aria-pressed="false">Trụ cột 1: SecAgg+</button>
+            <button type="button" class="btn-secondary" data-arch-pillar="pillar2" aria-pressed="false">Trụ cột 2: Phòng vệ F5/F10/F12</button>
+            <button type="button" class="btn-secondary" data-arch-pillar="pillar3" aria-pressed="false">Trụ cột 3: PQC ML-DSA-65</button>
+          </div>
+          <div class="control-strip">
+            <button type="button" class="btn-primary" id="arch-step-btn">Đi theo từng chặng (1/4)</button>
+            <button type="button" class="btn-secondary" id="arch-reset-btn">Hiện tất cả</button>
+          </div>
+        </div>
+
+        <div class="data-sheet" id="diagram-architecture">
+          <p class="loading-note">Đang nạp sơ đồ kiến trúc F0 đến F14...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 04: WHY SECAGG+ OVER HE (0:55)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s04"
+      data-slide-id="s04"
+      data-kind="main"
+      data-title="Lý do chọn Trụ cột 1: SecAgg+ thay vì HE"
+      data-section="04. Lý do chọn kiến trúc (1/3)"
+      data-pacing-sec="55"
+      data-notes="55 giây: Giải thích lý do kỹ thuật rõ ràng vì sao nhóm loại bỏ hoàn toàn Homomorphic Encryption (CKKS/BFV) để chọn SecAgg+. Nhấn 3 con số: HE phình bản mã 25-30 lần (~5 MB/vòng) và tốn 15-20s giải mã trên CPU, trong khi SecAgg+ thực đo của nhóm giữ nguyên 173,44 KB, unmask chỉ 0,82 đến 1,28 ms với sai số 1.49e-8. Nêu thêm điểm nâng cấp kỹ thuật thật từ code nhóm: dùng trường nguyên tố Mersenne M521 = 2^521 - 1 cho chia sẻ Shamir để giữ trọn 256-bit entropy của seed thay vì bị cắt còn 31 bit ở M31."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 04 / 09</span>
+          <h2 class="slide-title">Vì sao chọn SecAgg+ thay vì Mã hóa Đồng cấu (HE / CKKS)?</h2>
+          <p class="slide-lead">Quyết định loại bỏ HE dựa trên ràng buộc triển khai CPU phổ thông, băng thông truyền tải và khả năng chịu lỗi rớt mạng.</p>
+        </div>
+        <div class="control-strip" role="tablist" aria-label="Chế độ xem so sánh Trụ cột 1">
+          <button type="button" role="tab" class="btn-secondary" data-s4-mode="bandwidth_latency" aria-selected="true">Băng thông &amp; Độ trễ</button>
+          <button type="button" role="tab" class="btn-secondary" data-s4-mode="dropout_d3" aria-selected="false">Chịu lỗi Dropout (D3)</button>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="data-sheet" id="chart-he-vs-secagg">
+          <p class="loading-note">Đang nạp biểu đồ so sánh HE và SecAgg+...</p>
+        </div>
+
+        <div class="rationale-columns">
+          <div class="rationale-col is-rejected">
+            <h3>Loại bỏ Homomorphic Encryption (CKKS / BFV)</h3>
+            <ul>
+              <li>Dãn nở bản mã 25 đến 30 lần (từ 173,44 KB phình lên ~5 MB mỗi vòng, mốc đối chiếu README mục 2.1).</li>
+              <li>Tính toán đa thức nặng trên CPU (15 đến 20 giây/vòng) và khó xử lý khi một bệnh viện đột ngột mất mạng.</li>
+            </ul>
+          </div>
+          <div class="rationale-col is-chosen">
+            <h3>Lựa chọn SecAgg+ (X25519 + AES-256-CTR + Shamir M521)</h3>
+            <ul>
+              <li>Giữ nguyên dung lượng vector <strong>173,44 KB</strong>; giải mặt nạ thực đo chỉ <strong>0,82 đến 1,28 ms</strong>, sai số decode <strong>1,49e-8</strong>.</li>
+              <li>Nâng trường Shamir từ <span class="mono">M31</span> lên <span class="mono">M521 = 2^521 - 1</span> để bảo toàn đủ 256-bit entropy của seed; rớt mạng sau upload tự phục hồi, dưới ngưỡng <span class="mono">t=2</span> tự động fail-closed.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 05: WHY MULTI-LAYER F5 + F10 + F12 (0:55)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s05"
+      data-slide-id="s05"
+      data-kind="main"
+      data-title="Lý do chọn Trụ cột 2: Phòng vệ đa tầng F5 + F10 + F12"
+      data-section="05. Lý do chọn kiến trúc (2/3)"
+      data-pacing-sec="55"
+      data-notes="55 giây: Trả lời thẳng câu hỏi hội đồng: vì sao không dùng Krum hay Trimmed Mean? Thực nghiệm nhóm đã chạy Trimmed Mean trên Plain FL (ASR giảm còn 5,13%), nhưng nó đòi nhìn từng vector riêng lẻ nên bất khả thi khi bật SecAgg+. Do đó nhóm thiết kế phễu 3 chốt không cần nhìn gradient từng bệnh viện: F5 chặn khuếch đại tại nguồn, F10 kiểm tra tổng sau giải mặt nạ bắt kẻ trốn clip, và F12 kiểm định trên 524 ảnh val tách riêng chặn luôn đòn lách chuẩn nhỏ. Bấm 2 nút tình huống để minh họa trực tiếp."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 05 / 09</span>
+          <h2 class="slide-title">Hóa giải Nghịch lý Mật mã bằng Phòng vệ Đa tầng F5 + F10 + F12</h2>
+          <p class="slide-lead">Ba lớp chặn nối tiếp vận hành hoàn toàn tương thích với SecAgg+, không bao giờ cần giải mã gradient riêng lẻ của từng bệnh viện.</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="thesis-strip">
+          <strong>Vì sao không dùng Trimmed Mean / Krum?</strong> Nhóm đã đối chiếu thực đo trên Plain FL: Coordinate-wise Trimmed Mean chặn Backdoor tốt (ASR 5,13%), nhưng <span class="mono">compatible_with_secagg = false</span> vì bắt buộc phải đọc từng vector riêng lẻ trước khi cộng.
+        </div>
+
+        <div class="control-strip" role="group" aria-label="Mô phỏng cách 3 chốt chặn phối hợp">
+          <button type="button" class="btn-secondary" data-funnel-case="skip_clip" aria-pressed="true">Tình huống A: TW Huế bỏ qua F5, phóng đại gamma = 10</button>
+          <button type="button" class="btn-secondary" data-funnel-case="stealth_clip" aria-pressed="false">Tình huống B: TW Huế tự cắt clip nhỏ để lách F5 &amp; F10</button>
+        </div>
+
+        <div class="data-sheet" id="diagram-funnel">
+          <p class="loading-note">Đang nạp sơ đồ phễu phòng vệ F5, F10, F12...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 06: WHY PQC ML-DSA-65 & ANTI-ROLLBACK (0:45)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s06"
+      data-slide-id="s06"
+      data-kind="main"
+      data-title="Lý do chọn Trụ cột 3: PQC ML-DSA-65 &amp; Anti-Rollback"
+      data-section="06. Lý do chọn kiến trúc (3/3)"
+      data-pacing-sec="45"
+      data-notes="45 giây: Giải thích vì sao chọn ML-DSA-65 (NIST FIPS 204) bằng thư viện dilithium-py thuần Python. (1) Kháng lượng tử chuẩn NIST Level 3 cho dữ liệu y tế nhạy cảm dài hạn. (2) Cài đặt 100% không cần compiler C++, chi phí cực thấp: chữ ký 3,3 KB chỉ bằng 1,86% gói mô hình 173,4 KB; Verify chỉ 12,71 ms trên CPU. (3) Gắn chặt tách miền ký F2/F13 và bộ đếm đơn điệu chống Rollback lưu bền vững trên đĩa nên khởi động lại bệnh viện vẫn không lừa được."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 06 / 09</span>
+          <h2 class="slide-title">Lý do chọn PQC ML-DSA-65 thuần Python &amp; Chống Rollback</h2>
+          <p class="slide-lead">Bảo vệ toàn vẹn mặt phẳng điều khiển trước nguy cơ lượng tử (NIST FIPS 204) với chi phí băng thông dưới 2% trên CPU.</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="split-pqc">
+          <div class="data-sheet" id="chart-pqc-overhead">
+            <p class="loading-note">Đang nạp số liệu băng thông và độ trễ ML-DSA-65...</p>
+          </div>
+
+          <div class="data-sheet">
+            <div class="control-strip" role="group" aria-label="Kiểm tra phản ứng Control Plane trước các đòn tấn công">
+              <button type="button" class="btn-secondary" data-pqc-attack="T1_tamper_clipping_bound" aria-pressed="true">Sửa C (T1)</button>
+              <button type="button" class="btn-secondary" data-pqc-attack="T3_bitflip_signature" aria-pressed="false">Lật 1 bit chữ ký (T3)</button>
+              <button type="button" class="btn-secondary" data-pqc-attack="R3_rollback_after_restart" aria-pressed="false">Rollback sau restart (R3)</button>
+              <button type="button" class="btn-secondary" data-pqc-attack="R4_domain_separation" aria-pressed="false">Tráo miền F2/F13 (R4)</button>
+            </div>
+            <div id="diagram-pqc-flow">
+              <p class="loading-note">Đang nạp sơ đồ xác thực F2 và F13...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 07: REAL EVIDENCE 1 - PRIVACY (D6) & PQC (D8) (0:40)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s07"
+      data-slide-id="s07"
+      data-kind="main"
+      data-title="Bằng chứng thực đo 1: Riêng tư (D6) &amp; Control Plane (D8)"
+      data-section="07. Bằng chứng thực nghiệm (1/2)"
+      data-pacing-sec="40"
+      data-notes="40 giây: Đưa bằng chứng trực quan nhất cho Hội đồng thấy. Bên trái là ảnh X-quang phổi thực nghiệm từ tập PneumoniaMNIST: ở Plain FL, kẻ tấn công tái tạo rõ cấu trúc phổi (SSIM 0,9429, đoán đúng 100% nhãn bệnh); khi bật SecAgg+, ảnh upload bị che sập hoàn toàn thành nhiễu trắng (SSIM 0,0275, nhãn về 50% ngẫu nhiên). Bên phải là 9 trên 9 kịch bản Tamper và Rollback đều bị chặn 100%."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 07 / 09</span>
+          <h2 class="slide-title">Bằng chứng thực đo 1: Chống tái tạo X-quang &amp; Chặn 9/9 đòn PQC</h2>
+          <p class="slide-lead">Dữ liệu ghi nhận trực tiếp từ Corpus D6 (tấn công đảo ngược gradient trên 8 ảnh test) và Corpus D8 (9 kịch bản tấn công xác thực).</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="split-evidence">
+          <figure class="dlg-figure">
+            <div class="dlg-img-wrap" id="dlg-img-container">
+              <img
+                id="img-dlg-grid"
+                class="dlg-img"
+                src="assets/tv2_dlg_study_grid.png"
+                width="1440"
+                height="1260"
+                fetchpriority="high"
+                alt="Lưới đối chiếu ảnh X-quang phổi gốc và ảnh tái tạo từ gradient trong Plain FL so với SecAgg+"
+              />
+            </div>
+            <div class="dlg-stats-bar">
+              <div>
+                <span class="dlg-stat-bad mono">Plain FL (InvertingGradients): SSIM 0,9429</span>
+                <div>PSNR 30,36 dB | Khôi phục nhãn 100%</div>
+              </div>
+              <div>
+                <span class="dlg-stat-good mono">SecAgg+ Masked Upload: SSIM 0,0275</span>
+                <div>PSNR 9,37 dB | Khôi phục nhãn 50% (ngẫu nhiên)</div>
+              </div>
+            </div>
+            <div class="control-strip">
+              <button type="button" class="btn-secondary" id="open-lightbox-btn">Phóng to ảnh X-quang để soi chi tiết</button>
+            </div>
+          </figure>
+
+          <div class="data-sheet">
+            <div class="table-scroll" id="table-pqc-summary">
+              <p class="loading-note">Đang nạp bảng kết quả 9/9 kiểm thử PQC...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 08: REAL EVIDENCE 2 - 4 GOLDEN SCENARIOS (0:45)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s08"
+      data-slide-id="s08"
+      data-kind="main"
+      data-title="Bằng chứng thực đo 2: 4 Kịch bản Vàng (Ablation Study)"
+      data-section="08. Bằng chứng thực nghiệm (2/2)"
+      data-pacing-sec="45"
+      data-notes="45 giây: Chỉ rõ đường biểu đồ thực đo 10 vòng từ ablation_results.json. S1 Plain đạt 83,33% nhưng lộ ảnh; S2 bật SecAgg+ kèm Dropout vẫn giữ nguyên 83,33% không suy giảm; S3 bật SecAgg+ không có phòng vệ đa tầng bị TW Huế đâm thủng ở vòng 10 (Acc tụt 68,11%, ASR tăng vọt 100%); S4 bật đầy đủ kiến trúc đề xuất giữ Clean Acc 84,29% và đè ASR còn 1,79% nhờ F12 chặn 3 vòng (2, 5, 8) và F10 chặn dứt điểm vòng 10."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 08 / 09</span>
+          <h2 class="slide-title">Bằng chứng thực đo 2: Đối chiếu 4 Kịch bản Vàng qua 10 vòng</h2>
+          <p class="slide-lead">Nguồn: <span class="mono">evidence/ablation/ablation_results.json</span> (chạy thật 100% trên CPU với 3 bệnh viện Non-IID).</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="ablation-kpi-strip" aria-label="Tổng hợp kết quả vòng cuối của 4 kịch bản">
+          <div class="ablation-kpi">
+            <span class="ablation-kpi-label">S1: Plain FL (Cơ sở)</span>
+            <span class="ablation-kpi-val">Acc 83,33% | Lộ DLG</span>
+          </div>
+          <div class="ablation-kpi">
+            <span class="ablation-kpi-label">S2: SecAgg+ &amp; Dropout</span>
+            <span class="ablation-kpi-val">Acc 83,33% | SSIM 0,028</span>
+          </div>
+          <div class="ablation-kpi is-danger">
+            <span class="ablation-kpi-label">S3: SecAgg+ bị Backdoor</span>
+            <span class="ablation-kpi-val">Acc 68,11% | ASR 100,0%</span>
+          </div>
+          <div class="ablation-kpi is-best">
+            <span class="ablation-kpi-label">S4: Toàn kiến trúc đề xuất</span>
+            <span class="ablation-kpi-val">Acc 84,29% | ASR 1,79%</span>
+          </div>
+        </div>
+
+        <div class="control-strip" role="tablist" aria-label="Chọn kịch bản hiển thị trên biểu đồ">
+          <button type="button" role="tab" class="btn-secondary" data-ablation-filter="all" aria-selected="true">So sánh cả 4 kịch bản</button>
+          <button type="button" role="tab" class="btn-secondary" data-ablation-filter="scenario_1" aria-selected="false">S1 Plain</button>
+          <button type="button" role="tab" class="btn-secondary" data-ablation-filter="scenario_2" aria-selected="false">S2 SecAgg+ Dropout</button>
+          <button type="button" role="tab" class="btn-secondary" data-ablation-filter="scenario_3" aria-selected="false">S3 Backdoor (Sập)</button>
+          <button type="button" role="tab" class="btn-secondary" data-ablation-filter="scenario_4" aria-selected="false">S4 Đề xuất (Chặn F10/F12)</button>
+        </div>
+
+        <div class="data-sheet" id="chart-ablation">
+          <p class="loading-note">Đang nạp biểu đồ 10 vòng từ ablation_results.json...</p>
+        </div>
+
+        <div id="ablation-round-note" class="ablation-note"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 09: CONCLUSION & Q&A HANDOFF (0:25)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="s09"
+      data-slide-id="s09"
+      data-kind="main"
+      data-title="Kết luận &amp; Sẵn sàng Phản biện"
+      data-section="09. Kết luận"
+      data-pacing-sec="25"
+      data-notes="25 giây: Chốt gọn 4 kết quả khớp trực tiếp 4 bài toán đặt ra từ Slide 02. Xác nhận hệ thống đã đóng gói Docker Compose 4 containers (1 Orchestrator + 3 Bệnh viện) và có bộ Evidence JSON đầy đủ, sẵn sàng trả lời phản biện cùng 2 thành viên hỗ trợ (phím A để nhảy nhanh Phụ lục A1-A3)."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag">SLIDE 09 / 09</span>
+          <h2 class="slide-title">Kết luận: Đối chiếu Bài toán đặt ra với Kết quả thực đo</h2>
+          <p class="slide-lead">Kiến trúc 3 trụ cột của nhóm đạt đủ 4 mục tiêu an toàn, chính xác và thực thi hoàn toàn trên CPU phổ thông.</p>
+        </div>
+      </div>
+
+      <div class="slide-body">
+        <div class="data-sheet">
+          <div class="table-scroll">
+            <table class="folio-table">
+              <thead>
+                <tr>
+                  <th>Bài toán đặt ra (Slide 02)</th>
+                  <th>Giải pháp kiến trúc đã chọn</th>
+                  <th>Kết quả thực đo (Evidence Corpus)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Chống lộ ảnh X-quang từ Gradient (DLG)</td>
+                  <td>SecAgg+ (X25519 + AES-256-CTR + Shamir <span class="mono">M521</span>)</td>
+                  <td><span class="status-chip is-pass">SSIM 0,9429 -&gt; 0,0275</span> (nhãn về 50%)</td>
+                </tr>
+                <tr>
+                  <td>Chịu lỗi rớt mạng &amp; Chạy nhẹ trên CPU</td>
+                  <td>Loại bỏ HE/CKKS; khôi phục mặt nạ qua Shamir <span class="mono">(t=2, n=3)</span></td>
+                  <td><span class="status-chip is-pass">Unmask 0,82 - 1,28 ms</span> | Acc giữ nguyên <strong>83,33%</strong></td>
+                </tr>
+                <tr>
+                  <td>Hóa giải Nghịch lý Mật mã trước Backdoor</td>
+                  <td>Phòng vệ đa tầng <span class="flow-tag">F5</span> + <span class="flow-tag">F10</span> + <span class="flow-tag">F12</span> (524 ảnh val tách riêng)</td>
+                  <td><span class="status-chip is-pass">ASR 100% -&gt; 1,79%</span> | Clean Acc <strong>84,29%</strong></td>
+                </tr>
+                <tr>
+                  <td>Chống sửa cấu hình &amp; Ép Rollback (PQC)</td>
+                  <td>ML-DSA-65 (NIST FIPS 204, <span class="mono">dilithium-py</span>) + Monotonic Counter</td>
+                  <td><span class="status-chip is-pass">Chặn 9/9 đòn tấn công</span> | Verify <strong>12,71 ms</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="closing-footer-strip">
+          <div>
+            <strong>Triển khai hoàn chỉnh:</strong> Cụm Docker Compose 4 containers (1 Orchestrator + 3 Bệnh viện) và giao diện đối chứng <span class="mono">sfl ui</span> chạy 100% CPU. Cảm ơn Hội đồng đã lắng nghe.
+          </div>
+          <div class="control-strip" aria-label="Nhảy nhanh phụ lục phản biện cho nhóm hỗ trợ">
+            <button type="button" class="btn-secondary" data-goto="a01">Phụ lục A1: Toán SecAgg+</button>
+            <button type="button" class="btn-secondary" data-goto="a02">Phụ lục A2: Giới hạn &amp; Baseline</button>
+            <button type="button" class="btn-secondary" data-goto="a03">Phụ lục A3: 9/9 PQC &amp; Nhóm</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         APPENDIX A1: SECAGG+ MATH & CORPUS D3 (Q&A SUPPORTER)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="a01"
+      data-slide-id="a01"
+      data-kind="appendix"
+      data-title="Phụ lục A1: Toán học SecAgg+ &amp; 4 trạng thái Corpus D3"
+      data-section="Phụ lục Q&amp;A A1"
+      data-pacing-sec="0"
+      data-notes="Slide phụ lục Q&A (Supporter): Dùng khi hội đồng hỏi sâu về công thức mặt nạ kép, cách triệt tiêu mặt nạ đôi, lý do nâng trường nguyên tố lên M521, hoặc hỏi trường hợp rớt mạng trước/sau upload và dưới ngưỡng t=2."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag is-appendix">PHỤ LỤC PHẢN BIỆN A1</span>
+          <h2 class="slide-title">Toán học Mặt nạ kép SecAgg+ &amp; 4 trạng thái thực đo (Corpus D3)</h2>
+          <p class="slide-lead">Cơ chế triệt tiêu cặp khóa X25519 và khôi phục Shamir trên trường nguyên tố Mersenne <span class="mono">M521 = 2^521 - 1</span>.</p>
+        </div>
+        <button type="button" class="btn-secondary" data-goto="s09">Quay về Kết luận</button>
+      </div>
+
+      <div class="slide-body">
+        <div class="formula-box">
+          y_i = Delta_i + PRG(b_i) + Sum_{j &gt; i} PRG(s_ij) - Sum_{j &lt; i} PRG(s_ji)  (trong đó s_ij = SHA-256(ECDH_X25519(sk_i, pk_j)))
+        </div>
+        <div class="thesis-strip">
+          Khi đủ 3 bệnh viện sống sót, cặp <span class="mono">+PRG(s_ij)</span> và <span class="mono">-PRG(s_ji)</span> tự triệt tiêu bằng 0; máy chủ chỉ cần nội suy Lagrange tái tạo self-seed <span class="mono">b_i</span> của các node sống. Nếu node 3 rớt sau upload, 2 node còn lại gửi mảnh chia sẻ <span class="mono">s_3*</span> (không bao giờ gửi đồng thời cả <span class="mono">b_k</span> và <span class="mono">s_k*</span> của cùng một chủ sở hữu).
+        </div>
+
+        <div class="data-sheet">
+          <div class="table-scroll" id="table-d3-cases">
+            <p class="loading-note">Đang nạp bảng 4 trạng thái Corpus D3...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         APPENDIX A2: HONEST LIMITATIONS & BASELINE (Q&A SUPPORTER)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="a02"
+      data-slide-id="a02"
+      data-kind="appendix"
+      data-title="Phụ lục A2: Giới hạn trung thực &amp; Đối chiếu Trimmed Mean"
+      data-section="Phụ lục Q&amp;A A2"
+      data-pacing-sec="0"
+      data-notes="Slide phụ lục Q&A (Supporter): Dùng khi hội đồng hỏi sâu về hạn chế của SecAgg+ với chỉ 3 bệnh viện (tấn công trực tiếp lên tổng 3 vector đạt SSIM 0,4149) và cách khắc phục khi triển khai thật (tăng cohort lên hàng chục bệnh viện hoặc kết hợp Differential Privacy nhẹ), cùng đối chiếu thực đo Trimmed Mean."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag is-appendix">PHỤ LỤC PHẢN BIỆN A2</span>
+          <h2 class="slide-title">Phân tích Trung thực Giới hạn (Cohort n = 3) &amp; Đối chiếu Baseline</h2>
+          <p class="slide-lead">Báo cáo minh bạch phần rò rỉ còn lại trên tổng 3 bệnh viện và lý do không thể ghép Trimmed Mean với SecAgg+.</p>
+        </div>
+        <button type="button" class="btn-secondary" data-goto="s09">Quay về Kết luận</button>
+      </div>
+
+      <div class="slide-body">
+        <div class="appendix-two-col">
+          <div class="data-sheet" id="chart-appendix-limits">
+            <p class="loading-note">Đang nạp biểu đồ đối chiếu giới hạn D6 và Trimmed Mean...</p>
+          </div>
+
+          <div class="data-sheet">
+            <h3 style="margin-top:0;">Nhận định kỹ thuật khi Hội đồng hỏi sâu</h3>
+            <ul style="padding-left:18px; display:grid; gap:10px; font-size:0.9rem; color:var(--ink-muted); margin:0;">
+              <li>
+                <strong style="color:var(--ink);">Tấn công lên tổng 3 bệnh viện (Case D):</strong> Dù upload từng bệnh viện sập xuống <span class="mono">SSIM 0,0275</span>, nếu kẻ tấn công có toàn bộ vector tổng sau giải mặt nạ của chỉ 3 bệnh viện, đảo ngược vẫn thu được <span class="mono">SSIM 0,4149</span> (PSNR 16,05 dB, nhãn vẫn 50% ngẫu nhiên). Đây là giới hạn toán học vốn có của SecAgg với tập <span class="mono">n = 3</span> nhỏ.
+              </li>
+              <li>
+                <strong style="color:var(--ink);">Hướng khắc phục triển khai thực tế:</strong> Mở rộng số bệnh viện tham gia (<span class="mono">n &gt;= 20</span>) hoặc cộng nhiễu Gaussian (Differential Privacy) ngay sau bước cắt chuẩn <span class="flow-tag">F5</span>.
+              </li>
+              <li>
+                <strong style="color:var(--ink);">Đối chiếu Coordinate-wise Trimmed Mean:</strong> Chạy thật trên Plain FL đạt <span class="mono">Clean Acc 88,94%</span> và <span class="mono">ASR 5,13%</span>, chứng minh hiệu quả trên bản rõ nhưng hoàn toàn không dùng được với SecAgg+.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         APPENDIX A3: FULL 9/9 PQC TABLE & TEAM MATRIX (Q&A)
+         ========================================================= -->
+    <section
+      class="slide"
+      id="a03"
+      data-slide-id="a03"
+      data-kind="appendix"
+      data-title="Phụ lục A3: Chi tiết 9/9 đòn PQC &amp; Phân vai 3 thành viên"
+      data-section="Phụ lục Q&amp;A A3"
+      data-pacing-sec="0"
+      data-notes="Slide phụ lục Q&A (Supporter): Hiển thị toàn bộ 9 test tấn công ML-DSA-65/Rollback từ tv2_tamper_rollback_attacks.json và ma trận phân vai, kiểm thử chéo giữa TV1, TV2 và TV3."
+    >
+      <div class="slide-head">
+        <div class="slide-head-text">
+          <span class="slide-index-tag is-appendix">PHỤ LỤC PHẢN BIỆN A3</span>
+          <h2 class="slide-title">Chi tiết 9/9 kiểm thử PQC &amp; Phân công kiểm soát chéo toàn nhóm</h2>
+          <p class="slide-lead">Mọi mô-đun đều được thành viên khác viết kịch bản tấn công đối soát chéo trước khi tích hợp.</p>
+        </div>
+        <button type="button" class="btn-secondary" data-goto="s09">Quay về Kết luận</button>
+      </div>
+
+      <div class="slide-body">
+        <div class="appendix-two-col">
+          <div class="data-sheet">
+            <div class="table-scroll" id="table-pqc-full">
+              <p class="loading-note">Đang nạp danh sách 9 kiểm thử PQC...</p>
+            </div>
+          </div>
+
+          <div class="data-sheet">
+            <h3 style="margin-top:0;">Phân vai &amp; Đối soát chéo (3 Thành viên)</h3>
+            <table class="folio-table">
+              <thead>
+                <tr>
+                  <th>Thành viên</th>
+                  <th>Phạm vi xây dựng</th>
+                  <th>Kiểm soát chéo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TV1</strong></td>
+                  <td>Shamir <span class="mono">M521</span>, ECDH X25519, AES-CTR PRG, lõi SecAgg+ &amp; Flower Server</td>
+                  <td>TV2 đánh DLG lên upload &amp; tổng để kiểm tra che mờ</td>
+                </tr>
+                <tr>
+                  <td><strong>TV2</strong></td>
+                  <td>MedMNIST Non-IID, <span class="mono">ToyCNN</span> 44.400 tham số, tấn công DLG, Backdoor &amp; Tamper</td>
+                  <td>TV3 dùng F5/F10/F12 và PQC chặn đòn Backdoor/Rollback</td>
+                </tr>
+                <tr>
+                  <td><strong>TV3</strong></td>
+                  <td>PQC ML-DSA-65, F5/F10/F12 Robustness, Evidence JSON, Docker 4 containers, <span class="mono">sfl ui</span></td>
+                  <td>TV1 &amp; TV2 chạy Ablation 4 kịch bản thực trên cùng tập dữ liệu</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       BOTTOM CONTROL RAIL
+       ========================================================= -->
+  <footer class="deck-footer">
+    <div class="progress-track" aria-hidden="true">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+    <nav class="deck-nav" aria-label="Điều hướng bộ slide">
+      <div class="nav-group">
+        <button type="button" id="btn-prev" class="nav-btn" aria-label="Slide trước">
+          <span aria-hidden="true">&larr;</span>
+          <span class="nav-label-desktop">Trước</span>
+        </button>
+        <span id="slide-counter" class="slide-counter" aria-live="polite">01 / 09</span>
+        <button type="button" id="btn-next" class="nav-btn" aria-label="Slide tiếp theo">
+          <span class="nav-label-desktop">Tiếp</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" id="btn-overview" class="nav-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Mở mục lục slide (phím G)">
+          <span>Mục lục<span class="nav-label-desktop"> (G)</span></span>
+        </button>
+        <button type="button" id="btn-appendix" class="nav-btn" aria-label="Mở phụ lục phản biện Q&amp;A (phím A)">
+          <span><span class="nav-label-desktop">Phụ lục </span>Q&amp;A<span class="nav-label-desktop"> (A)</span></span>
+        </button>
+        <button type="button" id="btn-notes" class="nav-btn" aria-expanded="false" aria-controls="notes-drawer" aria-label="Bật ghi chú thuyết trình và đồng hồ (phím N)">
+          <span>Ghi chú<span class="nav-label-desktop"> (N)</span></span>
+        </button>
+      </div>
+    </nav>
+  </footer>
+
+  <!-- Overview Grid Dialog (G) -->
+  <div id="overview-dialog" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="overview-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="overview-title">Mục lục Slide chính (6p40) &amp; Phụ lục Phản biện</h2>
+        <button type="button" class="btn-secondary" id="close-overview-btn">Đóng (Esc)</button>
+      </div>
+      <div id="overview-grid" class="overview-grid"></div>
+    </div>
+  </div>
+
+  <!-- Presenter Notes & Pacing Timer Drawer (N) -->
+  <aside id="notes-drawer" class="notes-drawer" aria-label="Ghi chú thuyết trình và đồng hồ canh giờ" hidden>
+    <div class="timer-row">
+      <div>
+        <div style="font-size:0.78rem; color:var(--ink-muted); font-weight:600;">Đồng hồ thuyết trình (Mục tiêu 06:40)</div>
+        <div id="timer-display" class="timer-readout">00:00</div>
+      </div>
+      <div class="control-strip">
+        <button type="button" class="btn-secondary" id="timer-toggle-btn">Bắt đầu</button>
+        <button type="button" class="btn-secondary" id="timer-reset-btn">Đặt lại</button>
+        <button type="button" class="btn-secondary" id="close-notes-btn">Đóng</button>
+      </div>
+    </div>
+    <p id="timer-caution" class="timer-caution" hidden>Đã vượt mốc 07:00. Nên rút ngắn lời dẫn để về Slide 09 an toàn trước trần 10:00.</p>
+    <div id="notes-target" class="notes-target"></div>
+    <p id="notes-body" class="notes-body"></p>
+  </aside>
+
+  <!-- Image Lightbox Modal (Slide 07 X-ray Zoom) -->
+  <div id="lightbox-dialog" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="lightbox-title">Soi chi tiết lưới ảnh tái tạo X-quang (Corpus D6)</h2>
+        <button type="button" class="btn-secondary" id="close-lightbox-btn">Đóng (Esc)</button>
+      </div>
+      <img
+        id="lightbox-img"
+        class="lightbox-img"
+        src="assets/tv2_dlg_study_grid.png"
+        width="1440"
+        height="1260"
+        alt="Bản phóng to lưới đối chiếu ảnh X-quang gốc và ảnh đảo ngược từ gradient Plain FL so với SecAgg+"
+      />
+      <p style="margin:0; font-size:0.88rem; color:var(--ink-muted);">
+        Hàng 1: Ảnh gốc PneumoniaMNIST. Hàng 2-5: Tái tạo trên Plain FL (InvertingGradients đạt SSIM 0,9429 / 0,9266, lộ rõ vùng phổi). Hàng 6: Upload đã phủ mặt nạ SecAgg+ (SSIM 0,0275, nhiễu trắng hoàn toàn). Hàng 7: Tấn công lên tổng 3 bệnh viện (SSIM 0,4149, xem thêm Phụ lục A2).
+      </p>
+    </div>
+  </div>
+</body>
+</html>

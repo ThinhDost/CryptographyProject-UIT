@@ -1,0 +1,163 @@
+# Envoy Edge mTLS Gateway (Zone 2 DMZ — Level 1 Two-Hop Zero-Trust)
+# - Ingress :8443 (gRPC Flower)  -> mTLS 1.3 + 3-hospital SPIFFE URI allowlist -> Re-encrypt mTLS to flower-server:8080
+# - Ingress :8444 (HTTPS F13)    -> mTLS 1.3 + 3-hospital SPIFFE URI allowlist -> Re-encrypt mTLS to release-server:8081
+
+static_resources:
+  listeners:
+    - name: grpc_mtls_ingress
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8443
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              require_client_certificate: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                alpn_protocols: ["h2"]
+                tls_certificates:
+                  - certificate_chain: { filename: "/certs/svid.pem" }
+                    private_key: { filename: "/certs/svid.key" }
+                validation_context:
+                  trusted_ca: { filename: "/ca/trust_bundle.pem" }
+                  match_typed_subject_alt_names:
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/bach-mai" }
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/cho-ray" }
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/tw-hue" }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: grpc_mtls_ingress
+                codec_type: HTTP2
+                route_config:
+                  name: flower_route
+                  virtual_hosts:
+                    - name: flower_vhost
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/" }
+                          route:
+                            cluster: flower_backend_mtls
+                            timeout: 0s
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+    - name: release_mtls_ingress
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8444
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              require_client_certificate: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                alpn_protocols: ["http/1.1"]
+                tls_certificates:
+                  - certificate_chain: { filename: "/certs/svid.pem" }
+                    private_key: { filename: "/certs/svid.key" }
+                validation_context:
+                  trusted_ca: { filename: "/ca/trust_bundle.pem" }
+                  match_typed_subject_alt_names:
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/bach-mai" }
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/cho-ray" }
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/bv/tw-hue" }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: release_mtls_ingress
+                route_config:
+                  name: release_route
+                  virtual_hosts:
+                    - name: release_vhost
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/" }
+                          route:
+                            cluster: release_backend_mtls
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: flower_backend_mtls
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: flower_backend_mtls
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: flower-server
+                      port_value: 8080
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          common_tls_context:
+            tls_params:
+              tls_minimum_protocol_version: TLSv1_3
+            alpn_protocols: ["h2"]
+            tls_certificates:
+              - certificate_chain: { filename: "/certs/svid.pem" }
+                private_key: { filename: "/certs/svid.key" }
+            validation_context:
+              trusted_ca: { filename: "/ca/trust_bundle.pem" }
+              match_typed_subject_alt_names:
+                - san_type: URI
+                  matcher: { exact: "spiffe://fl.uit/srv/flower" }
+
+    - name: release_backend_mtls
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: release_backend_mtls
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: release-server
+                      port_value: 8081
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          common_tls_context:
+            tls_params:
+              tls_minimum_protocol_version: TLSv1_3
+            alpn_protocols: ["http/1.1"]
+            tls_certificates:
+              - certificate_chain: { filename: "/certs/svid.pem" }
+                private_key: { filename: "/certs/svid.key" }
+            validation_context:
+              trusted_ca: { filename: "/ca/trust_bundle.pem" }
+              match_typed_subject_alt_names:
+                - san_type: URI
+                  matcher: { exact: "spiffe://fl.uit/srv/release" }

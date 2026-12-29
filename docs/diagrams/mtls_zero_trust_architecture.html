@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiến trúc Zero-Trust mTLS SPIFFE &amp; Secure Storage — Đề tài 23</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #f4f7fb;
+      --color-paper-2:     #e8eef5;
+      --color-ink:         #1a2744;
+      --color-muted:       #3d4f72;
+      --color-soft:        #4a6285;
+      --color-rule:        rgba(26, 39, 68, 0.14);
+      --color-accent:      #1b4f9c;
+      --color-accent-tint: rgba(27, 79, 156, 0.08);
+      --font-sans:         'Geist', system-ui, sans-serif;
+      --font-mono:         'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.25rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; position: relative; }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.45rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(1.65rem, 2.4vw + 0.75rem, 2.35rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+    }
+
+    .hint {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--color-soft);
+      background: #ffffff;
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 0.42rem 0.75rem;
+      white-space: nowrap;
+    }
+    .hint strong { color: var(--color-accent); font-weight: 600; }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    /* Interactive SVG affordances */
+    [data-tip] {
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+    [data-tip]:focus { outline: none; }
+    [data-tip]:hover rect.box-main,
+    [data-tip].is-active rect.box-main {
+      stroke: var(--color-accent);
+      stroke-width: 2.2;
+    }
+    [data-tip]:hover rect.label-bg,
+    [data-tip].is-active rect.label-bg {
+      stroke: var(--color-accent);
+      stroke-width: 1.2;
+    }
+    [data-tip]:hover .edge-stroke,
+    [data-tip].is-active .edge-stroke {
+      stroke: var(--color-accent);
+      stroke-width: 2.2;
+    }
+    [data-tip].zone-trigger:hover rect.zone-tag-bg,
+    [data-tip].zone-trigger.is-active rect.zone-tag-bg {
+      stroke: var(--color-accent);
+      stroke-width: 1;
+    }
+    [data-tip].sidecar-chip:hover rect.chip-bg,
+    [data-tip].sidecar-chip.is-active rect.chip-bg {
+      fill: var(--color-accent-tint);
+      stroke: var(--color-accent);
+      stroke-width: 1.8;
+    }
+    svg.has-active [data-tip]:not(.is-active) { opacity: 0.45; }
+    svg.has-active [data-tip].zone-trigger:not(.is-active) { opacity: 0.85; }
+    svg.has-active [data-tip]:has(.sidecar-chip.is-active) { opacity: 1; }
+
+    /* Blueprint Editorial Popup */
+    .tip-popover {
+      position: fixed;
+      z-index: 999;
+      width: 348px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      color: var(--color-ink);
+      border: 1.4px solid var(--color-accent);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.48;
+      display: none;
+    }
+    .tip-popover.open { display: block; }
+
+    .tip-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .tip-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-accent);
+      border: 1px solid rgba(27, 79, 156, 0.35);
+      background: var(--color-accent-tint);
+      border-radius: 3px;
+      padding: 1px 6px;
+      margin-bottom: 4px;
+    }
+    .tip-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-ink);
+      line-height: 1.25;
+    }
+    .tip-close {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--color-rule);
+      background: var(--color-paper);
+      color: var(--color-muted);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tip-close:hover { border-color: var(--color-accent); color: var(--color-accent); }
+
+    .tip-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tip-list li {
+      position: relative;
+      padding-left: 12px;
+      color: var(--color-ink);
+    }
+    .tip-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--color-accent);
+    }
+    .tip-list strong { color: var(--color-ink); font-weight: 600; }
+
+    .tip-code {
+      margin-top: 9px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: var(--color-paper);
+      border: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-accent);
+      word-break: break-word;
+      white-space: pre-line;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 1.25rem 1rem; }
+      .tip-popover {
+        left: 12px !important;
+        right: 12px !important;
+        top: auto !important;
+        bottom: 12px !important;
+        width: auto;
+      }
+    }
+
+    @media print {
+      .hint, .tip-popover { display: none !important; }
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="header-row">
+      <div>
+        <p class="eyebrow">ARCHITECTURE · SECURE PAVED ROAD · NT219 TOPIC 23 (MỨC 1)</p>
+        <h1>Kiến trúc Zero-Trust 2 chặng mTLS SPIFFE, Envoy Gateway &amp; Secure Storage</h1>
+      </div>
+      <p class="hint"><strong>Tương tác:</strong> Ấn vào từng khối, mũi tên hoặc tên vùng để xem giải thích (Esc để đóng)</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg id="arch-svg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mtls-zero-trust-architecture-title mtls-zero-trust-architecture-desc">
+        <title id="mtls-zero-trust-architecture-title">Kiến trúc Zero-Trust mTLS SPIFFE và Secure Storage</title>
+        <desc id="mtls-zero-trust-architecture-desc">Sơ đồ ba vùng tin cậy cho liên minh 3 bệnh viện kết nối qua Envoy mTLS Gateway dùng chứng thư SPIFFE X.509-SVID tới Trung tâm Y tế nội bộ, chặn máy lạ trước biên và tách KEK trên Docker Secret tmpfs khỏi kho lưu trữ mã hóa.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3d4f72"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+        </defs>
+
+        <!-- Clean blueprint paper background -->
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <!-- ================================================================ -->
+        <!-- LAYER 1: TRUST ZONES (drawn first)                               -->
+        <!-- ================================================================ -->
+        <!-- Zone 1: Hospital Consortium -->
+        <rect x="40" y="40" width="256" height="584" rx="8" fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.14)" stroke-width="0.8"/>
+        <g class="zone-trigger" data-tip="zone-hospital" tabindex="0" role="button" aria-label="Vùng Bệnh viện Consortium">
+          <rect class="zone-tag-bg" x="56" y="44" width="188" height="16" rx="2" fill="#f4f7fb"/>
+          <text x="150" y="55" fill="#4a6285" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">VÙNG BỆNH VIỆN · CONSORTIUM</text>
+        </g>
+
+        <!-- Zone 2: DMZ / Envoy Gateway -->
+        <rect x="412" y="40" width="256" height="584" rx="8" fill="rgba(27,79,156,0.03)" stroke="rgba(27,79,156,0.35)" stroke-width="1" stroke-dasharray="4,4"/>
+        <g class="zone-trigger" data-tip="zone-dmz" tabindex="0" role="button" aria-label="Vùng biên DMZ Gateway">
+          <rect class="zone-tag-bg" x="428" y="44" width="180" height="16" rx="2" fill="#f4f7fb"/>
+          <text x="518" y="55" fill="#4a6285" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">VÙNG BIÊN DMZ · GATEWAY</text>
+        </g>
+
+        <!-- Zone 3: Healthcare Center Internal Backend -->
+        <rect x="780" y="40" width="460" height="584" rx="8" fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.18)" stroke-width="0.8"/>
+        <g class="zone-trigger" data-tip="zone-backend" tabindex="0" role="button" aria-label="Trung tâm Y tế Internal Backend">
+          <rect class="zone-tag-bg" x="796" y="44" width="248" height="16" rx="2" fill="#f4f7fb"/>
+          <text x="920" y="55" fill="#4a6285" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TRUNG TÂM Y TẾ · INTERNAL BACKEND</text>
+        </g>
+
+        <!-- ================================================================ -->
+        <!-- LAYER 2: ORTHOGONAL CONNECTORS & LABELS (drawn before nodes)     -->
+        <!-- ================================================================ -->
+
+        <!-- 1. CA -> 3 Hospitals (F0 SVID issuance) -->
+        <g data-tip="edge-svid-clients" tabindex="0" role="button" aria-label="Cấp SVID F0 cho 3 bệnh viện">
+          <path class="edge-stroke" d="M 428,132 H 176 Q 168,132 168,140 V 224" fill="none" stroke="#3d4f72" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="312" y="104" width="80" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="352" y="118" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SVID F0</text>
+        </g>
+
+        <!-- 2. CA -> Envoy Gateway (F0 Gateway SVID) -->
+        <g data-tip="edge-svid-gw" tabindex="0" role="button" aria-label="Cấp GW SVID cho Envoy Gateway">
+          <line class="edge-stroke" x1="540" y1="172" x2="540" y2="240" stroke="#3d4f72" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="548" y="196" width="80" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="588" y="210" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GW SVID</text>
+        </g>
+
+        <!-- 3. CA -> Flower Server (F0 Backend SVID) -->
+        <g data-tip="edge-svid-backend" tabindex="0" role="button" aria-label="Cấp SVID F0 cho Backend nội bộ">
+          <path class="edge-stroke" d="M 652,112 H 876 Q 884,112 884,120 V 144" fill="none" stroke="#3d4f72" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="684" y="84" width="80" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="724" y="98" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SVID F0</text>
+        </g>
+
+        <!-- 4. 3 Hospitals -> Envoy Gateway (gRPC :8443 mTLS) -->
+        <g data-tip="edge-grpc-8443" tabindex="0" role="button" aria-label="Đường truyền gRPC cổng 8443">
+          <line class="edge-stroke" x1="280" y1="264" x2="428" y2="264" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect class="label-bg" x="304" y="236" width="104" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="356" y="250" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GRPC :8443</text>
+        </g>
+
+        <!-- 5. Envoy Gateway -> 3 Hospitals (HTTPS :8444 mTLS Release F13) -->
+        <g data-tip="edge-https-8444" tabindex="0" role="button" aria-label="Đường truyền HTTPS cổng 8444">
+          <line class="edge-stroke" x1="428" y1="316" x2="280" y2="316" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="300" y="324" width="108" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="354" y="338" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS :8444</text>
+        </g>
+
+        <!-- 6. Rogue Client -> BLOCKED before DMZ boundary -->
+        <g data-tip="edge-blocked" tabindex="0" role="button" aria-label="Chặn máy lạ tại biên TLS">
+          <line class="edge-stroke" x1="280" y1="500" x2="388" y2="500" stroke="#3d4f72" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <rect class="label-bg" x="292" y="472" width="112" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="348" y="486" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DENIED: TLS</text>
+          <rect x="388" y="492" width="16" height="16" rx="2" fill="#f4f7fb" stroke="#1b4f9c" stroke-width="1.4"/>
+          <line x1="392" y1="496" x2="400" y2="504" stroke="#1b4f9c" stroke-width="1.4"/>
+          <line x1="400" y1="496" x2="392" y2="504" stroke="#1b4f9c" stroke-width="1.4"/>
+        </g>
+
+        <!-- 7. Envoy Gateway -> Flower Server (Hop 2 Re-encrypt mTLS :8080) -->
+        <g data-tip="edge-mtls-8080" tabindex="0" role="button" aria-label="Chặng 2 mTLS cổng 8080 tới Flower Server">
+          <path class="edge-stroke" d="M 652,276 H 684 Q 692,276 692,268 V 204 Q 692,196 700,196 H 796" fill="none" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect class="label-bg" x="684" y="168" width="104" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="736" y="182" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MTLS :8080</text>
+        </g>
+
+        <!-- 8. Release Server -> Envoy Gateway (Hop 2 Re-encrypt mTLS :8081) -->
+        <g data-tip="edge-mtls-8081" tabindex="0" role="button" aria-label="Chặng 2 mTLS cổng 8081 từ Release Server">
+          <path class="edge-stroke" d="M 796,436 H 700 Q 692,436 692,428 V 344 Q 692,336 684,336 H 652" fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="684" y="408" width="104" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="736" y="422" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MTLS :8081</text>
+        </g>
+
+        <!-- 9. Docker Secret (tmpfs) -> Flower Server (Out-of-Band KEK in RAM) -->
+        <g data-tip="edge-kek" tabindex="0" role="button" aria-label="Nạp KEK từ Docker Secret tmpfs vào Flower Server">
+          <line class="edge-stroke" x1="1048" y1="196" x2="972" y2="196" stroke="#1b4f9c" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+          <rect class="label-bg" x="984" y="168" width="52" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="1010" y="182" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">KEK</text>
+        </g>
+
+        <!-- 10. Flower Server -> Secure Storage (Write F13 & Audit) -->
+        <g data-tip="edge-write-storage" tabindex="0" role="button" aria-label="Ghi bản phát hành F13 và nhật ký kiểm toán">
+          <path class="edge-stroke" d="M 884,260 V 308 Q 884,316 892,316 H 1128 Q 1136,316 1136,324 V 384" fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="952" y="288" width="116" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="1010" y="302" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">F13 &amp; AUDIT</text>
+        </g>
+
+        <!-- 11. Secure Storage -> Release Server (Read signed F13 bundle) -->
+        <g data-tip="edge-read-f13" tabindex="0" role="button" aria-label="Đọc gói phát hành F13 từ Secure Storage">
+          <line class="edge-stroke" x1="1048" y1="436" x2="972" y2="436" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect class="label-bg" x="980" y="408" width="60" height="20" rx="2" fill="#f4f7fb"/>
+          <text x="1010" y="422" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">F13</text>
+        </g>
+
+        <!-- ================================================================ -->
+        <!-- LAYER 3: NODE BOXES (drawn after arrows)                         -->
+        <!-- ================================================================ -->
+
+        <!-- N1: 3 Hospitals (x3) + Docked Sidecar Proxy -->
+        <g data-tip="node-hospitals" tabindex="0" role="button" aria-label="3 Bệnh viện Clients">
+          <rect x="56" y="224" width="224" height="112" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="56" y="224" width="224" height="112" rx="6" fill="rgba(26,39,68,0.03)" stroke="rgba(26,39,68,0.35)" stroke-width="1"/>
+          <rect x="64" y="232" width="64" height="16" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+          <text x="96" y="243" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT ×3</text>
+          <text x="168" y="272" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">3 Bệnh viện</text>
+          <text x="168" y="292" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">F3–F6 · SecAgg+ · sqlite</text>
+          <g class="sidecar-chip" data-tip="node-sidecar-client" tabindex="0" role="button" aria-label="Sidecar mTLS phía Bệnh viện">
+            <rect class="chip-bg" x="68" y="304" width="200" height="24" rx="4" fill="#ffffff" stroke="#1b4f9c" stroke-width="1" stroke-dasharray="3,2"/>
+            <text x="168" y="320" fill="#1b4f9c" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SIDECAR · mTLS SVID</text>
+          </g>
+        </g>
+
+        <!-- N2: Rogue Client (Blocked) -->
+        <g data-tip="node-rogue" tabindex="0" role="button" aria-label="Máy lạ Rogue">
+          <rect x="56" y="456" width="224" height="88" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="56" y="456" width="224" height="88" rx="6" fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+          <rect x="64" y="464" width="68" height="16" rx="2" fill="transparent" stroke="rgba(26,39,68,0.30)" stroke-width="0.8"/>
+          <text x="98" y="475" fill="#4a6285" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UNTRUSTED</text>
+          <text x="168" y="504" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Máy lạ (Rogue)</text>
+          <text x="168" y="528" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">No valid X.509-SVID</text>
+        </g>
+
+        <!-- N3: SPIFFE Trust CA -->
+        <g data-tip="node-ca" tabindex="0" role="button" aria-label="SPIFFE Trust CA">
+          <rect x="428" y="88" width="224" height="84" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="428" y="88" width="224" height="84" rx="6" fill="rgba(26,39,68,0.03)" stroke="rgba(26,39,68,0.35)" stroke-width="1"/>
+          <rect x="436" y="96" width="56" height="16" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+          <text x="464" y="107" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CA · F0</text>
+          <text x="540" y="136" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SPIFFE Trust CA</text>
+          <text x="540" y="156" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">X.509-SVID · Bundle</text>
+        </g>
+
+        <!-- N4: Envoy mTLS Gateway (FOCAL #1) -->
+        <g data-tip="node-gateway" tabindex="0" role="button" aria-label="Envoy mTLS Gateway">
+          <rect x="428" y="240" width="224" height="128" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="428" y="240" width="224" height="128" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.4"/>
+          <rect x="436" y="248" width="64" height="16" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+          <text x="468" y="259" fill="#1b4f9c" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GATEWAY</text>
+          <text x="540" y="292" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Envoy mTLS Gateway</text>
+          <text x="540" y="316" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">:8443 gRPC · :8444 HTTPS</text>
+          <text x="540" y="336" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mTLS 1.3 · SPIFFE SAN</text>
+          <text x="540" y="356" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Re-encrypt Hop 1 → 2</text>
+        </g>
+
+        <!-- N5: Flower Server + Docked Sidecar Proxy -->
+        <g data-tip="node-flower" tabindex="0" role="button" aria-label="Flower Server">
+          <rect x="796" y="144" width="176" height="116" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="796" y="144" width="176" height="116" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+          <rect x="804" y="152" width="60" height="16" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+          <text x="834" y="163" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BACKEND</text>
+          <text x="884" y="192" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Flower Server</text>
+          <text x="884" y="212" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SecAgg+ · F8–F12</text>
+          <g class="sidecar-chip" data-tip="node-sidecar-server" tabindex="0" role="button" aria-label="Sidecar mTLS phía Flower Server">
+            <rect class="chip-bg" x="808" y="224" width="152" height="24" rx="4" fill="#f4f7fb" stroke="#1b4f9c" stroke-width="1" stroke-dasharray="3,2"/>
+            <text x="884" y="240" fill="#1b4f9c" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SIDECAR · mTLS</text>
+          </g>
+        </g>
+
+        <!-- N6: Release Server -->
+        <g data-tip="node-release" tabindex="0" role="button" aria-label="Release Server">
+          <rect x="796" y="384" width="176" height="104" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="796" y="384" width="176" height="104" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+          <rect x="804" y="392" width="60" height="16" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+          <text x="834" y="403" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RELEASE</text>
+          <text x="884" y="432" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Release Server</text>
+          <text x="884" y="456" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">F13 · ML-DSA-65</text>
+          <text x="884" y="476" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">model.bin · :8081</text>
+        </g>
+
+        <!-- N7: Docker Secret (tmpfs RAM) -->
+        <g data-tip="node-secret" tabindex="0" role="button" aria-label="Docker Secret tmpfs RAM">
+          <rect x="1048" y="144" width="176" height="104" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="1048" y="144" width="176" height="104" rx="6" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
+          <rect x="1056" y="152" width="56" height="16" rx="2" fill="transparent" stroke="rgba(61,79,114,0.45)" stroke-width="0.8"/>
+          <text x="1084" y="163" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SECRET</text>
+          <text x="1136" y="192" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Docker Secret</text>
+          <text x="1136" y="216" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tmpfs RAM (0400)</text>
+          <text x="1136" y="236" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Scrypt → KEK 256b</text>
+        </g>
+
+        <!-- N8: Server Secure Storage (FOCAL #2) -->
+        <g data-tip="node-storage" tabindex="0" role="button" aria-label="Server Secure Storage">
+          <rect x="1048" y="384" width="176" height="128" rx="6" fill="#f4f7fb"/>
+          <rect class="box-main" x="1048" y="384" width="176" height="128" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.4"/>
+          <rect x="1056" y="392" width="60" height="16" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+          <text x="1086" y="403" fill="#1b4f9c" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORAGE</text>
+          <text x="1136" y="432" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Secure Storage</text>
+          <text x="1136" y="456" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">signing.key.enc</text>
+          <text x="1136" y="476" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">server.sqlite</text>
+          <text x="1136" y="496" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">evidence · chain</text>
+        </g>
+
+        <!-- Editorial callouts -->
+        <text x="540" y="496" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Chặn tại TLS handshake</text>
+        <text x="540" y="516" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">trước khi vào mạng kín</text>
+        <text x="1010" y="580" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KEK chỉ sống trên tmpfs RAM; zeroize sau khi ký</text>
+
+        <!-- ================================================================ -->
+        <!-- LAYER 4: HORIZONTAL LEGEND STRIP AT BOTTOM                       -->
+        <!-- ================================================================ -->
+        <line x1="40" y1="652" x2="1240" y2="652" stroke="rgba(26,39,68,0.12)" stroke-width="0.8"/>
+        <text x="40" y="684" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <rect x="120" y="672" width="16" height="16" rx="2" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <text x="144" y="684" fill="#3d4f72" font-size="11" font-family="'Geist', system-ui, sans-serif">Chốt trọng yếu (Gateway / Storage)</text>
+
+        <line x1="388" y1="680" x2="420" y2="680" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="428" y="684" fill="#3d4f72" font-size="11" font-family="'Geist', system-ui, sans-serif">Luồng mTLS SPIFFE (2 chặng)</text>
+
+        <line x1="644" y1="680" x2="676" y2="680" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="684" y="684" fill="#3d4f72" font-size="11" font-family="'Geist', system-ui, sans-serif">Phát hành F13 &amp; kho</text>
+
+        <line x1="848" y1="680" x2="880" y2="680" stroke="#3d4f72" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="888" y="684" fill="#3d4f72" font-size="11" font-family="'Geist', system-ui, sans-serif">Cấp SVID F0 / KEK RAM</text>
+
+        <rect x="1076" y="672" width="16" height="16" rx="2" fill="#f4f7fb" stroke="#1b4f9c" stroke-width="1.2"/>
+        <line x1="1080" y1="676" x2="1088" y2="684" stroke="#1b4f9c" stroke-width="1.2"/>
+        <line x1="1088" y1="676" x2="1080" y2="684" stroke="#1b4f9c" stroke-width="1.2"/>
+        <text x="1100" y="684" fill="#3d4f72" font-size="11" font-family="'Geist', system-ui, sans-serif">Chặn tại biên</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Floating Popover -->
+  <aside id="tip-popover" class="tip-popover" role="dialog" aria-live="polite" aria-label="Chi tiết thành phần kiến trúc">
+    <div class="tip-head">
+      <div>
+        <span id="tip-tag" class="tip-tag"></span>
+        <h2 id="tip-title" class="tip-title"></h2>
+      </div>
+      <button id="tip-close" class="tip-close" type="button" aria-label="Đóng">&times;</button>
+    </div>
+    <ul id="tip-list" class="tip-list"></ul>
+    <div id="tip-code" class="tip-code"></div>
+  </aside>
+
+  <script>
+    (function () {
+      const TIPS = {
+        'zone-hospital': {
+          tag: 'VÙNG TIN CẬY 1',
+          title: 'Vùng Bệnh viện (consortium_net)',
+          points: [
+            ['Vai trò:', 'Mạng ngoài chứa 3 silo bệnh viện (Bạch Mai, Chợ Rẫy, TW Huế) và có thể xuất hiện máy lạ.'],
+            ['Ràng buộc:', 'Ảnh X-quang gốc không bao giờ rời vùng này; mọi kết nối tới Trung tâm Y tế đều phải đi qua Gateway.']
+          ],
+          code: 'Docker network: consortium_net (bên ngoài DMZ)'
+        },
+        'zone-dmz': {
+          tag: 'VÙNG TIN CẬY 2',
+          title: 'Vùng biên DMZ (Gateway & Trust Anchor)',
+          points: [
+            ['Vai trò:', 'Vùng đệm duy nhất nối giữa mạng ngoài consortium_net và mạng kín internal_backend.'],
+            ['Chức năng:', 'Đặt chốt kiểm soát mTLS 1.3 + SPIFFE allowlist và SPIFFE Trust CA cấp định danh F0.']
+          ],
+          code: 'Cổng biên duy nhất: :8443 (gRPC) · :8444 (HTTPS)'
+        },
+        'zone-backend': {
+          tag: 'VÙNG TIN CẬY 3',
+          title: 'Trung tâm Y tế (internal_backend)',
+          points: [
+            ['Cô lập mạng:', 'Mạng internal: true, không mở port trực tiếp ra ngoài — bệnh viện không thể đi vòng qua Gateway.'],
+            ['Zero-Trust chặng 2:', 'Giao tiếp nội bộ vẫn bắt buộc mTLS + SPIFFE; volume khóa ký tách biệt hoàn toàn với 3 bệnh viện.']
+          ],
+          code: 'Docker network: internal_backend (internal: true)'
+        },
+
+        'node-hospitals': {
+          tag: 'CLIENT ×3 · F3–F6',
+          title: '3 Bệnh viện (Bạch Mai · Chợ Rẫy · TW Huế)',
+          points: [
+            ['Luồng xử lý:', 'Xác minh RoundManifest ML-DSA-65 (F3) → train ToyCNN (F4) → cắt L2 ≤ 1.50 (F5) → phủ mặt nạ kép SecAgg+ y_i (F6).'],
+            ['Volume & Mount riêng:', 'Mỗi bệnh viện chỉ mount tệp trusted.pub (read-only) và volume client.sqlite của riêng mình — không thấy khóa Server.']
+          ],
+          code: 'Bạch Mai (1.930) · Chợ Rẫy (1.930) · TW Huế (848 ảnh)'
+        },
+        'node-sidecar-client': {
+          tag: 'SIDECAR PROXY · CLIENT',
+          title: 'Sidecar mTLS (Vệ sĩ cạnh Bệnh viện)',
+          points: [
+            ['Sidecar là gì?', 'Một container proxy nhẹ (Envoy) chạy kè sát ứng dụng Flower, nối nội bộ qua localhost và chịu trách nhiệm toàn bộ tầng mTLS.'],
+            ['Vì sao cần?', 'API start_client() của Flower không hỗ trợ truyền client cert mTLS trực tiếp → Sidecar tự gắn X.509-SVID của bệnh viện để bắt tay mTLS với Gateway mà không cần sửa lõi Flower.']
+          ],
+          code: 'Flower Client ─(localhost)→ Sidecar ══(mTLS 1.3 + SVID)══▶ :8443'
+        },
+        'node-sidecar-server': {
+          tag: 'SIDECAR PROXY · BACKEND',
+          title: 'Sidecar mTLS (Vệ sĩ cạnh Flower Server)',
+          points: [
+            ['Chức năng:', 'Đứng chắn ngay trước cổng :8080 của Flower Server để chấm dứt kết nối mTLS chặng 2 từ Envoy Gateway.'],
+            ['Zero-Trust:', 'Chỉ chấp nhận kết nối có URI SAN là spiffe://fl.uit/gw/envoy rồi chuyển tiếp gRPC qua localhost vào Flower Server.']
+          ],
+          code: 'Gateway ══(mTLS 1.3)══▶ Sidecar (:8080) ─(localhost)→ Flower Server'
+        },
+        'node-rogue': {
+          tag: 'MỐI ĐE DỌA · UNTRUSTED',
+          title: 'Máy lạ / Node giả mạo (Rogue / Sybil)',
+          points: [
+            ['Hành vi:', 'Kẻ ngoài mạng cố kết nối vào cổng huấn luyện hoặc tải mô hình để nghe lén / chèn cập nhật giả.'],
+            ['Kết quả:', 'Không có X.509-SVID hợp lệ do SPIFFE Trust CA cấp → bị chặn ngay trước ranh giới DMZ.']
+          ],
+          code: 'TLS Alert: bad_certificate / URI SAN rejected'
+        },
+        'node-ca': {
+          tag: 'TRUST ANCHOR · F0',
+          title: 'SPIFFE Trust CA',
+          points: [
+            ['Chức năng:', 'Cấp chứng thư X.509-SVID ngắn hạn và Root Trust Bundle cho Bệnh viện, Gateway và Backend ở pha F0.'],
+            ['Vì sao dùng SPIFFE thay vì CA thường?', 'CA truyền thống gắn với IP/DNS (dễ vỡ khi container đổi IP). SPIFFE gắn định danh workload bất biến vào URI SAN, tự động xác thực và xoay vòng khóa.']
+          ],
+          code: 'spiffe://fl.uit/bv/{bach-mai|cho-ray|tw-hue}\nspiffe://fl.uit/gw/envoy · spiffe://fl.uit/srv/{flower|release}'
+        },
+        'node-gateway': {
+          tag: 'CHỐT TRỌNG YẾU 1 · DMZ',
+          title: 'Envoy mTLS Gateway',
+          points: [
+            ['Vai trò:', 'Cổng vào duy nhất cho cả gRPC (:8443) và HTTPS (:8444), thực hiện Re-encrypt mTLS từ chặng 1 sang chặng 2.'],
+            ['Kiểm soát:', 'Xác thực chứng thư 2 chiều TLS 1.3 và so khớp URI SAN với allowlist đúng 3 SPIFFE ID bệnh viện.'],
+            ['Giới hạn vai trò:', 'Chỉ kiểm soát & định tuyến tầng mạng — KHÔNG cộng vector tổng và KHÔNG giải mã SecAgg+.']
+          ],
+          code: 'SVID: spiffe://fl.uit/gw/envoy'
+        },
+        'node-flower': {
+          tag: 'BACKEND · F8–F12',
+          title: 'Flower Server (Orchestrator)',
+          points: [
+            ['Chức năng:', 'Nhận các vector đã che y_i qua Sidecar mTLS (:8080), thực hiện F8 cộng tổng, F9 unmask Shamir, F10 kiểm norm và F12 Validation Gate (ASR ≤ 5%).'],
+            ['Ký & Zeroize:', 'Dùng KEK trên RAM giải mã tạm signing.key.enc để ký F2/F13, rồi lập tức zeroize RAM trong khối finally.']
+          ],
+          code: 'SVID: spiffe://fl.uit/srv/flower · Port :8080 (nội bộ)'
+        },
+        'node-release': {
+          tag: 'BACKEND · F13',
+          title: 'Release Server (Phân phối tĩnh)',
+          points: [
+            ['Chức năng:', 'Dịch vụ stateless nội bộ (:8081), đọc gói model.bin + release.json đã ký ML-DSA-65 từ Secure Storage để phục vụ tải về qua Gateway (:8444).'],
+            ['Vì sao tách riêng?', 'Cho phép node chỉ chạy suy luận (image verifier nhẹ, không cài PyTorch/Flower) kéo mô hình an toàn bất kỳ lúc nào.']
+          ],
+          code: 'SVID: spiffe://fl.uit/srv/release · GET /release.json, /model.bin'
+        },
+        'node-secret': {
+          tag: 'KÊNH RIÊNG · OUT-OF-BAND',
+          title: 'Docker Secret (tmpfs RAM)',
+          points: [
+            ['Cơ chế:', 'Docker gắn bí mật nguồn vào /run/secrets/fl_kek nằm hoàn toàn trên RAM ảo (tmpfs, quyền 0400) — chỉ duy nhất Flower Server thấy.'],
+            ['Vai trò:', 'Hàm Scrypt KDF dẫn xuất KEK 256-bit trên RAM để giải mã signing.key.enc. Tắt container là tmpfs tự xóa sạch.']
+          ],
+          code: '/run/secrets/fl_kek (tmpfs, 0400) → Scrypt → KEK 256-bit'
+        },
+        'node-storage': {
+          tag: 'CHỐT TRỌNG YẾU 2 · AT-REST',
+          title: 'Server Secure Storage (Cô lập)',
+          points: [
+            ['signing.key.enc:', 'Khóa ký ML-DSA-65 mã hóa AES-256-GCM trên đĩa; lộ volume/backup vẫn vô dụng nếu thiếu KEK.'],
+            ['server.sqlite:', 'Giao dịch BEGIN IMMEDIATE giữ bộ đếm phiên bản tăng đơn điệu chống Rollback.'],
+            ['evidence/*.json:', 'Nhật ký kiểm toán nối Hash-Chain SHA-256 + mỏ neo phát hiện ngay nếu nội gián sửa 1 dòng.']
+          ],
+          code: 'Volume riêng của Server — 3 Bệnh viện KHÔNG thể mount'
+        },
+
+        'edge-svid-clients': {
+          tag: 'CẤP ĐỊNH DANH · F0',
+          title: 'SVID F0 → 3 Bệnh viện',
+          points: [
+            ['Ý nghĩa:', 'Cấp chứng thư X.509-SVID ngắn hạn và Root Trust Bundle cho từng bệnh viện trước khi bắt đầu huấn luyện.'],
+            ['Vai trò:', 'Dùng trong bắt tay mTLS tại cổng :8443/:8444 để Gateway nhận diện đúng từng bệnh viện trong liên minh.']
+          ],
+          code: 'spiffe://fl.uit/bv/bach-mai\nspiffe://fl.uit/bv/cho-ray\nspiffe://fl.uit/bv/tw-hue'
+        },
+        'edge-svid-gw': {
+          tag: 'CẤP ĐỊNH DANH · F0',
+          title: 'GW SVID → Envoy Gateway',
+          points: [
+            ['Ý nghĩa:', 'Cấp chứng thư X.509-SVID riêng cho Envoy Gateway ở pha F0.'],
+            ['Vai trò 2 chiều:', 'Chứng minh với 3 Bệnh viện đây là Gateway thật (chống giả Server), đồng thời xác thực Gateway với Backend ở chặng 2.']
+          ],
+          code: 'URI SAN: spiffe://fl.uit/gw/envoy'
+        },
+        'edge-svid-backend': {
+          tag: 'CẤP ĐỊNH DANH · F0',
+          title: 'SVID F0 → Backend Trung tâm Y tế',
+          points: [
+            ['Ý nghĩa:', 'Cấp X.509-SVID cho Flower Server và Release Server trong mạng nội bộ để triển khai Zero-Trust Mức 1.'],
+            ['Vai trò:', 'Đảm bảo giao tiếp nội bộ Gateway ↔ Backend cũng được mã hóa và xác thực 2 chiều, không tin cậy mù quáng mạng LAN.']
+          ],
+          code: 'spiffe://fl.uit/srv/flower\nspiffe://fl.uit/srv/release'
+        },
+        'edge-grpc-8443': {
+          tag: 'LUỒNG CHẶNG 1 · GRPC :8443',
+          title: 'Bệnh viện → Gateway (Huấn luyện FL)',
+          points: [
+            ['Truyền gì?', 'Toàn bộ phiên Flower 5 pha (F1–F9): RoundManifest ký ML-DSA-65, khóa công khai X25519, phong bì mảnh Shamir, vector đã che y_i và mảnh unmasking.'],
+            ['Vì sao dùng gRPC thay vì HTTPS?', 'gRPC chạy trên HTTP/2 nhị phân: giữ phiên tương tác nhiều pha (stateful) độ trễ thấp, truyền mảng float gọn và phát hiện Dropout ngay lập tức.']
+          ],
+          code: 'Transport: gRPC over HTTP/2 + mTLS 1.3 (SPIFFE SVID)'
+        },
+        'edge-https-8444': {
+          tag: 'LUỒNG CHẶNG 1 · HTTPS :8444',
+          title: 'Gateway → Bệnh viện (Tải bản phát hành F13)',
+          points: [
+            ['Truyền gì?', 'Gói phát hành tĩnh bất biến sau khi qua F12: model.bin (177.600 B) và release.json (metadata + chữ ký ML-DSA-65 + version_monotonic).'],
+            ['Vì sao dùng HTTPS thay vì gRPC?', 'Tải tệp tĩnh stateless (GET) giúp bệnh viện vừa rớt mạng hoặc trạm suy luận nhẹ (không cài PyTorch/Flower) kéo mô hình về xác minh độc lập.']
+          ],
+          code: 'GET /release.json · GET /model.bin (HTTPS + mTLS 1.3)'
+        },
+        'edge-blocked': {
+          tag: 'CHỐT CHẶN BIÊN · DENIED',
+          title: 'Chặn Máy lạ ngay tại TLS Handshake',
+          points: [
+            ['Nguyên nhân chặn:', 'Thiếu chứng thư client, chứng thư không do SPIFFE Trust CA ký, hoặc URI SAN không nằm trong allowlist 3 bệnh viện.'],
+            ['Ý nghĩa bảo mật:', 'Kết nối bị Envoy ngắt trước biên DMZ — gói tin không bao giờ chạm vào Flower Server hay tiêu tốn tài nguyên SecAgg+.']
+          ],
+          code: 'Action: Drop at Envoy listener (:8443 / :8444)'
+        },
+        'edge-mtls-8080': {
+          tag: 'LUỒNG CHẶNG 2 · ZERO-TRUST',
+          title: 'Gateway → Flower Server (Re-encrypt mTLS)',
+          points: [
+            ['Cơ chế:', 'Sau khi xác thực bệnh viện ở chặng 1, Envoy mã hóa lại (re-encrypt) bằng SVID của mình để nối mTLS tới Sidecar của Flower Server (:8080).'],
+            ['Vai trò:', 'Chống nghe lén và giả mạo ngay trong mạng nội bộ internal_backend.']
+          ],
+          code: 'spiffe://fl.uit/gw/envoy → spiffe://fl.uit/srv/flower (:8080)'
+        },
+        'edge-mtls-8081': {
+          tag: 'LUỒNG CHẶNG 2 · ZERO-TRUST',
+          title: 'Release Server → Gateway (Re-encrypt mTLS)',
+          points: [
+            ['Cơ chế:', 'Release Server phục vụ gói F13 qua kênh HTTPS + mTLS nội bộ xác thực đúng SPIFFE ID của Envoy Gateway.'],
+            ['Vai trò:', 'Đảm bảo toàn vẹn đường truyền nội bộ trước khi Gateway đẩy gói phát hành ra cổng :8444.']
+          ],
+          code: 'spiffe://fl.uit/srv/release (:8081) → spiffe://fl.uit/gw/envoy'
+        },
+        'edge-kek': {
+          tag: 'KÊNH RIÊNG · RAM ONLY',
+          title: 'Nạp KEK từ Docker Secret vào Flower Server',
+          points: [
+            ['Hoạt động:', 'Đọc /run/secrets/fl_kek trên tmpfs RAM → Scrypt sinh KEK 256-bit → giải mã signing.key.enc trong RAM để ký F2/F13.'],
+            ['Bảo vệ:', 'Sau khi ký xong gọi zeroize() xóa sạch buffer khóa. KEK tách khỏi ổ đĩa dữ liệu (Out-of-Band).']
+          ],
+          code: 'Disk (signing.key.enc) + RAM (KEK) → Sign → Zeroize'
+        },
+        'edge-write-storage': {
+          tag: 'GHI BỀN VỮNG · F13 & F14',
+          title: 'Flower Server → Secure Storage',
+          points: [
+            ['Khi F12 chấp thuận:', 'Ghi nguyên tử (version++, model, envelope) vào server.sqlite và xuất gói F13; nối bản ghi vào evidence/*.json có Hash-Chain.'],
+            ['Khi F12 từ chối:', 'Không đổi phiên bản hiện tại trong server.sqlite; vẫn ghi nhật ký từ chối vào Hash-Chain để kiểm toán.']
+          ],
+          code: 'SQLite BEGIN IMMEDIATE · SHA-256 Hash-Chain'
+        },
+        'edge-read-f13': {
+          tag: 'ĐỌC CHỈ ĐỌC · F13',
+          title: 'Secure Storage → Release Server',
+          points: [
+            ['Chức năng:', 'Release Server đọc (read-only) bộ đôi model.bin + release.json đã được ký ML-DSA-65 và cam kết trong server.sqlite.'],
+            ['Đảm bảo:', 'Không bao giờ phát tán mô hình ứng viên chưa qua F12 hoặc tệp bị ghi dở dang (atomic rename).']
+          ],
+          code: 'Read-only bundle: model.bin (177.600 B) + release.json'
+        }
+      };
+
+      const svg = document.getElementById('arch-svg');
+      const pop = document.getElementById('tip-popover');
+      const tagEl = document.getElementById('tip-tag');
+      const titleEl = document.getElementById('tip-title');
+      const listEl = document.getElementById('tip-list');
+      const codeEl = document.getElementById('tip-code');
+      const closeBtn = document.getElementById('tip-close');
+      let activeEl = null;
+
+      function closeTip() {
+        pop.classList.remove('open');
+        svg.classList.remove('has-active');
+        if (activeEl) {
+          activeEl.classList.remove('is-active');
+          activeEl = null;
+        }
+      }
+
+      function positionPopover(targetRect) {
+        pop.style.left = '0px';
+        pop.style.top = '0px';
+        pop.classList.add('open');
+        const pw = pop.offsetWidth;
+        const ph = pop.offsetHeight;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const gap = 12;
+
+        let left = targetRect.left + targetRect.width / 2 - pw / 2;
+        let top = targetRect.bottom + gap;
+
+        if (top + ph > vh - gap) {
+          top = targetRect.top - ph - gap;
+        }
+        if (top < gap) {
+          top = Math.max(gap, Math.min(vh - ph - gap, targetRect.top));
+        }
+        if (left < gap) left = gap;
+        if (left + pw > vw - gap) left = vw - pw - gap;
+
+        pop.style.left = Math.round(left) + 'px';
+        pop.style.top = Math.round(top) + 'px';
+      }
+
+      function openTip(el) {
+        const key = el.getAttribute('data-tip');
+        const data = TIPS[key];
+        if (!data) return;
+
+        if (activeEl === el && pop.classList.contains('open')) {
+          closeTip();
+          return;
+        }
+        if (activeEl) activeEl.classList.remove('is-active');
+        activeEl = el;
+        el.classList.add('is-active');
+        svg.classList.add('has-active');
+
+        tagEl.textContent = data.tag;
+        titleEl.textContent = data.title;
+        listEl.innerHTML = '';
+        data.points.forEach(function (pair) {
+          const li = document.createElement('li');
+          const st = document.createElement('strong');
+          st.textContent = pair[0] + ' ';
+          li.appendChild(st);
+          li.appendChild(document.createTextNode(pair[1]));
+          listEl.appendChild(li);
+        });
+        codeEl.textContent = data.code || '';
+        codeEl.style.display = data.code ? 'block' : 'none';
+
+        positionPopover(el.getBoundingClientRect());
+      }
+
+      svg.querySelectorAll('[data-tip]').forEach(function (el) {
+        const strokeEl = el.querySelector('.edge-stroke');
+        if (strokeEl) {
+          const hit = strokeEl.cloneNode(false);
+          hit.removeAttribute('class');
+          hit.removeAttribute('marker-end');
+          hit.removeAttribute('stroke-dasharray');
+          hit.setAttribute('stroke', 'transparent');
+          hit.setAttribute('stroke-width', '16');
+          hit.setAttribute('fill', 'none');
+          hit.style.pointerEvents = 'stroke';
+          el.insertBefore(hit, el.firstChild);
+        }
+        el.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          openTip(el);
+        });
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            openTip(el);
+          }
+        });
+      });
+
+      closeBtn.addEventListener('click', closeTip);
+      document.addEventListener('click', function (ev) {
+        if (pop.classList.contains('open') && !pop.contains(ev.target)) {
+          closeTip();
+        }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeTip();
+      });
+      window.addEventListener('resize', function () {
+        if (activeEl && pop.classList.contains('open')) {
+          positionPopover(activeEl.getBoundingClientRect());
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

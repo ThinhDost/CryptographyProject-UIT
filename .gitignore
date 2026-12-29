@@ -76,6 +76,7 @@ desktop.ini
 
 # Large dataset files (MedMNIST raw cache)
 data/
+!slides/data/
 *.npz
 *.tar.gz
 *.zip

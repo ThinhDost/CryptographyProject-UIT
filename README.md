@@ -65,9 +65,15 @@ Chỉ tập **train (4.708 ảnh)** được chia cho bệnh viện; tập **val
 
 ### 2.1. Luận cứ Kỹ thuật Loại bỏ 100% Homomorphic Encryption (HE)
 Đề tài loại bỏ Homomorphic Encryption (CKKS/BFV) để bảo đảm đồ án chạy mượt mà 100% trên CPU laptop:
-1. **Không dãn nở bản mã (Zero Ciphertext Expansion):** CKKS làm vector 177.6 KB phình to gấp 25-30 lần (~5 MB/round). SecAgg+ giữ nguyên dung lượng đúng 177.6 KB (overhead $< 3\%$).
-2. **Tốc độ tính toán vượt trội:** Unmasking của SecAgg+ chỉ mất **18 ms** (so với 15-20s tính toán đa thức của HE).
-3. **Chịu lỗi Dropout thanh thoát:** Giải quyết rớt mạng tức thì bằng thuật toán nội suy Lagrange của Shamir Secret Sharing trên trường hữu hạn $\mathbb{Z}_p$ ($p = 2^{31}-1$).
+1. **Không dãn nở bản mã (Zero Ciphertext Expansion):** CKKS làm vector 177,6 KB phình to gấp 25–30 lần (~5 MB/round theo tài liệu tham khảo). SecAgg+ giữ nguyên kích thước 44.400 phần tử.
+2. **Tốc độ tính toán vượt trội:** Thời gian gỡ mặt nạ (Unmasking) đo thực tế trong `evidence/d3_secagg/corpus_d3_secagg.json` chỉ mất **0,82 – 1,28 ms** (so với 15–20 giây tính toán đa thức của HE trên CPU).
+3. **Chịu lỗi Dropout thanh thoát:** Giải quyết rớt mạng sau khi tải lên bằng nội suy Lagrange của Shamir Secret Sharing ($t=2, n=3$) trên trường nguyên tố Mersenne $\mathbb{Z}_p$ với $p = 2^{521}-1$ (đủ chứa bí mật 256-bit; bản đầu 31-bit $2^{31}-1$ chỉ giữ làm bộ test tham chiếu).
+
+### 2.2. Kiến trúc Zero-Trust (mTLS 1.3 + SPIFFE + KEK Envelope Encryption + Hash-Chain)
+Bổ sung trên nền tảng SecAgg+ và ML-DSA-65, hạ tầng Zero-Trust mức 1 đã được hiện thực hóa và kiểm thử tự động trong `tests/test_zero_trust_security.py`:
+- **SPIFFE X.509-SVID PKI (`src/pqc/spiffe_ca.py`):** Cấp chứng thư ngắn hạn gắn định danh `spiffe://fl.uit/bv/{bach-mai,cho-ray,tw-hue}`, `spiffe://fl.uit/gw/envoy`, `spiffe://fl.uit/srv/{flower,release}`.
+- **Two-Hop mTLS 1.3 (`docker/compose.zero_trust.yml`, `docker/envoy/*.yaml`, `src/infra/release_server.py`, `src/infra/release_client.py`):** Envoy Gateway đứng giữa `consortium_net` và `internal_backend` (`internal: true`), xác thực chéo TLS 1.3 + kiểm tra SPIFFE URI allowlist; chứng minh thực tế trên `release_server` cục bộ chặn hoàn toàn client không chứng thư, CA lạ, và SPIFFE ID ngoài danh sách.
+- **Secure Storage & KEK (`src/pqc/keystore.py`, `src/pqc/provision.py`, `src/pqc/provenance.py`):** Khóa ký ML-DSA-65 được mã hóa trên đĩa thành `signing.key.enc` bằng **AES-256-GCM** với KEK 256-bit dẫn xuất qua **Scrypt** từ bí mật tách biệt ngoài repo (`/run/secrets/fl_kek`), mở khóa trong RAM khi ký và ghi đè zeroize sau khi dùng; hỗ trợ mã hóa BLOB SQLite và chuỗi băm kiểm toán SHA-256 có neo ký ML-DSA-65 (`src/infra/corpus_recorder.py`).
 
 ---
 
@@ -81,16 +87,16 @@ Chỉ tập **train (4.708 ảnh)** được chia cho bệnh viện; tập **val
 
 ---
 
-## 📊 4. MA TRẬN 4 KỊCH BẢN VÀNG (ABLATION STUDY & LIVE DEMO)
+## 📊 4. MA TRẬN 4 KỊCH BẢN VÀNG (KẾT QUẢ THỰC NGHIỆM TỪ `evidence/`)
 
-Hệ thống được thiết kế để biểu diễn **Live Demo đối đầu 4 Màn trong 5 phút** trước Hội đồng:
+Toàn bộ số liệu dưới đây được trích trực tiếp từ `evidence/ablation/ablation_results.json`, `evidence/d6_privacy_attacks/tv2_dlg_study.json`, và `evidence/d8_pqc_provenance/tv2_tamper_rollback_attacks.json` (10 vòng, seed 42, tập test 624 ảnh PneumoniaMNIST):
 
-| Kịch bản Thực nghiệm Vàng | Bảo mật Gộp (In-Processing) | Phòng vệ Đầu độc (Robustness) | Xác thực PQC F2 & Anti-Rollback | Clean Acc (%) | Backdoor ASR (%) | DLG SSIM | Trễ Round (s) | Màn Live Demo |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1. Baseline Plain FL dưới đòn DLG** | Không (Plaintext) | Không | Không | 84.5% | — | **0.885** *(Lộ ảnh)* | ~3.2 s | **MÀN 1: Tấn công DLG Lộ Phổi** |
-| **2. SecAgg+ & Cứu Dropout** | SecAgg+ (X25519 + AES-CTR) | Không | Không | 84.2% | — | **0.068** *(Nhiễu tuyết)* | ~3.6 s | **MÀN 2: Bật SecAgg+ & Cứu Dropout** |
-| **3. SecAgg+ bị Backdoor Trojan** | SecAgg+ (Server bị mù vector) | Không (Server không lọc được) | Không | 83.8% | **93.4%** *(Bị hack)* | **0.070** *(An toàn)* | ~3.6 s | **MÀN 3: TW Huế Cấy Cửa Sau** |
-| **4. Toàn diện Kiến trúc Đề xuất** | SecAgg+ (Bảo mật 100%) | Đa tầng: L2 Clip + Norm Check + Gate | ML-DSA-65 + Monotonic Counter | **83.5%** | **3.2%** *(Dập tắt)* | **0.068** *(An toàn)* | ~3.8 s | **MÀN 4: Phòng Vệ Đa Tầng & PQC** |
+| Kịch bản Thực nghiệm Vàng | Bảo mật Gộp (In-Processing) | Phòng vệ Đầu độc (Robustness) | Xác thực PQC F2/F13 | Clean Acc (%) | Backdoor ASR (%) | Inverting Gradients SSIM | Ghi chú thực nghiệm |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **S1. Baseline Plain FL** | Không (Plaintext) | Không | Không | **83,33%** | **0,77%** | **0,94** *(init)* / **0,93** *(trained)* | Lộ rõ ảnh X-quang khi tấn công gradient đơn |
+| **S2. SecAgg+ & Cứu Dropout** | SecAgg+ (X25519 + AES-CTR + Shamir 2/3) | Không | Không | **83,33%** | **0,77%** | **0,03** *(bản đã che)* / **0,41** *(tổng)* | Huế rớt sau upload; khôi phục sai số $1{,}49 \times 10^{-8}$ |
+| **S3. SecAgg+ bị Backdoor Trojan** | SecAgg+ (Server bị mù từng $\Delta_i$) | Không | Không | **68,11%** | **100,0%** | **0,03** *(bản đã che)* | TW Huế tấn công vòng 10 ($\gamma=10$) |
+| **S4. Toàn diện Kiến trúc Đề xuất** | SecAgg+ | F5 ($C=1{,}5$) + F10 ($\le 4{,}5$) + F12 (Gate 516 ảnh) | ML-DSA-65 + SQLite Anti-Rollback (**9/9 bị chặn**) | **84,29%** | **1,79%** *(lỗi nền vòng 9)* | **0,03** *(bản đã che)* | F10 hủy vòng 10 (norm 27,97); F12 chặn $\gamma=1$ (norm 2,95) |
 
 ---
 
@@ -152,12 +158,24 @@ Hệ thống được thiết kế để biểu diễn **Live Demo đối đầu
    pytest tests/
    ```
 
-### Cách 2: Khởi chạy Cụm 4 Containers bằng Docker Compose (Khuyên dùng cho Live Demo)
+### Cách 2: Khởi chạy Cụm Docker Compose
 
-```bash
-docker compose up --build
+**A. Cụm Flower SecAgg+ cơ bản (đã tách khóa ký khỏi 3 bệnh viện):**
+```powershell
+$env:TV1_RUN = (Resolve-Path .\checkpoint\flower-run).Path
+docker compose -f docker/compose.flower.yml up --build --abort-on-container-exit
 ```
-Hệ thống sẽ tự động khởi dựng cụm mạng cô lập gồm `fl_orchestrator` và 3 bệnh viện `fl_client_bachmai`, `fl_client_choray`, `fl_client_hue`.
+
+**B. Cụm Zero-Trust mức 1 (Two-Hop mTLS 1.3 + SPIFFE + Envoy Gateway + KEK AES-256-GCM + Hash-Chain):**
+```powershell
+# 1. Chuẩn bị thư mục chạy cách ly (tạo SPIFFE PKI + signing.key.enc; KEK nằm ngoài repo)
+python scripts/prepare_zero_trust_run.py --out checkpoint/zt-run --kek-secret C:\secrets\fl_kek.secret
+
+# 2. Khởi chạy cụm 3 vùng (consortium_net -> envoy-gateway -> internal_backend)
+$env:ZT_RUN = (Resolve-Path .\checkpoint\zt-run).Path
+$env:FL_KEK_FILE = "C:\secrets\fl_kek.secret"
+docker compose -f docker/compose.zero_trust.yml up --build
+```
 
 ---
 
