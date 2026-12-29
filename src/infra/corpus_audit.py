@@ -31,6 +31,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from filelock import FileLock
 
+from src.infra.corpus_recorder import verify_hash_chain
+
 CORPUS_FOLDERS: Dict[str, str] = {
     "D1": "d1_participants",
     "D2": "d2_local_training",
@@ -126,10 +128,15 @@ def audit_json_file(file_path: Path, base_dir: Path) -> Dict[str, Any]:
     errors: List[str] = []
     records: List[Dict[str, Any]] = []
 
+    hash_chain_status = "UNHASHED"
     try:
         parsed = json.loads(raw_bytes.decode("utf-8"), parse_constant=_reject_non_finite_constant)
         records = _normalize_records(parsed)
         _scan_value(records, "", null_paths, non_finite_paths)
+        if any("entry_hash" in rec or "prev_hash" in rec for rec in records):
+            chain_ok, chain_errors = verify_hash_chain(records)
+            hash_chain_status = "VALID" if chain_ok else "BROKEN"
+            errors.extend(chain_errors)
     except Exception as exc:
         errors.append(str(exc))
 
@@ -139,6 +146,7 @@ def audit_json_file(file_path: Path, base_dir: Path) -> Dict[str, Any]:
         "sha256": sha256_hex,
         "size_bytes": len(raw_bytes),
         "valid": valid,
+        "hash_chain_status": hash_chain_status,
         "record_count": len(records),
         "round_ids": _extract_round_ids(records),
         "data_origin": _classify_source(records) if valid else "invalid",

@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from src.common import config
+from src.pqc.keystore import BLOB_MAGIC, decrypt_blob_with_key, encrypt_blob_with_key
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -71,9 +72,19 @@ def verify_release(envelope: dict, model: bytes, public_key: bytes) -> int:
     return version
 
 
-def accept_release(database: Path, envelope: dict, model: bytes, public_key: bytes,
-                   *, expected_base: bytes | None = None) -> int:
-    """Xác minh bằng khóa tin cậy đã cấp trước. Ghi cả phiên bản và trọng số trong một giao dịch."""
+def _release_storage_aad(version: int) -> bytes:
+    return f"SFL-SQLITE-RELEASE-V1:{version}".encode("utf-8")
+
+
+def _accept_release_impl(
+    database: Path,
+    envelope: dict,
+    model: bytes,
+    public_key: bytes,
+    *,
+    expected_base: bytes | None = None,
+    storage_key: bytes | bytearray | None = None,
+) -> int:
     version = verify_release(envelope, model, public_key)
     database.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(database)
@@ -89,12 +100,70 @@ def accept_release(database: Path, envelope: dict, model: bytes, public_key: byt
             if expected_base is not None:
                 if current is None and version != config.INITIAL_SYSTEM_VERSION:
                     raise ValueError("Lần khởi tạo phải dùng phiên bản đầu của hệ thống.")
-                if current and (current[1] != expected_base or version != current[0] + 1):
-                    raise ValueError("Bản tham chiếu đã thay đổi, cần kiểm định lại.")
+                if current:
+                    current_model = current[1]
+                    if current_model.startswith(BLOB_MAGIC):
+                        if storage_key is None:
+                            raise ValueError("Kho phát hành đã mã hóa: cần storage_key để đối chiếu bản tham chiếu.")
+                        current_model = decrypt_blob_with_key(
+                            current_model, storage_key, aad=_release_storage_aad(current[0])
+                        )
+                    if current_model != expected_base or version != current[0] + 1:
+                        raise ValueError("Bản tham chiếu đã thay đổi, cần kiểm định lại.")
             if current and version <= current[0]:
                 raise ValueError("Phiên bản này đã cũ hoặc đã được tiếp nhận.")
+            stored_model = (
+                encrypt_blob_with_key(model, storage_key, aad=_release_storage_aad(version))
+                if storage_key is not None
+                else model
+            )
             connection.execute("INSERT OR REPLACE INTO current_release VALUES (1, ?, ?, ?)",
-                               (version, model, json.dumps(envelope, sort_keys=True)))
+                               (version, stored_model, json.dumps(envelope, sort_keys=True)))
     finally:
         connection.close()
     return version
+
+
+def accept_release(database: Path, envelope: dict, model: bytes, public_key: bytes,
+                   *, expected_base: bytes | None = None) -> int:
+    """Xác minh bằng khóa tin cậy đã cấp trước. Ghi cả phiên bản và trọng số trong một giao dịch."""
+    return _accept_release_impl(database, envelope, model, public_key, expected_base=expected_base)
+
+
+def accept_release_encrypted(
+    database: Path,
+    envelope: dict,
+    model: bytes,
+    public_key: bytes,
+    storage_key: bytes | bytearray,
+    *,
+    expected_base: bytes | None = None,
+) -> int:
+    """Phiên bản lưu trữ an toàn at-rest: mã hóa cột model BLOB bằng AES-256-GCM trong SQLite."""
+    return _accept_release_impl(
+        database,
+        envelope,
+        model,
+        public_key,
+        expected_base=expected_base,
+        storage_key=storage_key,
+    )
+
+
+def load_release(database: Path, *, storage_key: bytes | bytearray | None = None) -> tuple[int, bytes, dict]:
+    """Đọc phiên bản hiện tại từ SQLite (tự giải mã AES-256-GCM nếu lưu ở chế độ mã hóa)."""
+    connection = sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        row = connection.execute("SELECT version, model, envelope FROM current_release WHERE id = 1").fetchone()
+    finally:
+        connection.close()
+    if row is None:
+        raise ValueError("Kho chưa có bản phát hành.")
+    version, raw_model, env_text = row
+    if raw_model.startswith(BLOB_MAGIC):
+        if storage_key is None:
+            raise ValueError("Checkpoint trong SQLite đã được mã hóa AES-256-GCM; cần storage_key để giải mã.")
+        model = decrypt_blob_with_key(raw_model, storage_key, aad=_release_storage_aad(version))
+    else:
+        model = raw_model
+    return int(version), model, json.loads(env_text)

@@ -1,0 +1,352 @@
+# ==============================================================================
+# Level 1 Zero-Trust Two-Hop mTLS SPIFFE + Envoy Gateway + Secure Storage Cluster
+# ==============================================================================
+# Prerequisites:
+#   1. Create an out-of-repo KEK secret file (e.g. C:\secrets\fl_kek.secret, >= 8 bytes).
+#   2. Prepare the isolated run directory:
+#        python scripts/prepare_zero_trust_run.py --out checkpoint/zt-run --kek-secret C:\secrets\fl_kek.secret
+#   3. Launch:
+#        $env:ZT_RUN = (Resolve-Path .\checkpoint\zt-run).Path
+#        $env:FL_KEK_FILE = "C:\secrets\fl_kek.secret"
+#        docker compose -f docker/compose.zero_trust.yml up --build
+#
+# Security boundaries enforced by this topology:
+#   - Zone 1 (consortium_net): 3 Hospitals (+ their mTLS Sidecars)
+#   - Zone 2 (DMZ): envoy-gateway (:8443 gRPC, :8444 HTTPS), ONLY bridge between networks
+#   - Zone 3 (internal_backend, internal: true): flower-server (+ sidecar-flower) & release-server
+#   - Secure Storage: signing.key.enc & Docker Secret (/run/secrets/fl_kek on tmpfs) mounted ONLY in flower-server
+# ==============================================================================
+
+x-training-env: &training_env
+  PYTHONUNBUFFERED: "1"
+  CUDA_VISIBLE_DEVICES: ""
+
+services:
+  # ----------------------------------------------------------------------------
+  # ZONE 3: HEALTHCARE CENTER INTERNAL BACKEND (isolated network: internal_backend)
+  # ----------------------------------------------------------------------------
+  flower-server:
+    image: nt219-secagg-flower
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: training
+    working_dir: /app
+    environment: *training_env
+    secrets:
+      - fl_kek
+    volumes:
+      - type: bind
+        source: ${ZT_RUN:?Set ZT_RUN to the prepared Zero-Trust run directory}/server-keys
+        target: /keys
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ZT_RUN}/public/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ZT_RUN}/server-inputs
+        target: /inputs
+        read_only: true
+        bind: { create_host_path: false }
+      - server_storage:/var/lib/sfl
+    command:
+      - python
+      - -m
+      - src.federation.run_server
+      - --host
+      - 127.0.0.1
+      - --port
+      - "8085"
+      - --num-rounds
+      - "${TV1_NUM_ROUNDS:-1}"
+      - --initial-model
+      - /inputs/initial.npy
+      - --reference-model
+      - /inputs/reference.npy
+      - --heldout
+      - /inputs/heldout.npz
+      - --signing-key
+      - /keys/signing.key.enc
+      - --kek-secret
+      - /run/secrets/fl_kek
+      - --trusted-pub
+      - /pub/trusted.pub
+      - --registry
+      - /var/lib/sfl/server-release.sqlite
+      - --release-dir
+      - /var/lib/sfl/release
+      - --evidence
+      - /var/lib/sfl
+      - --hash-chain
+      - --data-source
+      - real
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8085),2); s.close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [internal_backend]
+
+  sidecar-flower:
+    image: envoyproxy/envoy:v1.31-latest
+    network_mode: "service:flower-server"
+    depends_on:
+      flower-server:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./envoy/sidecar-flower.yaml
+        target: /etc/envoy/envoy.yaml
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/server-flower
+        target: /certs
+        read_only: true
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+
+  release-server:
+    image: nt219-tv3-verifier
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: verifier
+    working_dir: /app
+    volumes:
+      - server_storage:/var/lib/sfl:ro
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/server-release
+        target: /certs
+        read_only: true
+    command:
+      - python
+      - -m
+      - src.infra.release_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --directory
+      - /var/lib/sfl/release
+      - --ca-bundle
+      - /ca/trust_bundle.pem
+      - --cert
+      - /certs/svid.pem
+      - --key
+      - /certs/svid.key
+      - --allow-spiffe
+      - spiffe://fl.uit/gw/envoy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8081),2); s.close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks: [internal_backend]
+
+  # ----------------------------------------------------------------------------
+  # ZONE 2: EDGE DMZ — ENVOY mTLS GATEWAY (sole bridge between both networks)
+  # ----------------------------------------------------------------------------
+  envoy-gateway:
+    image: envoyproxy/envoy:v1.31-latest
+    depends_on:
+      flower-server:
+        condition: service_healthy
+      sidecar-flower:
+        condition: service_started
+      release-server:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./envoy/gateway.yaml
+        target: /etc/envoy/envoy.yaml
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/gateway
+        target: /certs
+        read_only: true
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    networks: [consortium_net, internal_backend]
+
+  # ----------------------------------------------------------------------------
+  # ZONE 1: 3 HOSPITALS (consortium_net only; isolated per-hospital volumes)
+  # ----------------------------------------------------------------------------
+  flower-client-bachmai:
+    image: nt219-secagg-flower
+    pull_policy: never
+    working_dir: /app
+    environment: *training_env
+    depends_on:
+      - envoy-gateway
+    volumes:
+      - type: bind
+        source: ${ZT_RUN}/public/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+      - type: bind
+        source: ${ZT_DATA:-../data}
+        target: /app/data
+        read_only: false
+      - bachmai_state:/state
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_bach_mai
+      - --server
+      - 127.0.0.1:8080
+      - --trusted-pub
+      - /pub/trusted.pub
+      - --release-db
+      - /state/client.sqlite
+    networks: [consortium_net]
+
+  sidecar-bachmai:
+    image: envoyproxy/envoy:v1.31-latest
+    network_mode: "service:flower-client-bachmai"
+    depends_on: [flower-client-bachmai]
+    volumes:
+      - type: bind
+        source: ./envoy/sidecar-client.yaml
+        target: /etc/envoy/envoy.yaml
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/clients/bachmai
+        target: /certs
+        read_only: true
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+
+  flower-client-choray:
+    image: nt219-secagg-flower
+    pull_policy: never
+    working_dir: /app
+    environment: *training_env
+    depends_on:
+      - envoy-gateway
+    volumes:
+      - type: bind
+        source: ${ZT_RUN}/public/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+      - type: bind
+        source: ${ZT_DATA:-../data}
+        target: /app/data
+        read_only: false
+      - choray_state:/state
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_cho_ray
+      - --server
+      - 127.0.0.1:8080
+      - --trusted-pub
+      - /pub/trusted.pub
+      - --release-db
+      - /state/client.sqlite
+    networks: [consortium_net]
+
+  sidecar-choray:
+    image: envoyproxy/envoy:v1.31-latest
+    network_mode: "service:flower-client-choray"
+    depends_on: [flower-client-choray]
+    volumes:
+      - type: bind
+        source: ./envoy/sidecar-client.yaml
+        target: /etc/envoy/envoy.yaml
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/clients/choray
+        target: /certs
+        read_only: true
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+
+  flower-client-hue:
+    image: nt219-secagg-flower
+    pull_policy: never
+    working_dir: /app
+    environment: *training_env
+    depends_on:
+      - envoy-gateway
+    volumes:
+      - type: bind
+        source: ${ZT_RUN}/public/trusted.pub
+        target: /pub/trusted.pub
+        read_only: true
+      - type: bind
+        source: ${ZT_DATA:-../data}
+        target: /app/data
+        read_only: false
+      - hue_state:/state
+    command:
+      - python
+      - -m
+      - src.federation.run_client
+      - --client-id
+      - hospital_hue
+      - --server
+      - 127.0.0.1:8080
+      - --trusted-pub
+      - /pub/trusted.pub
+      - --release-db
+      - /state/client.sqlite
+    networks: [consortium_net]
+
+  sidecar-hue:
+    image: envoyproxy/envoy:v1.31-latest
+    network_mode: "service:flower-client-hue"
+    depends_on: [flower-client-hue]
+    volumes:
+      - type: bind
+        source: ./envoy/sidecar-client.yaml
+        target: /etc/envoy/envoy.yaml
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/ca/trust_bundle.pem
+        target: /ca/trust_bundle.pem
+        read_only: true
+      - type: bind
+        source: ${ZT_RUN}/clients/hue
+        target: /certs
+        read_only: true
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+
+secrets:
+  fl_kek:
+    file: ${FL_KEK_FILE:?Set FL_KEK_FILE to an out-of-repo KEK secret file}
+
+networks:
+  consortium_net:
+    driver: bridge
+  internal_backend:
+    driver: bridge
+    internal: true
+
+volumes:
+  server_storage:
+  bachmai_state:
+  choray_state:
+  hue_state:

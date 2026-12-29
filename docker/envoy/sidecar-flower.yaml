@@ -1,0 +1,68 @@
+# Backend Sidecar docked to flower-server (network_mode: service:flower-server)
+# Terminates Hop 2 Re-encrypt mTLS on :8080 (allowing ONLY spiffe://fl.uit/gw/envoy)
+# and forwards gRPC locally to 127.0.0.1:8085 where Flower runs.
+
+static_resources:
+  listeners:
+    - name: flower_sidecar_mtls
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8080
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              require_client_certificate: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                alpn_protocols: ["h2"]
+                tls_certificates:
+                  - certificate_chain: { filename: "/certs/svid.pem" }
+                    private_key: { filename: "/certs/svid.key" }
+                validation_context:
+                  trusted_ca: { filename: "/ca/trust_bundle.pem" }
+                  match_typed_subject_alt_names:
+                    - san_type: URI
+                      matcher: { exact: "spiffe://fl.uit/gw/envoy" }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: flower_sidecar_mtls
+                codec_type: HTTP2
+                route_config:
+                  name: local_flower_route
+                  virtual_hosts:
+                    - name: local_flower_vhost
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/" }
+                          route:
+                            cluster: flower_local_grpc
+                            timeout: 0s
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: flower_local_grpc
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: flower_local_grpc
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: 127.0.0.1
+                      port_value: 8085
