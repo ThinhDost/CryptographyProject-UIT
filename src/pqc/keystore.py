@@ -4,8 +4,8 @@ Responsible: TV3 (Infra, Robustness & Post-Quantum Cryptography Engineer)
 
 Protects sensitive private key material at rest (e.g. ML-DSA-65 ``signing.key``)
 using Envelope Encryption so that stealing a disk volume, snapshot, or backup
-cannot expose the signing key without the Out-of-Band KEK (Docker Secret on
-``tmpfs`` RAM or operator passphrase).
+cannot expose the signing key without the Out-of-Band KEK (Docker Secret
+kept apart from the key file, or operator passphrase).
 
 Binary Envelope Format (``SFL-KEYSTORE-V1``):
     MAGIC (8 B) || SALT (16 B) || NONCE (12 B) || AES-256-GCM(plaintext, AAD)
@@ -158,7 +158,7 @@ def read_kek_secret(
 ) -> bytearray:
     """
     Read the Out-of-Band KEK passphrase/secret from an isolated path (such as a
-    Docker Secret mounted on ``tmpfs`` RAM at ``/run/secrets/fl_kek``).
+    Docker Secret at ``/run/secrets/fl_kek``; RAM-backed only under Swarm).
     Fails closed if the secret path does not exist or is empty.
     """
     resolved: Optional[Path] = secret_path

@@ -420,6 +420,48 @@ def test_run_server_callbacks_with_encrypted_keystore_and_hash_chain(tmp_path: P
     assert verify_hash_chain(recorded)[0] is True
 
 
+def test_server_publishes_consecutive_releases_from_initial_model(tmp_path: Path) -> None:
+    """Round 1 publishes v2 on top of the seeded initial model, and later rounds replace the bundle."""
+    from src.federation.run_server import build_callbacks, build_parser, seed_registry
+
+    create_identity(tmp_path / "keys")
+    models = [np.full(config.TOTAL_MODEL_PARAMS, v, dtype=np.float32) for v in (0.0, 0.1, 0.2)]
+    np.save(tmp_path / "initial.npy", models[0])
+    imgs, lbls = np.zeros((2, 28, 28), dtype=np.uint8), np.array([0, 1])
+    np.savez(tmp_path / "heldout.npz", clean_images=imgs, clean_labels=lbls,
+             trigger_images=imgs, trigger_labels=lbls)
+    registry, release = tmp_path / "server.sqlite", tmp_path / "release"
+    args = build_parser().parse_args([
+        "--initial-model", str(tmp_path / "initial.npy"), "--reference-model", str(tmp_path / "initial.npy"),
+        "--heldout", str(tmp_path / "heldout.npz"), "--signing-key", str(tmp_path / "keys" / "signing.key"),
+        "--trusted-pub", str(tmp_path / "keys" / "trusted.pub"), "--registry", str(registry),
+        "--release-dir", str(release), "--evidence", str(tmp_path / "ev"),
+    ])
+    callbacks = build_callbacks(args)
+    public = args.trusted_pub.read_bytes()
+    seed_registry(registry, models[0], callbacks["release_sign_fn"], public)
+    seed_registry(registry, models[0], callbacks["release_sign_fn"], public)  # restart before round 1
+
+    for version in (2, 3):
+        base, model = models[version - 2].tobytes(), models[version - 1].tobytes()
+        envelope = callbacks["release_sign_fn"](model, version, version, [1, 2, 3])
+        assert callbacks["release_accept_fn"](envelope, model, base) == version
+        assert (release / "model.bin").read_bytes() == model
+
+    with pytest.raises(ValueError, match="another run"):
+        seed_registry(registry, models[0], callbacks["release_sign_fn"], public)
+
+
+def test_envoy_tls_contexts_allow_tls13_as_client() -> None:
+    """Envoy clients default to at most TLS 1.2, so a 1.3 minimum alone leaves no usable version."""
+    for path in Path("docker/envoy").glob("*.yaml"):
+        text = path.read_text(encoding="utf-8")
+        assert text.count("tls_minimum_protocol_version: TLSv1_3") > 0
+        assert text.count("tls_minimum_protocol_version: TLSv1_3") == text.count(
+            "tls_maximum_protocol_version: TLSv1_3"
+        ), path.name
+
+
 def test_compose_files_enforce_signing_key_isolation() -> None:
     """Ensure neither compose.flower.yml nor compose.zero_trust.yml exposes server keys to hospital clients."""
     import re

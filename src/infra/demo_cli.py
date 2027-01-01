@@ -314,7 +314,7 @@ def cmd_privacy(args: argparse.Namespace) -> int:
         single_image_gradient,
     )
     from src.attacks.metrics import compute_psnr, compute_ssim
-    from src.crypto.pairwise_masking import SecAggMasker
+    from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
     from src.crypto.prg import CryptographicPRG
     from src.ml.models.toy_cnn import ToyCNN
     from src.robustness.evaluation_harness import model_from_weights
@@ -371,9 +371,9 @@ def cmd_privacy(args: argparse.Namespace) -> int:
             total_y = y1 + y2 + y3
             for i in cohort:
                 with CryptographicPRG(maskers[i].self_seed) as prg:
-                    total_y -= prg.generate_float_array(config.TOTAL_MODEL_PARAMS).astype(np.float64)
-            cancel_err = float(np.max(np.abs(total_y - g_np.astype(np.float64))))
-            masked_grad = torch.from_numpy(y1.astype(np.float32))
+                    total_y -= prg.generate_uint64_array(config.TOTAL_MODEL_PARAMS)
+            cancel_err = float(np.max(np.abs(dequantize_from_uint64(total_y) - g_np.astype(np.float64))))
+            masked_grad = torch.from_numpy(dequantize_from_uint64(y1).astype(np.float32))
             masked_norm = float(masked_grad.norm().item())
             mask_stats = {
                 "client1_x25519_pk_prefix": pks[1].hex()[:16],

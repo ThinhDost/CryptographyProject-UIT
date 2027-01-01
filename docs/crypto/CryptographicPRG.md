@@ -28,6 +28,8 @@ Dự án hỗ trợ seed có độ dài linh hoạt, nhiều hình dạng dữ l
 
 ## 1. Overview
 
+> **SecAgg+ không dùng đầu ra số thực mô tả dưới đây.** Mặt nạ lấy từ `generate_uint64_array()`: số nguyên phân bố đều trên `[0, 2^64)`, 8 byte keystream mỗi phần tử, cộng theo modulo 2^64.
+
 CryptographicPRG sử dụng AES-256-CTR làm nền tảng tạo keystream. Luồng byte được chuyển đổi thành số thực để phục vụ các tác vụ tính toán số học và machine learning.
 
 Thay vì sử dụng trực tiếp bộ sinh số ngẫu nhiên thông thường, hệ thống thực hiện các bước:

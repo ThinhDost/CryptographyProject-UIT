@@ -201,7 +201,7 @@
       data-title="Lý do chọn Trụ cột 1: SecAgg+ thay vì HE"
       data-section="04. Lý do chọn kiến trúc (1/3)"
       data-pacing-sec="55"
-      data-notes="55 giây: Giải thích lý do kỹ thuật rõ ràng vì sao nhóm loại bỏ hoàn toàn Homomorphic Encryption (CKKS/BFV) để chọn SecAgg+. Nhấn 3 con số: HE phình bản mã 25-30 lần (~5 MB/vòng) và tốn 15-20s giải mã trên CPU, trong khi SecAgg+ thực đo của nhóm giữ nguyên 173,44 KB, unmask chỉ 0,82 đến 1,28 ms với sai số 1.49e-8. Nêu thêm điểm nâng cấp kỹ thuật thật từ code nhóm: dùng trường nguyên tố Mersenne M521 = 2^521 - 1 cho chia sẻ Shamir để giữ trọn 256-bit entropy của seed thay vì bị cắt còn 31 bit ở M31."
+      data-notes="55 giây: Giải thích lý do kỹ thuật rõ ràng vì sao nhóm loại bỏ hoàn toàn Homomorphic Encryption (CKKS/BFV) để chọn SecAgg+. Nhấn 3 con số: HE phình bản mã 25-30 lần (~5 MB/vòng) và tốn 15-20s giải mã trên CPU, trong khi SecAgg+ của nhóm chỉ gửi 346,88 KB (8 byte mỗi tham số), unmask chỉ 0,94 đến 1,47 ms với sai số 1.49e-8. Nêu thêm điểm nâng cấp kỹ thuật thật từ code nhóm: dùng trường nguyên tố Mersenne M521 = 2^521 - 1 cho chia sẻ Shamir để giữ trọn 256-bit entropy của seed thay vì bị cắt còn 31 bit ở M31."
     >
       <div class="slide-head">
         <div class="slide-head-text">
@@ -231,7 +231,7 @@
           <div class="rationale-col is-chosen">
             <h3>Lựa chọn SecAgg+ (X25519 + AES-256-CTR + Shamir M521)</h3>
             <ul>
-              <li>Giữ nguyên dung lượng vector <strong>173,44 KB</strong>; giải mặt nạ thực đo chỉ <strong>0,82 đến 1,28 ms</strong>, sai số decode <strong>1,49e-8</strong>.</li>
+              <li>Bản đã che chỉ <strong>346,88 KB</strong> (8 byte mỗi tham số, gấp 2 lần float32); giải mặt nạ thực đo chỉ <strong>0,94 đến 1,47 ms</strong>, sai số decode <strong>1,49e-8</strong>.</li>
               <li>Nâng trường Shamir từ <span class="mono">M31</span> lên <span class="mono">M521 = 2^521 - 1</span> để bảo toàn đủ 256-bit entropy của seed; rớt mạng sau upload tự phục hồi, dưới ngưỡng <span class="mono">t=2</span> tự động fail-closed.</li>
             </ul>
           </div>
@@ -329,7 +329,7 @@
       data-title="Bằng chứng thực đo 1: Riêng tư (D6) &amp; Control Plane (D8)"
       data-section="07. Bằng chứng thực nghiệm (1/2)"
       data-pacing-sec="40"
-      data-notes="40 giây: Đưa bằng chứng trực quan nhất cho Hội đồng thấy. Bên trái là ảnh X-quang phổi thực nghiệm từ tập PneumoniaMNIST: ở Plain FL, kẻ tấn công tái tạo rõ cấu trúc phổi (SSIM 0,9429, đoán đúng 100% nhãn bệnh); khi bật SecAgg+, ảnh upload bị che sập hoàn toàn thành nhiễu trắng (SSIM 0,0275, nhãn về 50% ngẫu nhiên). Bên phải là 9 trên 9 kịch bản Tamper và Rollback đều bị chặn 100%."
+      data-notes="40 giây: Đưa bằng chứng trực quan nhất cho Hội đồng thấy. Bên trái là ảnh X-quang phổi thực nghiệm từ tập PneumoniaMNIST: ở Plain FL, kẻ tấn công tái tạo rõ cấu trúc phổi (SSIM 0,9429, đoán đúng 100% nhãn bệnh); khi bật SecAgg+, ảnh upload bị che sập hoàn toàn thành nhiễu trắng (SSIM 0,0107, nhãn về 50% ngẫu nhiên). Bên phải là 9 trên 9 kịch bản Tamper và Rollback đều bị chặn 100%."
     >
       <div class="slide-head">
         <div class="slide-head-text">
@@ -359,8 +359,8 @@
                 <div>PSNR 30,36 dB | Khôi phục nhãn 100%</div>
               </div>
               <div>
-                <span class="dlg-stat-good mono">SecAgg+ Masked Upload: SSIM 0,0275</span>
-                <div>PSNR 9,37 dB | Khôi phục nhãn 50% (ngẫu nhiên)</div>
+                <span class="dlg-stat-good mono">SecAgg+ Masked Upload: SSIM 0,0107</span>
+                <div>PSNR 9,44 dB | Khôi phục nhãn 50% (ngẫu nhiên)</div>
               </div>
             </div>
             <div class="control-strip">
@@ -406,7 +406,7 @@
           </div>
           <div class="ablation-kpi">
             <span class="ablation-kpi-label">S2: SecAgg+ &amp; Dropout</span>
-            <span class="ablation-kpi-val">Acc 83,33% | SSIM 0,028</span>
+            <span class="ablation-kpi-val">Acc 83,33% | SSIM 0,011</span>
           </div>
           <div class="ablation-kpi is-danger">
             <span class="ablation-kpi-label">S3: SecAgg+ bị Backdoor</span>
@@ -470,12 +470,12 @@
                 <tr>
                   <td>Chống lộ ảnh X-quang từ Gradient (DLG)</td>
                   <td>SecAgg+ (X25519 + AES-256-CTR + Shamir <span class="mono">M521</span>)</td>
-                  <td><span class="status-chip is-pass">SSIM 0,9429 -&gt; 0,0275</span> (nhãn về 50%)</td>
+                  <td><span class="status-chip is-pass">SSIM 0,9429 -&gt; 0,0107</span> (nhãn về 50%)</td>
                 </tr>
                 <tr>
                   <td>Chịu lỗi rớt mạng &amp; Chạy nhẹ trên CPU</td>
                   <td>Loại bỏ HE/CKKS; khôi phục mặt nạ qua Shamir <span class="mono">(t=2, n=3)</span></td>
-                  <td><span class="status-chip is-pass">Unmask 0,82 - 1,28 ms</span> | Acc giữ nguyên <strong>83,33%</strong></td>
+                  <td><span class="status-chip is-pass">Unmask 0,94 - 1,47 ms</span> | Acc giữ nguyên <strong>83,33%</strong></td>
                 </tr>
                 <tr>
                   <td>Hóa giải Nghịch lý Mật mã trước Backdoor</td>
@@ -529,7 +529,7 @@
 
       <div class="slide-body">
         <div class="formula-box">
-          y_i = Delta_i + PRG(b_i) + Sum_{j &gt; i} PRG(s_ij) - Sum_{j &lt; i} PRG(s_ji)  (trong đó s_ij = SHA-256(ECDH_X25519(sk_i, pk_j)))
+          y_i = round(Delta_i * 2^44) + PRG(b_i) + Sum_{j &gt; i} PRG(s_ij) - Sum_{j &lt; i} PRG(s_ji)  (mod 2^64)  (trong đó s_ij = SHA-256(ECDH_X25519(sk_i, pk_j)))
         </div>
         <div class="thesis-strip">
           Khi đủ 3 bệnh viện sống sót, cặp <span class="mono">+PRG(s_ij)</span> và <span class="mono">-PRG(s_ji)</span> tự triệt tiêu bằng 0; máy chủ chỉ cần nội suy Lagrange tái tạo self-seed <span class="mono">b_i</span> của các node sống. Nếu node 3 rớt sau upload, 2 node còn lại gửi mảnh chia sẻ <span class="mono">s_3*</span> (không bao giờ gửi đồng thời cả <span class="mono">b_k</span> và <span class="mono">s_k*</span> của cùng một chủ sở hữu).
@@ -575,7 +575,7 @@
             <h3 style="margin-top:0;">Nhận định kỹ thuật khi Hội đồng hỏi sâu</h3>
             <ul style="padding-left:18px; display:grid; gap:10px; font-size:0.9rem; color:var(--ink-muted); margin:0;">
               <li>
-                <strong style="color:var(--ink);">Tấn công lên tổng 3 bệnh viện (Case D):</strong> Dù upload từng bệnh viện sập xuống <span class="mono">SSIM 0,0275</span>, nếu kẻ tấn công có toàn bộ vector tổng sau giải mặt nạ của chỉ 3 bệnh viện, đảo ngược vẫn thu được <span class="mono">SSIM 0,4149</span> (PSNR 16,05 dB, nhãn vẫn 50% ngẫu nhiên). Đây là giới hạn toán học vốn có của SecAgg với tập <span class="mono">n = 3</span> nhỏ.
+                <strong style="color:var(--ink);">Tấn công lên tổng 3 bệnh viện (Case D):</strong> Dù upload từng bệnh viện sập xuống <span class="mono">SSIM 0,0107</span>, nếu kẻ tấn công có toàn bộ vector tổng sau giải mặt nạ của chỉ 3 bệnh viện, đảo ngược vẫn thu được <span class="mono">SSIM 0,4149</span> (PSNR 16,05 dB, nhãn vẫn 50% ngẫu nhiên). Đây là giới hạn toán học vốn có của SecAgg với tập <span class="mono">n = 3</span> nhỏ.
               </li>
               <li>
                 <strong style="color:var(--ink);">Hướng khắc phục triển khai thực tế:</strong> Mở rộng số bệnh viện tham gia (<span class="mono">n &gt;= 20</span>) hoặc cộng nhiễu Gaussian (Differential Privacy) ngay sau bước cắt chuẩn <span class="flow-tag">F5</span>.
@@ -732,7 +732,7 @@
         alt="Bản phóng to lưới đối chiếu ảnh X-quang gốc và ảnh đảo ngược từ gradient Plain FL so với SecAgg+"
       />
       <p style="margin:0; font-size:0.88rem; color:var(--ink-muted);">
-        Hàng 1: Ảnh gốc PneumoniaMNIST. Hàng 2-5: Tái tạo trên Plain FL (InvertingGradients đạt SSIM 0,9429 / 0,9266, lộ rõ vùng phổi). Hàng 6: Upload đã phủ mặt nạ SecAgg+ (SSIM 0,0275, nhiễu trắng hoàn toàn). Hàng 7: Tấn công lên tổng 3 bệnh viện (SSIM 0,4149, xem thêm Phụ lục A2).
+        Hàng 1: Ảnh gốc PneumoniaMNIST. Hàng 2-5: Tái tạo trên Plain FL (InvertingGradients đạt SSIM 0,9429 / 0,9266, lộ rõ vùng phổi). Hàng 6: Upload đã phủ mặt nạ SecAgg+ (SSIM 0,0107, nhiễu trắng hoàn toàn). Hàng 7: Tấn công lên tổng 3 bệnh viện (SSIM 0,4149, xem thêm Phụ lục A2).
       </p>
     </div>
   </div>

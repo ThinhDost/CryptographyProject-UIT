@@ -71,12 +71,13 @@ def live_inversion(masked: bool):
     model = ToyCNN()
     g = single_image_gradient(model, x, y)
     if masked:
-        from src.crypto.pairwise_masking import SecAggMasker
+        from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
         ms = {i: SecAggMasker(client_idx=i) for i in (1, 2, 3)}
         pks = {i: k.pk_bytes for i, k in ms.items()}
         for k in ms.values():
             k.establish_pairwise_seeds(pks)
-        g = torch.from_numpy(ms[1].compute_masked_vector(g.numpy(), [1, 2, 3]).astype(np.float32))
+        y_1 = ms[1].compute_masked_vector(g.numpy(), [1, 2, 3])
+        g = torch.from_numpy(dequantize_from_uint64(y_1).astype(np.float32))
     t = time.perf_counter()
     r = invert_gradient(model, g, INVERTING_GRADIENTS, seed=0)
     return {"ssim": round(compute_ssim(x, r["image"]), 4), "psnr_db": round(compute_psnr(x, r["image"]), 2),

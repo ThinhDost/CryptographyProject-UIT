@@ -18,6 +18,7 @@ static_resources:
               common_tls_context:
                 tls_params:
                   tls_minimum_protocol_version: TLSv1_3
+                  tls_maximum_protocol_version: TLSv1_3
                 alpn_protocols: ["h2"]
                 tls_certificates:
                   - certificate_chain: { filename: "/certs/svid.pem" }

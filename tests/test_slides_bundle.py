@@ -43,7 +43,7 @@ def test_collect_slides_data_matches_real_evidence() -> None:
 
     dlg_summary = data["dlg_d6"]["summary"]
     assert dlg_summary["A_plain_init_InvertingGradients"]["ssim_mean"] == pytest.approx(0.9429)
-    assert dlg_summary["C_secagg_masked_upload_InvertingGradients"]["ssim_mean"] == pytest.approx(0.0275)
+    assert dlg_summary["C_secagg_masked_upload_InvertingGradients"]["ssim_mean"] == pytest.approx(0.0107)
     assert dlg_summary["D_secagg_aggregate_of_3_InvertingGradients"]["ssim_mean"] == pytest.approx(0.4149)
 
     assert data["pqc_d8"]["tamper_rollback"]["blocked"] == 9

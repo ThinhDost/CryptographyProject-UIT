@@ -14,7 +14,8 @@
 #   - Zone 1 (consortium_net): 3 Hospitals (+ their mTLS Sidecars)
 #   - Zone 2 (DMZ): envoy-gateway (:8443 gRPC, :8444 HTTPS), ONLY bridge between networks
 #   - Zone 3 (internal_backend, internal: true): flower-server (+ sidecar-flower) & release-server
-#   - Secure Storage: signing.key.enc & Docker Secret (/run/secrets/fl_kek on tmpfs) mounted ONLY in flower-server
+#   - Secure Storage: signing.key.enc & Docker Secret (/run/secrets/fl_kek) mounted ONLY in flower-server.
+#     Compose bind-mounts the secret from the host disk; it is tmpfs-backed only under Docker Swarm.
 # ==============================================================================
 
 x-training-env: &training_env

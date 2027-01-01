@@ -12,7 +12,9 @@ Nền tảng toán học & Đặc tả giao thức:
 - Self-mask seed b_i: Lấy mẫu ngẫu nhiên từ Z_p qua CSPRNG secrets.randbelow(p).
 - Quy tắc thứ tự từ điển (Lexicographical Ordering Rule):
   Với tập hợp clients đang hoạt động U:
-  y_i = Delta_i + sum_{j in U, j > i} PRG(s_{ij}) - sum_{j in U, j < i} PRG(s_{ji}) + PRG(b_i)
+  y_i = q_i + sum_{j in U, j > i} PRG(s_{ij}) - sum_{j in U, j < i} PRG(s_{ji}) + PRG(b_i)  (mod 2^64)
+  với q_i = round(Delta_i * 2^44) mod 2^64 và PRG cho số nguyên đều trên Z_{2^64}.
+  Nhờ vậy y_i không phân biệt được với ngẫu nhiên đều (giả định AES-256-CTR là PRG).
 - Tính chất triệt tiêu Double-Masking:
   Khi cộng tất cả y_i của các client trong U, các mặt nạ pairwise triệt tiêu nhau:
   sum_{i in U} sum_{j in U, j > i} PRG(s_{ij}) - sum_{i in U} sum_{j in U, j < i} PRG(s_{ji}) == 0.
@@ -28,6 +30,7 @@ from cryptography.hazmat.primitives import serialization
 
 from src.common.config import (
     SEED_FIELD_PRIME,
+    SECAGG_QUANTIZATION_SCALE,
     SEED_SECURITY_BITS,
     THRESHOLD_T,
     NUM_CLIENTS_N,
@@ -35,6 +38,27 @@ from src.common.config import (
 )
 from src.crypto.prg import CryptographicPRG, zeroize_bytes
 from src.crypto.shamir_math import ShamirMath, ShamirShare
+
+
+# |q_i| < 2^60 nên tổng của 3 client vẫn nằm trong int64, không tràn âm thầm.
+MAX_QUANTIZABLE_ABS = 2.0**60 / SECAGG_QUANTIZATION_SCALE  # 65.536 mỗi tham số
+
+
+def quantize_to_uint64(values: np.ndarray, scale: int = SECAGG_QUANTIZATION_SCALE) -> np.ndarray:
+    """Mã hóa dấu phẩy tĩnh: round(values * scale), biểu diễn bù hai trong Z_{2^64}."""
+    arr = np.asarray(values, dtype=np.float64)
+    if not np.isfinite(arr).all():
+        raise ValueError("Cannot quantize non-finite values (NaN or Inf)")
+    if arr.size and np.abs(arr).max() >= MAX_QUANTIZABLE_ABS:
+        raise ValueError(f"Update magnitude must be below {MAX_QUANTIZABLE_ABS:.0f} to be quantized safely")
+    return np.rint(arr * scale).astype(np.int64).view(np.uint64)
+
+
+def dequantize_from_uint64(encoded: np.ndarray, scale: int = SECAGG_QUANTIZATION_SCALE) -> np.ndarray:
+    """Giải mã phần tử Z_{2^64} về float64 có dấu. Vector còn mặt nạ phải đi qua hàm này trước khi ép float32."""
+    if encoded.dtype != np.uint64:
+        raise TypeError(f"Expected np.uint64 array, got {encoded.dtype}")
+    return encoded.view(np.int64).astype(np.float64) / scale
 
 
 def generate_x25519_keypair() -> Tuple[x25519.X25519PrivateKey, bytes]:
@@ -172,8 +196,9 @@ class SecAggMasker:
         active_cohort: Sequence[int],
     ) -> np.ndarray:
         """
-        Áp dụng công thức double-masking SecAgg+ vào Delta_i (Flow F6):
-        y_i = Delta_i + sum_{j > i} PRG(s_{ij}) - sum_{j < i} PRG(s_{ji}) + PRG(b_i)
+        Áp dụng double-masking SecAgg+ vào Delta_i trên Z_{2^64} (Flow F6):
+        y_i = q_i + PRG(b_i) + sum_{j > i} PRG(s_{ij}) - sum_{j < i} PRG(s_{ji})  (mod 2^64)
+        với q_i là Delta_i mã hóa dấu phẩy tĩnh (quantize_to_uint64).
 
         Quy tắc dấu (Lexicographical Ordering):
           - Nếu client_idx < peer_idx: CỘNG PRG(s_{ij}) vào y_i
@@ -185,40 +210,33 @@ class SecAggMasker:
             active_cohort: Danh sách chỉ số client đang hoạt động trong round hiện tại.
 
         Returns:
-            y_i: Mảng NumPy float32 của cập nhật đã che giấu.
+            y_i: Mảng NumPy uint64 của cập nhật đã che giấu.
         """
         if len(delta) != self.param_dimension:
             raise ValueError(f"Delta dimension mismatch: expected {self.param_dimension}, got {len(delta)}")
 
-        # Bắt đầu với bản sao của delta cục bộ — dùng float64 để tính tổng chính xác
-        # (float32 tích lũy nhiều phép cộng/trừ có thể gây lỗi làm tròn nhỏ)
-        y_i = delta.astype(np.float64).copy()
+        y_i = quantize_to_uint64(delta)
+        with np.errstate(over="ignore"):  # tràn số là phép modulo 2^64 có chủ đích
+            # Bước 1: self-mask +PRG(b_i) — che giấu riêng của chính client này
+            with CryptographicPRG(self.self_seed) as prg_self:
+                y_i += prg_self.generate_uint64_array(self.param_dimension)
 
-        # Bước 1: Áp dụng self-mask +PRG(b_i) — che giấu riêng của chính client này
-        with CryptographicPRG(self.self_seed) as prg_self:
-            mask_self = prg_self.generate_float_array(self.param_dimension)
-            y_i += mask_self.astype(np.float64)
+            # Bước 2: pairwise masks theo thứ tự từ điển
+            for peer_idx in active_cohort:
+                if peer_idx == self.client_idx:
+                    continue  # Bỏ qua bản thân
 
-        # Bước 2: Áp dụng pairwise masks theo thứ tự từ điển
-        for peer_idx in active_cohort:
-            if peer_idx == self.client_idx:
-                continue  # Bỏ qua bản thân
+                if peer_idx not in self.pairwise_seeds:
+                    raise KeyError(f"Pairwise seed for peer {peer_idx} not established")
 
-            if peer_idx not in self.pairwise_seeds:
-                raise KeyError(f"Pairwise seed for peer {peer_idx} not established")
-
-            seed = self.pairwise_seeds[peer_idx]
-            with CryptographicPRG(seed) as prg_pair:
-                mask_pair = prg_pair.generate_float_array(self.param_dimension).astype(np.float64)
+                with CryptographicPRG(self.pairwise_seeds[peer_idx]) as prg_pair:
+                    mask_pair = prg_pair.generate_uint64_array(self.param_dimension)
                 if self.client_idx < peer_idx:
                     # Index nhỏ hơn: CỘNG mặt nạ pairwise (sẽ bị trừ bởi peer lớn hơn)
                     y_i += mask_pair
                 else:
                     # Index lớn hơn: TRỪ mặt nạ pairwise (để bù trừ với peer nhỏ hơn)
                     y_i -= mask_pair
-
-        # Trả về float64 để đảm bảo tính triệt tiêu chính xác khi server cộng các masked vectors
-        # Client có thể convert sang float32 khi cần thiết (e.g., cho PyTorch)
         return y_i
 
     def generate_self_seed_shares(self) -> List[ShamirShare]:

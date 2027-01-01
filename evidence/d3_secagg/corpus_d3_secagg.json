@@ -1,7 +1,7 @@
 [
   {
     "round_id": 1,
-    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
     "success": true,
     "active_cohort_size": 3,
     "dropped_clients": [],
@@ -15,10 +15,10 @@
       2,
       3
     ],
-    "aggregate_norm": 1.3860997673136954,
+    "aggregate_norm": 1.3860999511411711,
     "norm_bound": "unbounded",
     "norm_check_passed": true,
-    "unmask_duration_ms": 1.2815000000045984,
+    "unmask_duration_ms": 0.9365999994770391,
     "dependency_source": {
       "check_aggregate": "real"
     },
@@ -38,7 +38,7 @@
   },
   {
     "round_id": 1,
-    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
     "success": false,
     "active_cohort_size": 2,
     "dropped_clients": [
@@ -55,7 +55,7 @@
     "aggregate_norm": 0.0,
     "norm_bound": 3.0,
     "norm_check_passed": false,
-    "unmask_duration_ms": 0.16880000021046726,
+    "unmask_duration_ms": 0.19470000006549526,
     "dependency_source": {
       "check_aggregate": "real"
     },
@@ -78,7 +78,7 @@
   },
   {
     "round_id": 1,
-    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
     "success": true,
     "active_cohort_size": 2,
     "dropped_clients": [
@@ -93,10 +93,10 @@
       2,
       3
     ],
-    "aggregate_norm": 1.3860997673136954,
+    "aggregate_norm": 1.3860999511411711,
     "norm_bound": "unbounded",
     "norm_check_passed": true,
-    "unmask_duration_ms": 0.8195000000341679,
+    "unmask_duration_ms": 1.4734999986103503,
     "dependency_source": {
       "check_aggregate": "real"
     },
@@ -116,7 +116,7 @@
   },
   {
     "round_id": 1,
-    "commit_hash": "f0ee2a5cd800c695e80259ee39c33d698f53037c",
+    "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
     "success": false,
     "active_cohort_size": 1,
     "dropped_clients": [

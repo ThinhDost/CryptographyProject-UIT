@@ -14,7 +14,7 @@ from typing import Any, Callable, Sequence
 
 import numpy as np
 
-from src.common.config import TOTAL_MODEL_PARAMS
+from src.common.config import INITIAL_SYSTEM_VERSION, NUM_CLIENTS_N, TOTAL_MODEL_PARAMS
 from src.federation._compat.evidence_compat import record_event as compat_record_event
 from src.federation._compat.evidence_compat import zeroize as compat_zeroize
 from src.federation._compat.gate_compat import ValidationGate
@@ -161,7 +161,7 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
         if release_dir is not None:
             from src.infra.export_release import write_bundle
 
-            write_bundle(release_dir, model, envelope)
+            write_bundle(release_dir, model, envelope, replace=True)
         return version
 
     def evidence(event: dict[str, Any]) -> None:
@@ -190,6 +190,27 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
     }
 
 
+def seed_registry(
+    registry: Path, initial_model: np.ndarray, sign_release: Callable[..., Any], public_key: bytes
+) -> None:
+    """Record the initial model as the first release, so round 1 publishes the next version.
+
+    SecAggServer counts the initial model as INITIAL_SYSTEM_VERSION; the registry must agree.
+    """
+    from src.pqc.provenance import load_release
+
+    model = initial_model.astype(np.float32).tobytes()
+    if registry.exists() and registry.stat().st_size:
+        version, stored, _ = load_release(registry)
+        if version != INITIAL_SYSTEM_VERSION or stored != model:
+            raise ValueError(
+                f"{registry} already holds release v{version} of another run; use a new registry."
+            )
+        return
+    envelope = sign_release(model, 1, INITIAL_SYSTEM_VERSION, list(range(1, NUM_CLIENTS_N + 1)))
+    tv3_accept_release(registry, envelope, model, public_key, expected_base=model)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -202,6 +223,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     initial_model = load_model(args.initial_model)
     callbacks = build_callbacks(args)
+    seed_registry(
+        args.registry, initial_model, callbacks["release_sign_fn"], args.trusted_pub.read_bytes()
+    )
     strategy = create_secagg_strategy(
         initial_model,
         data_source=args.data_source,

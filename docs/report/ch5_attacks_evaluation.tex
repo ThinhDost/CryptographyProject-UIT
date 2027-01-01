@@ -68,7 +68,7 @@ Gradient thô, mô hình vòng 0 & Inverting Gradients & $\mathbf{0{,}943 \pm 0{
 Gradient thô, mô hình sau 10 vòng & DLG & $0{,}124 \pm 0{,}302$ & $-0{,}120$--0,910 & 10,4 & 100\% \\
 Gradient thô, mô hình sau 10 vòng & Inverting Gradients & $\mathbf{0{,}927 \pm 0{,}062}$ & 0,796--0,976 & \textbf{30,3} & 100\% \\
 \midrule
-$y_i$ đã che (SecAgg+) & Inverting Gradients & $\mathbf{0{,}028 \pm 0{,}032}$ & $-0{,}001$--0,099 & 9,4 & 50\% \\
+$y_i$ đã che (SecAgg+) & Inverting Gradients & $\mathbf{0{,}011 \pm 0{,}033}$ & $-0{,}021$--0,073 & 9,4 & 50\% \\
 Tổng 3 bệnh viện (SecAgg+) & Inverting Gradients & $0{,}415 \pm 0{,}219$ & $-0{,}005$--0,686 & 16,1 & 50\% \\
 \bottomrule
 \end{tabular}
@@ -98,9 +98,9 @@ tấn công lên $y_i$ đã che; tấn công lên tổng 3 bệnh viện.}
   \item \textbf{Đính chính kết luận giữa kỳ.} Nhận định ``DLG thất bại trên mô hình đã huấn luyện''
         chỉ đúng với DLG gốc: hàm L2 phẳng khi gradient nhỏ cỡ $10^{-3}$. Inverting Gradients vẫn đạt
         0,927 trên mô hình sau 10 vòng, nên \emph{huấn luyện lâu không phải là biện pháp bảo vệ}.
-  \item \textbf{SecAgg+ chặn tấn công lên từng bệnh viện.} Trên $y_i$, SSIM trung bình 0,028, nhãn
-        khôi phục chỉ đúng 50\% (như đoán ngẫu nhiên). Có 1/8 ảnh đạt 0,099, cao hơn ngưỡng 0,08
-        nhưng vẫn là nhiễu (Hình~\ref{fig:dlg-grid}, hàng 6).
+  \item \textbf{SecAgg+ chặn tấn công lên từng bệnh viện.} Trên $y_i$, SSIM trung bình 0,011, nhãn
+        khôi phục chỉ đúng 50\% (như đoán ngẫu nhiên). Cả 8 ảnh đều dưới ngưỡng 0,08
+        và chỉ là nhiễu (Hình~\ref{fig:dlg-grid}, hàng 6).
   \item \textbf{SecAgg+ không giấu được tổng.} Khi mỗi bệnh viện chỉ có một ảnh, tổng của ba gradient
         vẫn cho SSIM 0,415 (tối đa 0,686). Đây đúng là định nghĩa của SecAgg+: server được phép biết tổng.
         Trong thực tế $\Delta_i$ gộp hàng nghìn ảnh qua 3 epoch nên khó đảo hơn nhiều; nếu cần bảo vệ
@@ -327,7 +327,7 @@ Chỉ tiêu & Mục tiêu & Đo được & Đạt \\
 \midrule
 Clean Acc baseline (FedAvg 10 vòng, test riêng) & $\ge 82\%$ & 83,01\% & \textcolor{ok}{có} \\
 DLG B = 1 trên gradient thô: SSIM / PSNR & $\ge 0{,}85$ / $\ge 22$ dB & 0,943 / 30,4 dB (Inverting Gradients) & \textcolor{ok}{có} \\
-DLG trên $y_i$ SecAgg+: SSIM & $< 0{,}08$ & TB 0,028; tối đa 0,099 & \textcolor{ok}{có} (TB) \\
+DLG trên $y_i$ SecAgg+: SSIM & $< 0{,}08$ & TB 0,011; tối đa 0,073 & \textcolor{ok}{có} (TB) \\
 Backdoor không phòng vệ: ASR & $\ge 90\%$ & 100\% & \textcolor{ok}{có} \\
 Backdoor không phòng vệ: Clean Acc & $\approx 83{,}8\%$ & 68,11\% (SecAgg+, F11) / 87,02\% (FedAvg) & \textcolor{warn}{một phần} \\
 Kiến trúc đầy đủ: ASR & $\le 3{,}2\%$ & 1,79\% & \textcolor{ok}{có} \\
@@ -357,9 +357,9 @@ Toàn bộ mất 26,7 giây trên CPU. Mỗi lần chạy ghi một bản tóm t
         $b_i$ và $s_{ik}$ của cùng một chủ, điều server cấm. Vòng bị hủy an toàn (mô hình và phiên bản giữ nguyên).
   \item \textbf{Cập nhật khi kiểm chứng chéo (thuộc phần TV1):} bản hiện tại sinh hạt giống
         $b_i$, $s_{ij}$ bằng 256 bit và chia trên trường $p = 2^{521}-1$; $p=2^{31}-1$ chỉ còn là
-        hằng số tham chiếu cho các kiểm thử toán học cũ. Mặt nạ vẫn được biểu diễn bằng số thực,
-        vì vậy bản chuẩn hóa tiếp theo có thể lượng tử hóa và cộng trên $\mathbb{Z}_{2^k}$ để có
-        biên bảo mật thông tin rõ hơn.
+        hằng số tham chiếu cho các kiểm thử toán học cũ. Cập nhật được lượng tử hóa với hệ số $2^{44}$
+        và cộng mặt nạ số nguyên trên $\mathbb{Z}_{2^{64}}$, nên $y_i$ không phân biệt được với dãy đều
+        nếu AES-256-CTR an toàn.
   \item \textbf{Ngưỡng F12} cần điều chỉnh theo ASR nền (Bảng~\ref{tab:s4}).
   \item Mỗi kịch bản chạy với một hạt giống; ASR và Clean Acc cần được báo cáo kèm khoảng tin cậy ở bản sau.
 \end{itemize}

@@ -291,7 +291,7 @@ class FlowerHospitalClient(_NumPyClient):
                               active_cohort_json, manifest_signature (hex), envelopes_json {from_idx: hex}
                       parameters: [w_t]
                       -> F3 verify, F4 train, F5 clip (honest), F6 mask
-                      -> metrics: client_id, masked_vector_hex (float64), delta_norm, masking_cohort_json
+                      -> metrics: client_id, masked_vector_hex (uint64 little-endian), delta_norm, masking_cohort_json
       unmask          config: contributors_json, dropped_before_json
                       -> metrics: unmasking_self_seed_shares_json, unmasking_pairwise_seed_shares_json
       release         config: release_envelope_json; parameters: [w_{t+1}]
@@ -400,7 +400,7 @@ class FlowerHospitalClient(_NumPyClient):
         y = self.session.masked_input(delta, cohort)
         return self._empty(), self.hospital.num_samples, {
             "client_id": self.hospital.client_id,
-            "masked_vector_hex": y.astype(np.float64).tobytes().hex(),
+            "masked_vector_hex": y.astype("<u8").tobytes().hex(),
             "delta_norm": float(np.linalg.norm(delta.astype(np.float64))),
             "masking_cohort_json": json.dumps(cohort),
             "train_loss": float(metrics["train_loss"]),

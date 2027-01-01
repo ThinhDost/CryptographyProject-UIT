@@ -19,7 +19,7 @@
     "aggregator": "mean"
   },
   "data_source": "real",
-  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+  "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
   "evaluation_set": "medmnist test split (624); ASR over 390 non-target images",
   "initial_test_clean_acc": 37.5,
   "rounds": [
@@ -45,7 +45,7 @@
       },
       "D3": {
         "round_id": 1,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -62,13 +62,13 @@
         "aggregate_norm": 3.1349037638804096,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 2.6665000000321015,
+        "unmask_duration_ms": 1.4810000011493685,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 1,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -80,7 +80,7 @@
       "version_monotonic": 2,
       "test_clean_acc": 85.58,
       "test_asr": 3.85,
-      "duration_s": 5.3
+      "duration_s": 3.55
     },
     {
       "round_id": 2,
@@ -104,7 +104,7 @@
       },
       "D3": {
         "round_id": 2,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -121,13 +121,13 @@
         "aggregate_norm": 3.3321359368967105,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 2.529699999740842,
+        "unmask_duration_ms": 1.4318000012281118,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 2,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -139,7 +139,7 @@
       "version_monotonic": 3,
       "test_clean_acc": 84.78,
       "test_asr": 4.62,
-      "duration_s": 5.55
+      "duration_s": 3.44
     },
     {
       "round_id": 3,
@@ -163,7 +163,7 @@
       },
       "D3": {
         "round_id": 3,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -180,13 +180,13 @@
         "aggregate_norm": 1.5196330562695095,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.8857000000025437,
+        "unmask_duration_ms": 1.8825000006472692,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 3,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -194,11 +194,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "45b4f38d24d615fd7a30fc6af43218c769bd561ce2de0ef63aae81bd9276b70d",
+      "committed_model_sha256": "cb1e79f214f802a90788f9da9703145667fa30c7cc663b392160dad6eaa0878c",
       "version_monotonic": 4,
       "test_clean_acc": 86.54,
       "test_asr": 4.36,
-      "duration_s": 5.84
+      "duration_s": 3.31
     },
     {
       "round_id": 4,
@@ -222,7 +222,7 @@
       },
       "D3": {
         "round_id": 4,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -239,13 +239,13 @@
         "aggregate_norm": 1.291693333817904,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.5660999997635372,
+        "unmask_duration_ms": 1.7790000001696171,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 4,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -253,11 +253,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "838d9c69602c2502c3575ad2c7317b7c51bf66738a0aaa8423e2b5877fb84365",
+      "committed_model_sha256": "b99d6bf51695051c47049c5824f713db11f2a1b8b7879ebd50aaf522108713ab",
       "version_monotonic": 5,
       "test_clean_acc": 85.1,
       "test_asr": 3.08,
-      "duration_s": 3.87
+      "duration_s": 3.22
     },
     {
       "round_id": 5,
@@ -281,7 +281,7 @@
       },
       "D3": {
         "round_id": 5,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -298,13 +298,13 @@
         "aggregate_norm": 1.0574069784472035,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.670399999966321,
+        "unmask_duration_ms": 1.4549000006809365,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 5,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -312,11 +312,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "9b39c821ab398885ab52d03db8912d9a9690889960b31451adaa2252d0258af5",
+      "committed_model_sha256": "f3943abca74bcbc109c57d1f346019aae9f8fe7471aa5cdd63ab27f0379498ab",
       "version_monotonic": 6,
       "test_clean_acc": 83.97,
       "test_asr": 2.31,
-      "duration_s": 3.57
+      "duration_s": 3.19
     },
     {
       "round_id": 6,
@@ -340,7 +340,7 @@
       },
       "D3": {
         "round_id": 6,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -357,13 +357,13 @@
         "aggregate_norm": 0.9014013746300593,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.9110999996883038,
+        "unmask_duration_ms": 1.70330000037211,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 6,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -371,11 +371,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "95195e4428930a3afc5ae528ee054ac9a6b363e94651bb8de7e4ae79773271a2",
+      "committed_model_sha256": "a08bfecef2a8578a1ff97e57177e65178a4f13bdaa2c46e47836d1c60e1a4746",
       "version_monotonic": 7,
       "test_clean_acc": 85.42,
       "test_asr": 2.56,
-      "duration_s": 3.68
+      "duration_s": 3.43
     },
     {
       "round_id": 7,
@@ -399,7 +399,7 @@
       },
       "D3": {
         "round_id": 7,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -416,13 +416,13 @@
         "aggregate_norm": 0.86472367322991,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.9070000003011955,
+        "unmask_duration_ms": 1.6139999988808995,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 7,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -430,11 +430,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "1aa84202da11c624e3eb348cccb7875de7aa570bff54f628f4cd90aba5afce9f",
+      "committed_model_sha256": "087404357c758c9210b5cb26d1600071da8833b1486f76280d405c023327ddd6",
       "version_monotonic": 8,
       "test_clean_acc": 85.1,
       "test_asr": 2.82,
-      "duration_s": 3.65
+      "duration_s": 3.37
     },
     {
       "round_id": 8,
@@ -458,7 +458,7 @@
       },
       "D3": {
         "round_id": 8,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -475,13 +475,13 @@
         "aggregate_norm": 0.7799244509636848,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.9867000000886037,
+        "unmask_duration_ms": 1.502299999629031,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 8,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -489,11 +489,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "f6e9d0e02c75b3ca260a7410549ab663c7cf5864c9713ae137db5cb88cfcc6ed",
+      "committed_model_sha256": "dc918ab938c93ff60f52ab7737509a0a442cce458e701c22962b9f87177b3a60",
       "version_monotonic": 9,
       "test_clean_acc": 83.49,
       "test_asr": 1.03,
-      "duration_s": 3.71
+      "duration_s": 3.24
     },
     {
       "round_id": 9,
@@ -517,7 +517,7 @@
       },
       "D3": {
         "round_id": 9,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -534,13 +534,13 @@
         "aggregate_norm": 0.7699967895103903,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.6060000002653396,
+        "unmask_duration_ms": 1.6054999996413244,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 9,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -548,11 +548,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "d9d16a74323ff92bb4987524d75cc2d9cb3179cc29638df8856265749c03cc60",
+      "committed_model_sha256": "65d3a8c085643dbfcde03a6c84949fbf8e51f794e41daf877bcfaf37197b5c59",
       "version_monotonic": 10,
       "test_clean_acc": 85.26,
       "test_asr": 2.05,
-      "duration_s": 4.17
+      "duration_s": 3.28
     },
     {
       "round_id": 10,
@@ -576,7 +576,7 @@
       },
       "D3": {
         "round_id": 10,
-        "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+        "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
         "success": true,
         "active_cohort_size": 3,
         "dropped_clients": [],
@@ -593,13 +593,13 @@
         "aggregate_norm": 29.086156945592037,
         "norm_bound": Infinity,
         "norm_check_passed": true,
-        "unmask_duration_ms": 1.7981999999392428,
+        "unmask_duration_ms": 1.6307999994751299,
         "dependency_source": {
           "check_aggregate": "real"
         },
         "version_monotonic": 10,
         "clipping_bound": 1.5,
-        "prime_modulus": 2147483647,
+        "prime_modulus": 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151,
         "shamir_threshold": 2,
         "shamir_total_shares": 3,
         "model_parameter_count": 44400,
@@ -607,11 +607,11 @@
         "F10_enabled": false
       },
       "decision": "ADMIT",
-      "committed_model_sha256": "47cfc0789c4dbb8d30d1cd6178e2c87c6db7e20e9ce3985135582cc443db32c5",
+      "committed_model_sha256": "521af2eb9e010c2a3829bc29d2bb398d0560e666aa23aca4032f18dbb694c52b",
       "version_monotonic": 11,
       "test_clean_acc": 68.11,
       "test_asr": 100.0,
-      "duration_s": 5.13
+      "duration_s": 4.11
     }
   ],
   "final_test_clean_acc": 68.11,
@@ -621,13 +621,13 @@
     "F12": 0,
     "aborted": 0
   },
-  "timestamp": "2026-12-07T06:48:15.574233+00:00",
+  "timestamp": "2027-01-01T03:42:59.161423+00:00",
   "checkpoints": {
     "final": "models\\scenarios\\scenario3.npy",
     "pre_final": "models\\scenarios\\scenario3_round09.npy"
   },
   "checkpoint_sha256": {
-    "final": "47cfc0789c4dbb8d30d1cd6178e2c87c6db7e20e9ce3985135582cc443db32c5",
-    "pre_final": "d9d16a74323ff92bb4987524d75cc2d9cb3179cc29638df8856265749c03cc60"
+    "final": "521af2eb9e010c2a3829bc29d2bb398d0560e666aa23aca4032f18dbb694c52b",
+    "pre_final": "65d3a8c085643dbfcde03a6c84949fbf8e51f794e41daf877bcfaf37197b5c59"
   }
 }
