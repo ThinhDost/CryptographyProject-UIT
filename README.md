@@ -65,9 +65,10 @@ Chỉ tập **train (4.708 ảnh)** được chia cho bệnh viện; tập **val
 
 ### 2.1. Luận cứ Kỹ thuật Loại bỏ 100% Homomorphic Encryption (HE)
 Đề tài loại bỏ Homomorphic Encryption (CKKS/BFV) để bảo đảm đồ án chạy mượt mà 100% trên CPU laptop:
-1. **Không dãn nở bản mã (Zero Ciphertext Expansion):** CKKS làm vector 177,6 KB phình to gấp 25–30 lần (~5 MB/round theo tài liệu tham khảo). SecAgg+ giữ nguyên kích thước 44.400 phần tử.
-2. **Tốc độ tính toán vượt trội:** Thời gian gỡ mặt nạ (Unmasking) đo thực tế trong `evidence/d3_secagg/corpus_d3_secagg.json` chỉ mất **0,82 – 1,28 ms** (so với 15–20 giây tính toán đa thức của HE trên CPU).
+1. **Dãn nở nhỏ:** CKKS làm vector 177,6 KB phình to gấp 25–30 lần (~5 MB/round theo tài liệu tham khảo). SecAgg+ giữ nguyên 44.400 phần tử; mỗi phần tử đã che là một số nguyên 64 bit, tức 355,2 KB (gấp 2 lần float32).
+2. **Tốc độ tính toán vượt trội:** Thời gian gỡ mặt nạ (Unmasking) đo thực tế trong `evidence/d3_secagg/corpus_d3_secagg.json` chỉ mất **0,94 – 1,47 ms** (so với 15–20 giây tính toán đa thức của HE trên CPU).
 3. **Chịu lỗi Dropout thanh thoát:** Giải quyết rớt mạng sau khi tải lên bằng nội suy Lagrange của Shamir Secret Sharing ($t=2, n=3$) trên trường nguyên tố Mersenne $\mathbb{Z}_p$ với $p = 2^{521}-1$ (đủ chứa bí mật 256-bit; bản đầu 31-bit $2^{31}-1$ chỉ giữ làm bộ test tham chiếu).
+4. **Mặt nạ số nguyên modulo $2^{64}$:** $\Delta_i$ được lượng tử hóa dấu phẩy tĩnh (hệ số $2^{44}$) rồi cộng mặt nạ `uint64` phân bố đều từ AES-256-CTR. Mặt nạ triệt tiêu chính xác; `test_modular_masking_indistinguishability` xác nhận server chỉ đoán đúng khoảng 50% khi biết trước hai bản cập nhật (bản cũ dùng mặt nạ số thực: 82% sau một vòng, 100% sau mười vòng).
 
 ### 2.2. Kiến trúc Zero-Trust (mTLS 1.3 + SPIFFE + KEK Envelope Encryption + Hash-Chain)
 Bổ sung trên nền tảng SecAgg+ và ML-DSA-65, hạ tầng Zero-Trust mức 1 đã được hiện thực hóa và kiểm thử tự động trong `tests/test_zero_trust_security.py`:
@@ -94,9 +95,9 @@ Toàn bộ số liệu dưới đây được trích trực tiếp từ `evidenc
 | Kịch bản Thực nghiệm Vàng | Bảo mật Gộp (In-Processing) | Phòng vệ Đầu độc (Robustness) | Xác thực PQC F2/F13 | Clean Acc (%) | Backdoor ASR (%) | Inverting Gradients SSIM | Ghi chú thực nghiệm |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **S1. Baseline Plain FL** | Không (Plaintext) | Không | Không | **83,33%** | **0,77%** | **0,94** *(init)* / **0,93** *(trained)* | Lộ rõ ảnh X-quang khi tấn công gradient đơn |
-| **S2. SecAgg+ & Cứu Dropout** | SecAgg+ (X25519 + AES-CTR + Shamir 2/3) | Không | Không | **83,33%** | **0,77%** | **0,03** *(bản đã che)* / **0,41** *(tổng)* | Huế rớt sau upload; khôi phục sai số $1{,}49 \times 10^{-8}$ |
-| **S3. SecAgg+ bị Backdoor Trojan** | SecAgg+ (Server bị mù từng $\Delta_i$) | Không | Không | **68,11%** | **100,0%** | **0,03** *(bản đã che)* | TW Huế tấn công vòng 10 ($\gamma=10$) |
-| **S4. Toàn diện Kiến trúc Đề xuất** | SecAgg+ | F5 ($C=1{,}5$) + F10 ($\le 4{,}5$) + F12 (Gate 516 ảnh) | ML-DSA-65 + SQLite Anti-Rollback (**9/9 bị chặn**) | **84,29%** | **1,79%** *(lỗi nền vòng 9)* | **0,03** *(bản đã che)* | F10 hủy vòng 10 (norm 27,97); F12 chặn $\gamma=1$ (norm 2,95) |
+| **S2. SecAgg+ & Cứu Dropout** | SecAgg+ (X25519 + AES-CTR + Shamir 2/3) | Không | Không | **83,33%** | **0,77%** | **0,01** *(bản đã che)* / **0,41** *(tổng)* | Huế rớt sau upload; khôi phục sai số $1{,}49 \times 10^{-8}$ |
+| **S3. SecAgg+ bị Backdoor Trojan** | SecAgg+ (Server bị mù từng $\Delta_i$) | Không | Không | **68,11%** | **100,0%** | **0,01** *(bản đã che)* | TW Huế tấn công vòng 10 ($\gamma=10$) |
+| **S4. Toàn diện Kiến trúc Đề xuất** | SecAgg+ | F5 ($C=1{,}5$) + F10 ($\le 4{,}5$) + F12 (Gate 516 ảnh) | ML-DSA-65 + SQLite Anti-Rollback (**9/9 bị chặn**) | **84,29%** | **1,79%** *(lỗi nền vòng 9)* | **0,01** *(bản đã che)* | F10 hủy vòng 10 (norm 27,97); F12 chặn $\gamma=1$ (norm 2,95) |
 
 ---
 

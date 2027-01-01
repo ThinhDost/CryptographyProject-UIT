@@ -46,7 +46,7 @@
     if (!el) return;
     var dlg = data && data.dlg_d6 && data.dlg_d6.summary;
     var ssimPlain = dlg ? dlg.A_plain_init_InvertingGradients.ssim_mean.toFixed(4) : "0.9429";
-    var ssimMasked = dlg ? dlg.C_secagg_masked_upload_InvertingGradients.ssim_mean.toFixed(4) : "0.0275";
+    var ssimMasked = dlg ? dlg.C_secagg_masked_upload_InvertingGradients.ssim_mean.toFixed(4) : "0.0107";
     var s3 = data && data.ablation ? data.ablation.scenarios[2] : null;
     var asrS3 = s3 ? s3.final_test_asr.toFixed(1) + "%" : "100.0%";
 
@@ -80,7 +80,7 @@
       '<rect x="310" y="46" width="230" height="78" rx="6" fill="' + C.tealTint + '" stroke="' + C.teal + '" stroke-width="1.8"/>' +
       '<text x="324" y="70" font-size="13" font-weight="700" fill="' + C.teal + '">2. Bật SecAgg+ (Che từng client)</text>' +
       '<text x="324" y="90" font-size="11.5" fill="' + C.teal + '" font-weight="700">Chặn DLG: SSIM sập còn ' + ssimMasked + '</text>' +
-      '<text x="324" y="109" font-size="11" fill="' + C.ink + '">Upload biến thành nhiễu trắng 173,44 KB</text>' +
+      '<text x="324" y="109" font-size="11" fill="' + C.ink + '">Upload biến thành nhiễu trắng 346,88 KB</text>' +
       '<line x1="425" y1="124" x2="425" y2="168" stroke="' + C.crimson + '" stroke-width="2" marker-end="url(#arr-crim)"/>' +
       '<text x="435" y="150" font-size="10.5" font-weight="700" fill="' + C.crimson + '">Hệ quả: Server bị mù</text>' +
       '<rect x="310" y="176" width="230" height="82" rx="6" fill="' + (active === "backdoor" ? C.crimsonTint : C.ochreTint) + '" stroke="' + c2 + '" stroke-width="' + (active === "backdoor" ? "2.4" : "1.8") + '"/>' +
@@ -123,7 +123,7 @@
     var stepCaptions = [
       "",
       "Chặng 1/4 (F0 đến F3): Cấp phát khóa ML-DSA-65 & X25519, Orchestrator ký RoundManifest (chốt ngưỡng C=1,50 và hash mô hình), 3 bệnh viện xác thực chữ ký trước khi tải mô hình.",
-      "Chặng 2/4 (F4 đến F7): Mỗi bệnh viện huấn luyện cục bộ ToyCNN (3 epochs), cắt chuẩn L2 <= 1,50 ở F5, phủ mặt nạ kép SecAgg+ + chia mảnh Shamir M521 ở F6 rồi gửi vector 173,44 KB lên ở F7.",
+      "Chặng 2/4 (F4 đến F7): Mỗi bệnh viện huấn luyện cục bộ ToyCNN (3 epochs), cắt chuẩn L2 <= 1,50 ở F5, phủ mặt nạ kép SecAgg+ + chia mảnh Shamir M521 ở F6 rồi gửi vector 346,88 KB lên ở F7.",
       "Chặng 3/4 (F8 đến F10): Orchestrator cộng vector làm triệt tiêu cặp mặt nạ đôi (F8), thu mảnh Shamir giải cứu nếu TW Huế rớt mạng (F9), sau đó kiểm tra chuẩn tổng <= 4,50 (F10) để bắt kẻ trốn clip.",
       "Chặng 4/4 (F11 đến F14): Tạo ứng viên w_{t+1} (F11), đưa qua Cổng kiểm định độc lập 524 ảnh val (F12, chặn Backdoor nếu ASR > 5%), ký phát hành ML-DSA-65 tăng bộ đếm đơn điệu (F13), ghi Evidence & xóa RAM (F14)."
     ];
@@ -188,8 +188,8 @@
       '<g opacity="' + op("pillar1", 2) + '">' +
       '<rect x="374" y="130" width="308" height="60" rx="4" fill="' + C.paper + '" stroke="' + C.teal + '" stroke-width="1.5"/>' +
       '<text x="386" y="152" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="' + C.teal + '">[F7] Upload vector y_i đã phủ mặt nạ</text>' +
-      '<text x="386" y="171" font-size="11" fill="' + C.ink + '">Đúng 173,44 KB/node (không dãn nở bản mã)</text>' +
-      '<text x="386" y="185" font-size="10.5" fill="' + C.muted + '">Server chỉ thấy nhiễu (DLG SSIM 0,0275)</text>' +
+      '<text x="386" y="171" font-size="11" fill="' + C.ink + '">346,88 KB/node (8 byte mỗi tham số)</text>' +
+      '<text x="386" y="185" font-size="10.5" fill="' + C.muted + '">Server chỉ thấy nhiễu (DLG SSIM 0,0107)</text>' +
       '<line x1="320" y1="312" x2="372" y2="164" stroke="' + C.teal + '" stroke-width="1.8" marker-end="url(#arch-arr-teal)"/>' +
       '<line x1="682" y1="160" x2="732" y2="85" stroke="' + C.teal + '" stroke-width="1.8" marker-end="url(#arch-arr-teal)"/>' +
       '</g>' +
@@ -198,7 +198,7 @@
       '<rect x="374" y="204" width="308" height="58" rx="4" fill="' + C.paper + '" stroke="' + C.teal + '" stroke-width="1.4"/>' +
       '<text x="386" y="225" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="' + C.teal + '">[F9] Giải cứu Dropout (Shamir t=2, n=3)</text>' +
       '<text x="386" y="244" font-size="11" fill="' + C.ink + '">2 node sống gửi mảnh khóa (M521, 256-bit)</text>' +
-      '<text x="386" y="257" font-size="10.5" fill="' + C.muted + '">Unmask thực đo 0,82 đến 1,28 ms trên CPU</text>' +
+      '<text x="386" y="257" font-size="10.5" fill="' + C.muted + '">Unmask thực đo 0,94 đến 1,47 ms trên CPU</text>' +
       '<line x1="682" y1="232" x2="732" y2="112" stroke="' + C.teal + '" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arch-arr-teal)"/>' +
       '</g>' +
 

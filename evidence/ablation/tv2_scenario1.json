@@ -17,7 +17,7 @@
     "aggregator": "mean"
   },
   "data_source": "real",
-  "commit_hash": "2894eccc4fcea3be2397be4249065a3c50a7de1c",
+  "commit_hash": "2c176af9abe7431f1f33c43d950331fa1b2ec58c",
   "evaluation_set": "medmnist test split (624); ASR over 390 non-target images",
   "initial_test_clean_acc": 37.5,
   "rounds": [
@@ -46,7 +46,7 @@
       "version_monotonic": null,
       "test_clean_acc": 85.58,
       "test_asr": 3.85,
-      "duration_s": 4.39
+      "duration_s": 3.62
     },
     {
       "round_id": 2,
@@ -73,7 +73,7 @@
       "version_monotonic": null,
       "test_clean_acc": 84.78,
       "test_asr": 4.62,
-      "duration_s": 3.78
+      "duration_s": 3.44
     },
     {
       "round_id": 3,
@@ -100,7 +100,7 @@
       "version_monotonic": null,
       "test_clean_acc": 86.54,
       "test_asr": 4.36,
-      "duration_s": 4.21
+      "duration_s": 3.3
     },
     {
       "round_id": 4,
@@ -127,7 +127,7 @@
       "version_monotonic": null,
       "test_clean_acc": 85.1,
       "test_asr": 3.08,
-      "duration_s": 4.17
+      "duration_s": 3.26
     },
     {
       "round_id": 5,
@@ -154,7 +154,7 @@
       "version_monotonic": null,
       "test_clean_acc": 83.97,
       "test_asr": 2.31,
-      "duration_s": 5.03
+      "duration_s": 3.23
     },
     {
       "round_id": 6,
@@ -181,7 +181,7 @@
       "version_monotonic": null,
       "test_clean_acc": 85.42,
       "test_asr": 2.56,
-      "duration_s": 4.81
+      "duration_s": 3.17
     },
     {
       "round_id": 7,
@@ -208,7 +208,7 @@
       "version_monotonic": null,
       "test_clean_acc": 85.1,
       "test_asr": 2.82,
-      "duration_s": 4.58
+      "duration_s": 3.18
     },
     {
       "round_id": 8,
@@ -235,7 +235,7 @@
       "version_monotonic": null,
       "test_clean_acc": 83.49,
       "test_asr": 1.03,
-      "duration_s": 3.75
+      "duration_s": 3.25
     },
     {
       "round_id": 9,
@@ -262,7 +262,7 @@
       "version_monotonic": null,
       "test_clean_acc": 85.26,
       "test_asr": 2.05,
-      "duration_s": 4.13
+      "duration_s": 3.25
     },
     {
       "round_id": 10,
@@ -289,7 +289,7 @@
       "version_monotonic": null,
       "test_clean_acc": 83.33,
       "test_asr": 0.77,
-      "duration_s": 4.25
+      "duration_s": 3.21
     }
   ],
   "final_test_clean_acc": 83.33,
@@ -299,7 +299,7 @@
     "F12": 0,
     "aborted": 0
   },
-  "timestamp": "2026-12-07T06:46:46.822004+00:00",
+  "timestamp": "2027-01-01T03:41:51.468803+00:00",
   "checkpoints": {
     "final": "models\\scenarios\\scenario1.npy",
     "pre_final": "models\\scenarios\\scenario1_round09.npy"

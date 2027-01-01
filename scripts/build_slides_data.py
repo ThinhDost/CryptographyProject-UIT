@@ -136,8 +136,8 @@ def collect_slides_data(repo_root: Path) -> Dict[str, Any]:
             "ckks_expansion_ratio": "25x đến 30x",
             "ckks_cpu_latency_ms_min": 15000.0,
             "ckks_cpu_latency_ms_max": 20000.0,
-            "secagg_payload_kb": round(int(cfg.PARAM_VECTOR_BYTES) / 1024.0, 2),
-            "secagg_overhead_note": "< 3% (giữ nguyên 173,44 KB)",
+            "secagg_payload_kb": round(int(cfg.TOTAL_MODEL_PARAMS) * cfg.SECAGG_MODULUS_BITS / 8 / 1024.0, 2),
+            "secagg_overhead_note": "gấp 2 lần float32 (8 byte mỗi tham số, mod 2^64)",
         },
         "secagg_d3": {
             "source_file": "evidence/d3_secagg/corpus_d3_secagg.json",

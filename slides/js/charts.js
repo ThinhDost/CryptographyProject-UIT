@@ -35,9 +35,9 @@
     var cases = (data && data.secagg_d3 && data.secagg_d3.cases) || [];
     var allThree = cases.find(function (c) { return c.case === "all_three_clients"; });
     var dropAfter = cases.find(function (c) { return c.case === "drop_after_upload"; });
-    var unmaskAll = allThree ? allThree.unmask_duration_ms : 1.28;
-    var unmaskDrop = dropAfter ? dropAfter.unmask_duration_ms : 0.82;
-    var payloadKb = data && data.contract ? data.contract.param_vector_kb : 173.44;
+    var unmaskAll = allThree ? allThree.unmask_duration_ms : 0.94;
+    var unmaskDrop = dropAfter ? dropAfter.unmask_duration_ms : 1.47;
+    var payloadKb = data && data.he_reference_baseline ? data.he_reference_baseline.secagg_payload_kb : 346.88;
 
     if (view === "dropout_d3") {
       var rowsHtml = cases.map(function (c) {
@@ -82,8 +82,8 @@
       '<text x="832" y="81" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="' + C.crimson + '">~5.000 KB (25-30x)</text>' +
 
       '<text x="12" y="110" font-size="11.5" fill="' + C.teal + '" font-weight="700">SecAgg+ (Thực đo nhóm)</text>' +
-      '<rect x="230" y="96" width="22" height="22" rx="3" fill="' + C.teal + '"/>' +
-      '<text x="262" y="111" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="' + C.teal + '">' + fmtVi(payloadKb, 2) + ' KB (giữ nguyên vector, overhead &lt; 3%)</text>' +
+      '<rect x="230" y="96" width="41" height="22" rx="3" fill="' + C.teal + '"/>' +
+      '<text x="281" y="111" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="' + C.teal + '">' + fmtVi(payloadKb, 2) + ' KB (gấp 2 lần float32)</text>' +
 
       /* Metric 2: Unmask latency */
       '<line x1="12" y1="132" x2="948" y2="132" stroke="' + C.rule + '" stroke-width="1"/>' +
@@ -94,7 +94,7 @@
 
       '<text x="12" y="209" font-size="11.5" fill="' + C.teal + '" font-weight="700">SecAgg+ Unmask (D3)</text>' +
       '<rect x="230" y="195" width="8" height="22" rx="2" fill="' + C.teal + '"/>' +
-      '<text x="248" y="210" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="' + C.teal + '">' + fmtVi(unmaskDrop, 2) + ' - ' + fmtVi(unmaskAll, 2) + ' ms (nhanh hơn &gt; 10.000 lần trên CPU)</text>' +
+      '<text x="248" y="210" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="' + C.teal + '">' + fmtVi(unmaskAll, 2) + ' - ' + fmtVi(unmaskDrop, 2) + ' ms (nhanh hơn &gt; 10.000 lần trên CPU)</text>' +
       '</svg>';
 
     el.innerHTML = svg;
@@ -253,7 +253,7 @@
       var notes = {
         all: "Đối chiếu toàn cục: S1 và S2 cùng hội tụ 83,33% (SecAgg+ và Dropout không làm giảm độ chính xác). S3 sập ở vòng 10 (ASR 100%). S4 chặn đứng cả 4 lần tấn công (3 lần F12 + 1 lần F10), chốt Clean Acc 84,29% và ASR 1,79%.",
         scenario_1: "S1 (Plain FL): Đạt Clean Acc 83,33%, nhưng gradient bản rõ bị đảo ngược ảnh X-quang tới SSIM 0,9429.",
-        scenario_2: "S2 (SecAgg+ & Dropout): Giữ đúng 83,33% giống hệt S1 dù TW Huế rớt mạng sau upload; DLG sập xuống SSIM 0,0275.",
+        scenario_2: "S2 (SecAgg+ & Dropout): Giữ đúng 83,33% giống hệt S1 dù TW Huế rớt mạng sau upload; DLG sập xuống SSIM 0,0107.",
         scenario_3: "S3 (SecAgg+ bị Backdoor, không phòng vệ): Server bị mù trước vector mã hóa nên vòng 10 bị TW Huế kéo Clean Acc sập còn 68,11% và ASR vọt lên 100,0%.",
         scenario_4: "S4 (Toàn kiến trúc đề xuất): F12 bác bỏ các vòng 2, 5, 8 (giữ trạng thái sạch), F10 bác bỏ vòng 10 do vượt trần chuẩn tổng 4,50 -> kết thúc với Clean Acc 84,29% và ASR chỉ 1,79%."
       };
@@ -269,7 +269,7 @@
       { label: "Plain FL (Init, InvertingGradients)", val: dlg ? dlg.A_plain_init_InvertingGradients.ssim_mean : 0.9429, color: C.crimson },
       { label: "Plain FL (Trained, InvertingGradients)", val: dlg ? dlg.B_plain_trained_InvertingGradients.ssim_mean : 0.9266, color: C.crimson },
       { label: "Tổng 3 bệnh viện sau Unmask (Case D)", val: dlg ? dlg.D_secagg_aggregate_of_3_InvertingGradients.ssim_mean : 0.4149, color: C.ochre },
-      { label: "SecAgg+ Masked Upload (Case C)", val: dlg ? dlg.C_secagg_masked_upload_InvertingGradients.ssim_mean : 0.0275, color: C.teal }
+      { label: "SecAgg+ Masked Upload (Case C)", val: dlg ? dlg.C_secagg_masked_upload_InvertingGradients.ssim_mean : 0.0107, color: C.teal }
     ];
 
     var bars = items.map(function (it, idx) {

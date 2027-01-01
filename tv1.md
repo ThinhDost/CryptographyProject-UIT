@@ -35,7 +35,7 @@ tests/
 | File | Chức năng chính |
 |------|-----------------|
 | `shamir_math.py` | Chia/khôi phục bí mật bằng Shamir (t=2, n=3) trên trường Z_p với p = 2³¹ − 1. Có Extended GCD, nghịch đảo modular, nội suy Lagrange tại x=0. |
-| `prg.py` | Mở rộng seed thành vector float32 (44.400 chiều) bằng AES-256-CTR. Xác định (deterministic) nên `PRG(s) − PRG(s) = 0.0` chính xác. Có context manager để zeroize bộ nhớ. Dùng được với NumPy và PyTorch. |
+| `prg.py` | Mở rộng seed thành vector 44.400 chiều bằng AES-256-CTR. Mặt nạ SecAgg+ dùng `generate_uint64_array()` (số nguyên đều trên $[0, 2^{64})$); bản float32 chỉ giữ cho các kiểm thử cũ. Xác định (deterministic) nên `PRG(s) − PRG(s) = 0.0` chính xác. Có context manager để zeroize bộ nhớ. Dùng được với NumPy và PyTorch. |
 | `pairwise_masking.py` | Lớp `SecAggMasker`: sinh khóa X25519, tính ECDH, dẫn xuất pairwise seed, sinh self-seed, tạo masked vector, tạo Shamir shares để khôi phục khi có client rớt mạng. |
 | `server.py` | `SecAggServer` (cộng gộp, khôi phục seed, kiểm tra norm, cập nhật model, zeroize), `ClientState`, `RoundManifest`, `SecAggRoundResult`. |
 | `strategy/__init__.py` | `SecAggPlusStrategy` kế thừa `flwr.server.strategy.FedAvg`; `SecAggConfig`; hàm factory `create_secagg_strategy()` có các hook cho TV3. |
@@ -62,7 +62,7 @@ TV2 **bắt buộc** trả về `FitRes.metrics` đúng định dạng sau để
 ```python
 {
     "client_id": "hospital_bach_mai",          # khớp cấu hình HOSPITAL_CLIENTS
-    "masked_vector_hex": masked_vector.tobytes().hex(),   # bytes float64
+    "masked_vector_hex": masked_vector.tobytes().hex(),   # bytes uint64 little-endian, mod 2^64
     "self_seed_shares": [{"x": 1, "y": ...}, {"x": 2, "y": ...}, {"x": 3, "y": ...}],
     "pairwise_seed_shares": {
         "2": [{"x": 1, "y": ...}, {"x": 2, "y": ...}, {"x": 3, "y": ...}],  # shares của s_12
@@ -146,7 +146,7 @@ def evidence_recorder_fn(evidence: Dict[str, Any]) -> None:
 
 ### 3.2. `prg.py` – PRG dựa trên AES-256-CTR
 
-- **Ý tưởng**: biến một seed ngắn thành chuỗi giả ngẫu nhiên dài (44.400 số float32) để làm mask.
+- **Ý tưởng**: biến một seed ngắn thành chuỗi giả ngẫu nhiên dài (44.400 số nguyên uint64) để làm mask.
 - **Tính chất quan trọng**: cùng seed → cùng output, nên hai client dùng chung seed s_ij sinh ra mask giống hệt nhau, cộng rồi trừ sẽ triệt tiêu chính xác (0.0).
 - **Chi tiết kỹ thuật**: nonce = khối 0 để giữ tính xác định; khóa AES-256 được dẫn xuất từ seed qua SHA-256 với tiền tố domain separation (`SecAggPlus:ZpSeed:AES256Key:`).
 - **Zeroize**: xóa seed/khóa khỏi bộ nhớ sau khi dùng.
@@ -159,9 +159,9 @@ def evidence_recorder_fn(evidence: Dict[str, Any]) -> None:
 - **Self-seed** bᵢ: số ngẫu nhiên trong Z_p, bảo vệ trường hợp server bị "lừa" rằng một client đã rớt.
 - **Công thức masked vector**:
 
-  yᵢ = Δᵢ + Σ_{j>i} PRG(s_ij) − Σ_{j<i} PRG(s_ji) + PRG(bᵢ)
+  yᵢ = round(Δᵢ·2^44) + Σ_{j>i} PRG(s_ij) − Σ_{j<i} PRG(s_ji) + PRG(bᵢ)   (mod 2^64)
 
-- **Triệt tiêu**: Σ yᵢ = Σ Δᵢ + Σ PRG(bᵢ) (các mask cặp tự mất đi). Server khôi phục bᵢ từ Shamir shares của người sống sót rồi trừ PRG(bᵢ).
+- **Triệt tiêu**: Σ yᵢ = Σ Δᵢ + Σ PRG(bᵢ) (các mask cặp tự mất đi). Server khôi phục bᵢ từ Shamir shares của người sống sót rồi trừ PRG(bᵢ) mod 2^64, cuối cùng giải mã một lần bằng cách chia 2^44.
 - **Dropout**: nếu client k rớt, các client còn lại đưa shares của s_ik để server khôi phục và gỡ mask tương ứng.
 - **Nguồn**: Bonawitz et al., CCS 2017 (SecAgg) và Bell et al. (SecAgg+).
 

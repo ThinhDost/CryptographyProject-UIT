@@ -14,14 +14,16 @@ Mỗi client $i$ tạo cặp khóa X25519 và tính seed đối xứng cho peer 
 \end{equation}
 Seed self-mask $b_i$ được sinh bằng CSPRNG 256 bit. Cả $b_i$ và $s_{ij}$ được chia
 bằng Shamir $(t,n)=(2,3)$ trên cùng trường lớn. AES-256-CTR mở rộng seed thành vector
-mặt nạ có 44.400 phần tử. Với cohort $U$, client gửi
+mặt nạ gồm 44.400 số nguyên 64 bit phân bố đều. Cập nhật được mã hóa dấu phẩy tĩnh
+$q_i=\operatorname{round}(2^{44}\Delta_i)$. Với cohort $U$, client gửi
 \begin{equation}
-  y_i=\Delta_i+\operatorname{PRG}(b_i)
+  y_i=q_i+\operatorname{PRG}(b_i)
       +\sum_{j>i,\,j\in U}\operatorname{PRG}(s_{ij})
-      -\sum_{j<i,\,j\in U}\operatorname{PRG}(s_{ji}).
+      -\sum_{j<i,\,j\in U}\operatorname{PRG}(s_{ji}) \pmod{2^{64}}.
 \end{equation}
 Khi đủ các client upload, các pairwise mask triệt tiêu theo từng cặp. Self-mask được
-khôi phục từ hai share sau F9; server chỉ có thể tính tổng sau khi đã mở đúng giai đoạn.
+khôi phục từ hai share sau F9; server chỉ có thể tính tổng sau khi đã mở đúng giai đoạn, rồi chia cho $2^{44}$ để
+đổi về số thực.
 
 \subsection{Dropout và điều kiện dừng}
 

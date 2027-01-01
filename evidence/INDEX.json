@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-29T14:07:51.774032+00:00",
-  "git_commit": "cc74059",
+  "generated_at": "2027-01-01T03:43:53.002881+00:00",
+  "git_commit": "2c176af",
   "audit_passed": true,
   "summary": {
     "total_corpora": 6,
@@ -651,7 +651,7 @@
       "files": [
         {
           "path": "d3_secagg/corpus_d3_secagg.json",
-          "sha256": "4299900eed9b6835049d0959f13d39c282ec4cc6337ce98c4a8e7add216239ce",
+          "sha256": "6b4e43a2b112834456ec4531ef5e0134e291836963364bea9ab4f1b693c06e88",
           "size_bytes": 4491,
           "valid": true,
           "hash_chain_status": "UNHASHED",
@@ -738,8 +738,8 @@
         },
         {
           "path": "d6_privacy_attacks/tv2_dlg_study.json",
-          "sha256": "2bd547fee9c4a47c90c67248da6704f07afe5a6697028663167e25e3bac017e9",
-          "size_bytes": 20104,
+          "sha256": "fa7e819a86982fa3af1f1825f02c95c966a61dad6f43f08a996ecd49672aeb70",
+          "size_bytes": 20112,
           "valid": true,
           "hash_chain_status": "UNHASHED",
           "record_count": 1,
