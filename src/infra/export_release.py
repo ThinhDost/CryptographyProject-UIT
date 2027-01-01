@@ -24,9 +24,9 @@ def export_release(registry: Path, destination: Path, public_key: bytes) -> None
     write_bundle(destination, model, envelope)
 
 
-def write_bundle(destination: Path, model: bytes, envelope: dict) -> None:
+def write_bundle(destination: Path, model: bytes, envelope: dict, *, replace: bool = False) -> None:
     """Công bố cả hai tệp cùng lúc sau khi việc kiểm tra hoàn tất."""
-    if destination.exists():
+    if destination.exists() and not replace:
         raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as stage:
@@ -34,6 +34,9 @@ def write_bundle(destination: Path, model: bytes, envelope: dict) -> None:
         bundle.mkdir()
         (bundle / "model.bin").write_bytes(model)
         (bundle / "release.json").write_text(json.dumps(envelope, indent=2), encoding="utf-8")
+        # Ngắt đúng giữa hai lần đổi tên thì dùng export_release để xuất lại từ SQLite.
+        if destination.exists():
+            destination.rename(Path(stage) / "previous")
         bundle.rename(destination)
 
 

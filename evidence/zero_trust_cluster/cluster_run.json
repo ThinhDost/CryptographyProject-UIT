@@ -1,0 +1,142 @@
+{
+  "description": "Ba vòng huấn luyện thật trên cụm docker/compose.zero_trust.yml (một máy, 10 container)",
+  "date": "2027-01-01",
+  "envoy_image": "envoyproxy/envoy:v1.31-latest",
+  "tls": "TLSv1.3 TLS_AES_256_GCM_SHA384",
+  "flower_duration_s": 69.28,
+  "rounds": [
+    {
+      "round": 1,
+      "aggregate_norm": 2.698065900902852,
+      "decision": "REJECT",
+      "validation_clean_accuracy": 0.9205426356589147,
+      "validation_asr": 0.05774278215223097,
+      "version_after": 1
+    },
+    {
+      "round": 2,
+      "aggregate_norm": 2.7114586213977474,
+      "decision": "ADMIT",
+      "validation_clean_accuracy": 0.9205426356589147,
+      "validation_asr": 0.013123359580052493,
+      "version_after": 2
+    },
+    {
+      "round": 3,
+      "aggregate_norm": 3.550858302169681,
+      "decision": "ADMIT",
+      "validation_clean_accuracy": 0.9554263565891473,
+      "validation_asr": 0.028871391076115485,
+      "version_after": 3
+    }
+  ],
+  "releases": [
+    {
+      "version": 2,
+      "signature_bytes": 3309,
+      "model_hash": "9df8e1319ab23b81fcb9a3c0d536ca5a6ea766949eef022731b1afe62deb760f"
+    },
+    {
+      "version": 3,
+      "signature_bytes": 3309,
+      "model_hash": "d984b15a1b2cab04367504baa787d256834f44d3027801006bc257dac354e5aa"
+    }
+  ],
+  "hospital_downloads_via_gateway_8444": [
+    {
+      "client_id": "hospital_bach_mai",
+      "version_monotonic": 3,
+      "model_hash": "d984b15a1b2cab04367504baa787d256834f44d3027801006bc257dac354e5aa",
+      "mtls_enabled": true
+    },
+    {
+      "client_id": "hospital_cho_ray",
+      "version_monotonic": 3,
+      "model_hash": "d984b15a1b2cab04367504baa787d256834f44d3027801006bc257dac354e5aa",
+      "mtls_enabled": true
+    },
+    {
+      "client_id": "hospital_hue",
+      "version_monotonic": 3,
+      "model_hash": "d984b15a1b2cab04367504baa787d256834f44d3027801006bc257dac354e5aa",
+      "mtls_enabled": true
+    }
+  ],
+  "access_probes": [
+    {
+      "test": "chung thu Bach Mai -> 8443",
+      "expected": "cho qua",
+      "passed": true,
+      "detail": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+    },
+    {
+      "test": "chung thu Bach Mai -> 8444",
+      "expected": "cho qua",
+      "passed": true,
+      "detail": "HTTP 200 6877 byte"
+    },
+    {
+      "test": "khong co chung thu -> 8443",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: TLSV13_ALERT_CERTIFICATE_REQUIRED] tlsv13 alert certificate required (_ssl.c:2588)"
+    },
+    {
+      "test": "khong co chung thu -> 8444",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: TLSV13_ALERT_CERTIFICATE_REQUIRED] tlsv13 alert certificate required (_ssl.c:2588)"
+    },
+    {
+      "test": "CA gia, ten Bach Mai -> 8443",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2588)"
+    },
+    {
+      "test": "CA gia, ten Bach Mai -> 8444",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2588)"
+    },
+    {
+      "test": "CA that, sai vai tro (srv/release) -> 8443",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] ssl/tls alert certificate unknown (_ssl.c:2588)"
+    },
+    {
+      "test": "CA that, sai vai tro (srv/release) -> 8444",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] ssl/tls alert certificate unknown (_ssl.c:2588)"
+    },
+    {
+      "test": "TLS 1.2 voi chung thu dung -> 8443",
+      "expected": "chan",
+      "passed": true,
+      "detail": "SSLError: [SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol version (_ssl.c:1017)"
+    },
+    {
+      "test": "di thang flower-server:8080, bo qua gateway",
+      "expected": "chan",
+      "passed": true,
+      "detail": "gaierror: [Errno -3] Temporary failure in name resolution"
+    },
+    {
+      "test": "di thang release-server:8081, bo qua gateway",
+      "expected": "chan",
+      "passed": true,
+      "detail": "gaierror: [Errno -3] Temporary failure in name resolution"
+    }
+  ],
+  "direct_ip_bypass": {
+    "flower-server:8080": "timeout",
+    "flower-server:8085": "timeout",
+    "release-server:8081": "timeout"
+  },
+  "limitations": [
+    "Chạy trên một máy, không phải nhiều máy",
+    "Compose gắn tệp KEK từ đĩa máy chủ (9p bind mount), không phải tmpfs"
+  ]
+}

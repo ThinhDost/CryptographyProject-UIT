@@ -242,7 +242,7 @@
     <div class="diagram-container">
       <svg id="arch-svg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mtls-zero-trust-architecture-title mtls-zero-trust-architecture-desc">
         <title id="mtls-zero-trust-architecture-title">Kiến trúc Zero-Trust mTLS SPIFFE và Secure Storage</title>
-        <desc id="mtls-zero-trust-architecture-desc">Sơ đồ ba vùng tin cậy cho liên minh 3 bệnh viện kết nối qua Envoy mTLS Gateway dùng chứng thư SPIFFE X.509-SVID tới Trung tâm Y tế nội bộ, chặn máy lạ trước biên và tách KEK trên Docker Secret tmpfs khỏi kho lưu trữ mã hóa.</desc>
+        <desc id="mtls-zero-trust-architecture-desc">Sơ đồ ba vùng tin cậy cho liên minh 3 bệnh viện kết nối qua Envoy mTLS Gateway dùng chứng thư SPIFFE X.509-SVID tới Trung tâm Y tế nội bộ, chặn máy lạ trước biên và tách KEK trong Docker Secret khỏi kho lưu trữ mã hóa.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#3d4f72"/>
@@ -345,8 +345,8 @@
           <text x="736" y="422" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MTLS :8081</text>
         </g>
 
-        <!-- 9. Docker Secret (tmpfs) -> Flower Server (Out-of-Band KEK in RAM) -->
-        <g data-tip="edge-kek" tabindex="0" role="button" aria-label="Nạp KEK từ Docker Secret tmpfs vào Flower Server">
+        <!-- 9. Docker Secret -> Flower Server (Out-of-Band KEK in RAM) -->
+        <g data-tip="edge-kek" tabindex="0" role="button" aria-label="Nạp KEK từ Docker Secret vào Flower Server">
           <line class="edge-stroke" x1="1048" y1="196" x2="972" y2="196" stroke="#1b4f9c" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
           <rect class="label-bg" x="984" y="168" width="52" height="20" rx="2" fill="#f4f7fb"/>
           <text x="1010" y="182" fill="#1b4f9c" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">KEK</text>
@@ -441,14 +441,14 @@
           <text x="884" y="476" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">model.bin · :8081</text>
         </g>
 
-        <!-- N7: Docker Secret (tmpfs RAM) -->
-        <g data-tip="node-secret" tabindex="0" role="button" aria-label="Docker Secret tmpfs RAM">
+        <!-- N7: Docker Secret -->
+        <g data-tip="node-secret" tabindex="0" role="button" aria-label="Docker Secret">
           <rect x="1048" y="144" width="176" height="104" rx="6" fill="#f4f7fb"/>
           <rect class="box-main" x="1048" y="144" width="176" height="104" rx="6" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
           <rect x="1056" y="152" width="56" height="16" rx="2" fill="transparent" stroke="rgba(61,79,114,0.45)" stroke-width="0.8"/>
           <text x="1084" y="163" fill="#3d4f72" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SECRET</text>
           <text x="1136" y="192" fill="#1a2744" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Docker Secret</text>
-          <text x="1136" y="216" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tmpfs RAM (0400)</text>
+          <text x="1136" y="216" fill="#3d4f72" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/run/secrets (ro)</text>
           <text x="1136" y="236" fill="#4a6285" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Scrypt → KEK 256b</text>
         </g>
 
@@ -467,7 +467,7 @@
         <!-- Editorial callouts -->
         <text x="540" y="496" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Chặn tại TLS handshake</text>
         <text x="540" y="516" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">trước khi vào mạng kín</text>
-        <text x="1010" y="580" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KEK chỉ sống trên tmpfs RAM; zeroize sau khi ký</text>
+        <text x="1010" y="580" fill="#4a6285" font-size="14" font-style="italic" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KEK dẫn xuất trong RAM; zeroize sau khi ký</text>
 
         <!-- ================================================================ -->
         <!-- LAYER 4: HORIZONTAL LEGEND STRIP AT BOTTOM                       -->
@@ -614,12 +614,12 @@
         },
         'node-secret': {
           tag: 'KÊNH RIÊNG · OUT-OF-BAND',
-          title: 'Docker Secret (tmpfs RAM)',
+          title: 'Docker Secret',
           points: [
-            ['Cơ chế:', 'Docker gắn bí mật nguồn vào /run/secrets/fl_kek nằm hoàn toàn trên RAM ảo (tmpfs, quyền 0400) — chỉ duy nhất Flower Server thấy.'],
-            ['Vai trò:', 'Hàm Scrypt KDF dẫn xuất KEK 256-bit trên RAM để giải mã signing.key.enc. Tắt container là tmpfs tự xóa sạch.']
+            ['Cơ chế:', 'Docker gắn bí mật nguồn vào /run/secrets/fl_kek ở chế độ chỉ đọc — chỉ duy nhất Flower Server thấy. Với Compose, tệp này gắn từ đĩa máy chủ; chỉ Swarm mới dùng tmpfs.'],
+            ['Vai trò:', 'Hàm Scrypt KDF dẫn xuất KEK 256-bit trên RAM để giải mã signing.key.enc. Tệp bí mật phải để tách khỏi signing.key.enc.']
           ],
-          code: '/run/secrets/fl_kek (tmpfs, 0400) → Scrypt → KEK 256-bit'
+          code: '/run/secrets/fl_kek (ro) → Scrypt → KEK 256-bit'
         },
         'node-storage': {
           tag: 'CHỐT TRỌNG YẾU 2 · AT-REST',
@@ -708,7 +708,7 @@
           tag: 'KÊNH RIÊNG · RAM ONLY',
           title: 'Nạp KEK từ Docker Secret vào Flower Server',
           points: [
-            ['Hoạt động:', 'Đọc /run/secrets/fl_kek trên tmpfs RAM → Scrypt sinh KEK 256-bit → giải mã signing.key.enc trong RAM để ký F2/F13.'],
+            ['Hoạt động:', 'Đọc /run/secrets/fl_kek → Scrypt sinh KEK 256-bit → giải mã signing.key.enc trong RAM để ký F2/F13.'],
             ['Bảo vệ:', 'Sau khi ký xong gọi zeroize() xóa sạch buffer khóa. KEK tách khỏi ổ đĩa dữ liệu (Out-of-Band).']
           ],
           code: 'Disk (signing.key.enc) + RAM (KEK) → Sign → Zeroize'

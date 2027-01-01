@@ -73,7 +73,7 @@ Chỉ tập **train (4.708 ảnh)** được chia cho bệnh viện; tập **val
 ### 2.2. Kiến trúc Zero-Trust (mTLS 1.3 + SPIFFE + KEK Envelope Encryption + Hash-Chain)
 Bổ sung trên nền tảng SecAgg+ và ML-DSA-65, hạ tầng Zero-Trust mức 1 đã được hiện thực hóa và kiểm thử tự động trong `tests/test_zero_trust_security.py`:
 - **SPIFFE X.509-SVID PKI (`src/pqc/spiffe_ca.py`):** Cấp chứng thư ngắn hạn gắn định danh `spiffe://fl.uit/bv/{bach-mai,cho-ray,tw-hue}`, `spiffe://fl.uit/gw/envoy`, `spiffe://fl.uit/srv/{flower,release}`.
-- **Two-Hop mTLS 1.3 (`docker/compose.zero_trust.yml`, `docker/envoy/*.yaml`, `src/infra/release_server.py`, `src/infra/release_client.py`):** Envoy Gateway đứng giữa `consortium_net` và `internal_backend` (`internal: true`), xác thực chéo TLS 1.3 + kiểm tra SPIFFE URI allowlist; chứng minh thực tế trên `release_server` cục bộ chặn hoàn toàn client không chứng thư, CA lạ, và SPIFFE ID ngoài danh sách.
+- **Two-Hop mTLS 1.3 (`docker/compose.zero_trust.yml`, `docker/envoy/*.yaml`, `src/infra/release_server.py`, `src/infra/release_client.py`):** Envoy Gateway đứng giữa `consortium_net` và `internal_backend` (`internal: true`), xác thực chéo TLS 1.3 + kiểm tra SPIFFE URI allowlist; cụm đã chạy đủ ba vòng huấn luyện trên một máy, chặn client không chứng thư, CA lạ, SPIFFE ID ngoài danh sách và TLS 1.2 (`evidence/zero_trust_cluster/cluster_run.json`).
 - **Secure Storage & KEK (`src/pqc/keystore.py`, `src/pqc/provision.py`, `src/pqc/provenance.py`):** Khóa ký ML-DSA-65 được mã hóa trên đĩa thành `signing.key.enc` bằng **AES-256-GCM** với KEK 256-bit dẫn xuất qua **Scrypt** từ bí mật tách biệt ngoài repo (`/run/secrets/fl_kek`), mở khóa trong RAM khi ký và ghi đè zeroize sau khi dùng; hỗ trợ mã hóa BLOB SQLite và chuỗi băm kiểm toán SHA-256 có neo ký ML-DSA-65 (`src/infra/corpus_recorder.py`).
 
 ---
@@ -176,7 +176,11 @@ python scripts/prepare_zero_trust_run.py --out checkpoint/zt-run --kek-secret C:
 $env:ZT_RUN = (Resolve-Path .\checkpoint\zt-run).Path
 $env:FL_KEK_FILE = "C:\secrets\fl_kek.secret"
 docker compose -f docker/compose.zero_trust.yml up --build
+
+# 3. Dừng và xóa kho phát hành cũ trước lần chạy sau (chứng thư chỉ có hạn 24 giờ)
+docker compose -f docker/compose.zero_trust.yml down -v
 ```
+Cần thêm `initial.npy`, `reference.npy`, `heldout.npz` trong `checkpoint/zt-run/server-inputs` (hoặc truyền `--inputs-from`). Với Docker Compose, tệp KEK được gắn từ đĩa máy chủ; chỉ Docker Swarm mới đặt secret trên tmpfs.
 
 ---
 
