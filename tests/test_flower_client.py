@@ -83,7 +83,7 @@ def drive_round(server, clients, sk, round_id, tamper=None, drop=None):
             server.report_client_dropout(i)
             continue
         assert_scalars(m)
-        y = np.frombuffer(bytes.fromhex(m["masked_vector_hex"]), dtype=np.float64)
+        y = np.frombuffer(bytes.fromhex(m["masked_vector_hex"]), dtype="<u8").astype(np.uint64)
         server.receive_masked_update(i, y, m["delta_norm"], json.loads(m["masking_cohort_json"]))
         deltas[i] = c.last_delta
     contributors = sorted(deltas)

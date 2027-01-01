@@ -57,6 +57,22 @@ class TestCryptographicPRG(unittest.TestCase):
         max_error = float(np.max(np.abs(diff)))
         self.assertEqual(max_error, 0.0, "Identical masks must cancel out with absolute 0.0 error")
 
+    def test_uint64_deterministic_shape_and_dtype(self):
+        arr = CryptographicPRG(42).generate_uint64_array()
+        self.assertEqual(arr.shape, (TOTAL_MODEL_PARAMS,))
+        self.assertEqual(arr.dtype, np.uint64)
+        np.testing.assert_array_equal(arr, CryptographicPRG(42).generate_uint64_array())
+        self.assertFalse(np.array_equal(arr, CryptographicPRG(43).generate_uint64_array()))
+        with self.assertRaises(ValueError):
+            CryptographicPRG(42).generate_uint64_array(0)
+
+    def test_uint64_covers_the_whole_ring_uniformly(self):
+        unit = CryptographicPRG(7).generate_uint64_array() / 2.0**64
+        self.assertAlmostEqual(unit.mean(), 0.5, delta=0.02)
+        self.assertAlmostEqual(unit.std(), 12**-0.5, delta=0.01)
+        self.assertLess(unit.min(), 0.01)
+        self.assertGreater(unit.max(), 0.99)
+
     def test_zeroize_bytes(self):
         buf = bytearray(b"\xff" * 32)
         zeroize_bytes(buf)

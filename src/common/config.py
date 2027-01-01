@@ -27,6 +27,13 @@ NUM_CLIENTS_N = 3
 PRG_KEY_BYTES = 32  # AES-256 key size
 PRG_NONCE_BYTES = 16
 
+# SecAgg+ modular masking over Z_{2^64} (Bonawitz et al., CCS 2017): updates are
+# fixed-point encoded, then masked with uniform uint64 values that wrap around.
+SECAGG_MODULUS_BITS = 64
+# 2^44 keeps rounding (2^-45) far below float32 resolution, so SecAgg+ reproduces plain
+# averaging; the signed range is still +/- 524,288 per parameter. 2^28 measurably moved S2/S3.
+SECAGG_QUANTIZATION_SCALE = 2**44
+
 # ==============================================================================
 # 2. MACHINE LEARNING & DATASET CONSTANTS (TV2 Lead)
 # ==============================================================================

@@ -13,13 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-from src.crypto.pairwise_masking import SecAggMasker
+from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
 from src.crypto.prg import CryptographicPRG
 
 TOTAL_MODEL_PARAMS = 44400      # Vector 44.400 tham số
 L2_NORM_CLIPPING_BOUND = 1.50   # F5: C = 1.5
 CLIENT_NAMES = {1: "Bạch Mai", 2: "Chợ Rẫy", 3: "TW Huế"}
-TOLERANCE = 1e-6                # compute_masked_vector trả về float64 nên sai số rất nhỏ
+TOLERANCE = 1e-6                # sai số chỉ còn do làm tròn dấu phẩy tĩnh
 
 
 def clip_l2_norm(delta: np.ndarray, clipping_bound: float = L2_NORM_CLIPPING_BOUND) -> np.ndarray:
@@ -33,7 +33,7 @@ def clip_l2_norm(delta: np.ndarray, clipping_bound: float = L2_NORM_CLIPPING_BOU
 def self_mask_from_seed(self_seed: int) -> np.ndarray:
     """PRG(b_i) — mask mà server phải trừ ra sau khi khôi phục b_i."""
     with CryptographicPRG(self_seed) as prg:
-        return prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+        return prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
 
 
 def run_integration_demo():
@@ -88,8 +88,8 @@ def run_integration_demo():
     print(f"  -> dtype y_i: {masked_vectors[1].dtype}, shape: {masked_vectors[1].shape}")
 
     # BƯỚC 4: Server cộng gộp Y = Σ y_i (mask cặp tự triệt tiêu)
-    print("\n[BƯỚC 4] Server cộng Y = Σ y_i")
-    Y_aggregated = sum(v.astype(np.float64) for v in masked_vectors.values())
+    print("\n[BƯỚC 4] Server cộng Y = Σ y_i (mod 2^64)")
+    Y_aggregated = sum(masked_vectors.values(), np.zeros(TOTAL_MODEL_PARAMS, dtype=np.uint64))
 
     # Kiểm tra: Y - Σ PRG(b_i) phải bằng tổng tham chiếu
     # BƯỚC 5: Gỡ self-mask. Server thật khôi phục b_i từ Shamir shares;
@@ -101,12 +101,12 @@ def run_integration_demo():
 
     # BƯỚC 6: Đối chiếu
     print("\n" + "-" * 75)
-    err = np.abs(unmasked_sum - reference_sum)
+    err = np.abs(dequantize_from_uint64(unmasked_sum) - reference_sum)
     print(f"  - Sai số lớn nhất  : {err.max():.8e}")
     print(f"  - Sai số trung bình: {err.mean():.8e}")
 
     # Đối chứng: nếu KHÔNG trừ self-mask thì tổng phải lệch rõ rệt
-    err_no_unmask = np.abs(Y_aggregated - reference_sum).max()
+    err_no_unmask = np.abs(dequantize_from_uint64(Y_aggregated) - reference_sum).max()
     print(f"  - Sai số nếu chưa gỡ self-mask: {err_no_unmask:.4f} (phải lớn)")
 
     if err.max() < TOLERANCE:

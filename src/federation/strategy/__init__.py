@@ -449,8 +449,8 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
             try:
                 masked = np.frombuffer(
                     bytes.fromhex(str(fit_res.metrics["masked_vector_hex"])),
-                    dtype=np.float64,
-                )
+                    dtype="<u8",
+                ).astype(np.uint64)
                 cohort_raw = fit_res.metrics.get("masking_cohort_json", "[]")
                 cohort = json.loads(cohort_raw) if isinstance(cohort_raw, str) else cohort_raw
                 delta_norm = float(fit_res.metrics.get("delta_norm", 0.0))
@@ -739,7 +739,7 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                 continue
 
             # Reconstruct masked vector from hex
-            masked_vector = np.frombuffer(bytes.fromhex(masked_vector_hex), dtype=np.float64)
+            masked_vector = np.frombuffer(bytes.fromhex(masked_vector_hex), dtype="<u8").astype(np.uint64)
 
             # Register only y_i during MaskedCollection (F7).
             self.secagg_server.receive_masked_update(

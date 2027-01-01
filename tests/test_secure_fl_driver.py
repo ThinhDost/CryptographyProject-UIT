@@ -56,13 +56,15 @@ def test_initial_model_identical_across_scenarios(plain, cohort):
 
 def test_server_only_sees_masked_vectors(cohort):
     """y_i must not reveal Delta_i: the mask dominates the update and is uncorrelated with it."""
-    from src.crypto.pairwise_masking import SecAggMasker
+    from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
     maskers = {i: SecAggMasker(client_idx=i) for i in (1, 2, 3)}
     pks = {i: m.pk_bytes for i, m in maskers.items()}
     for m in maskers.values():
         m.establish_pairwise_seeds(pks)
     delta = (np.random.default_rng(0).standard_normal(44400) * 0.003).astype(np.float32)
     y = maskers[1].compute_masked_vector(delta, [1, 2, 3])
+    assert y.dtype == np.uint64
+    y = dequantize_from_uint64(y)
     assert np.linalg.norm(y - delta) > 100 * np.linalg.norm(delta)
     assert abs(np.corrcoef(y, delta)[0, 1]) < 0.05
 

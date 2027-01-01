@@ -31,6 +31,7 @@ from src.common.config import (
     L2_NORM_CLIPPING_BOUND,
     HOSPITAL_CLIENTS,
 )
+from src.crypto.pairwise_masking import dequantize_from_uint64
 from src.crypto.shamir_math import ShamirMath, ShamirShare
 from src.crypto.prg import CryptographicPRG, zeroize_bytes
 from src.federation._compat.gate_compat import CHECK_AGGREGATE_SOURCE, check_aggregate
@@ -248,7 +249,7 @@ class SecAggServer:
 
         Args:
             client_idx: Client index (1, 2, or 3).
-            masked_vector: y_i = masked Delta_i (float64, shape 44,400).
+            masked_vector: y_i = masked Delta_i in Z_{2^64} (uint64, shape 44,400).
             delta_norm: L2 norm of original Delta_i (for verification).
             masking_cohort: Public peer set used when constructing ``y_i``.
         """
@@ -261,14 +262,14 @@ class SecAggServer:
 
         if masked_vector.shape != (self.param_dimension,):
             raise ValueError(f"Masked vector shape mismatch: expected ({self.param_dimension},), got {masked_vector.shape}")
-        if masked_vector.dtype != np.float64:
-            masked_vector = masked_vector.astype(np.float64)
+        if masked_vector.dtype != np.uint64:
+            raise TypeError(f"Masked vector must be np.uint64, got {masked_vector.dtype}")
 
         cohort = tuple(sorted(set(masking_cohort or self.active_cohort)))
         if client_idx not in cohort or not cohort or any(idx not in self.clients for idx in cohort):
             raise ValueError("masking_cohort must contain valid client indices including the sender")
 
-        self.clients[client_idx].masked_vector = masked_vector
+        self.clients[client_idx].masked_vector = masked_vector.copy()
         self.clients[client_idx].masking_cohort = cohort
         self.clients[client_idx].delta_norm = delta_norm
 
@@ -474,13 +475,13 @@ class SecAggServer:
 
         # Step 1: Sum uploaded masked vectors (F8 - Secure Aggregation).
         # A client that dropped after F7 remains in this sum.
-        # y_i are float64, sum maintains precision
-        Y = np.zeros(self.param_dimension, dtype=np.float64)
+        # uint64 array arithmetic wraps around, which is exactly the sum mod 2^64.
+        Y_mod = np.zeros(self.param_dimension, dtype=np.uint64)
         for idx in contributing_clients:
             client = self.clients[idx]
             if client.masked_vector is None:
                 raise RuntimeError(f"Missing masked vector from client {idx}")
-            Y += client.masked_vector
+            Y_mod += client.masked_vector
 
         try:
             # Step 2: Recover and subtract self-masks for every uploaded vector.
@@ -488,12 +489,11 @@ class SecAggServer:
                 recovered_b = self._recover_submitted_seed(idx)
 
                 with CryptographicPRG(recovered_b) as prg:
-                    mask = prg.generate_float_array(self.param_dimension).astype(np.float64)
-                    Y -= mask
+                    Y_mod -= prg.generate_uint64_array(self.param_dimension)
 
             # Step 3: Remove pairwise masks from live uploaders that masked with a
             # client that dropped before F7.  Pairwise masks between two uploaded
-            # clients already cancel in Y and require no reveal.
+            # clients already cancel in Y_mod and require no reveal.
             dropped_before_upload = {
                 idx for idx in dropped_clients if self.clients[idx].masked_vector is None
             }
@@ -503,14 +503,14 @@ class SecAggServer:
                     recovered_s = self._recover_submitted_pairwise_seed(owner_idx, dropped_idx)
 
                     with CryptographicPRG(recovered_s) as prg:
-                        mask = prg.generate_float_array(self.param_dimension).astype(np.float64)
+                        mask = prg.generate_uint64_array(self.param_dimension)
                         # Determine sign based on lexicographical ordering
                         if owner_idx < dropped_idx:
                             # owner added +PRG(s_{i,dropped}), so SUBTRACT it
-                            Y -= mask
+                            Y_mod -= mask
                         else:
                             # owner subtracted -PRG(s_{dropped,i}), so ADD it back
-                            Y += mask
+                            Y_mod += mask
         except (RuntimeError, ValueError) as exc:
             # Missing or malformed F9 material stops this round without ever
             # exposing a partially unmasked model or changing committed state.
@@ -527,7 +527,8 @@ class SecAggServer:
                 error_message=f"Unmasking failed: {exc}",
             )
 
-        # At this point, Y = sum of the uploaded deltas.
+        # Every mask is gone: decode once to get the float64 sum of the uploaded deltas.
+        Y = dequantize_from_uint64(Y_mod)
 
         # Step 4: Aggregate Norm Verification (Flow F10)
         norm_check_passed, aggregate_norm, norm_bound = check_aggregate(

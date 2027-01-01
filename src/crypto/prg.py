@@ -7,11 +7,12 @@ Mô tả kỹ thuật:
 - Chuẩn: AES-256 ở chế độ Counter (CTR) theo NIST SP 800-38A.
 - Kích thước khóa: 32 bytes (256 bits).
 - Nonce/IV: 16 bytes, vector zero xác định (deterministic) để mở rộng seed.
-- Đầu ra: Vector float32 xác định có độ dài N (mặc định TOTAL_MODEL_PARAMS = 44,400).
-- Ánh xạ số:
+- Đầu ra: Vector xác định có độ dài N (mặc định TOTAL_MODEL_PARAMS = 44,400).
+- Mặt nạ SecAgg+ dùng generate_uint64_array(): mỗi 8 byte keystream là một số nguyên
+  đều trên [0, 2^64 - 1], cộng trừ modulo 2^64.
+- generate_float_array() giữ lại để tương thích, KHÔNG dùng làm mặt nạ:
   Các khối 32-bit giả ngẫu nhiên được hiểu là int32, chuẩn hóa về [-1.0, 1.0]:
   v_k = (int32_val / 2^31) * scale
-  Điều này đảm bảo triệt tiêu hoàn toàn: (+PRG(s) - PRG(s) == 0.0000).
 - Zeroization: Xóa tường minh khóa và bộ đệm trung gian trong RAM.
 - Tương thích: Hoạt động với NumPy float32 arrays và PyTorch Tensors.
 
@@ -135,6 +136,13 @@ class CryptographicPRG:
         zeros = b"\x00" * num_bytes
         keystream = encryptor.update(zeros) + encryptor.finalize()
         return keystream
+
+    def generate_uint64_array(self, num_elements: int = TOTAL_MODEL_PARAMS) -> np.ndarray:
+        """Mở rộng seed thành mặt nạ uint64 đều trên Z_{2^64} (8 byte little-endian mỗi phần tử)."""
+        if num_elements <= 0:
+            raise ValueError(f"num_elements must be positive, got {num_elements}")
+        keystream = self.generate_bytes(num_elements * 8)
+        return np.frombuffer(keystream, dtype="<u8").astype(np.uint64, copy=True)
 
     def generate_float_array(
         self,

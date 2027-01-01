@@ -80,7 +80,7 @@ def test_inverting_gradients_recovers_xray_from_plain_gradient(xray):
 
 def test_inversion_fails_on_secagg_masked_upload(xray):
     """Scene 2 acceptance: the masked vector y_i yields noise (SSIM < 0.08)."""
-    from src.crypto.pairwise_masking import SecAggMasker
+    from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
     torch.manual_seed(42)
     model = ToyCNN()
     x, y = xray
@@ -89,7 +89,8 @@ def test_inversion_fails_on_secagg_masked_upload(xray):
     for m in maskers.values():
         m.establish_pairwise_seeds(pks)
     g = single_image_gradient(model, x, y).numpy().astype(np.float32)
-    y_i = torch.from_numpy(maskers[1].compute_masked_vector(g, [1, 2, 3]).astype(np.float32))
+    y_i = torch.from_numpy(
+        dequantize_from_uint64(maskers[1].compute_masked_vector(g, [1, 2, 3])).astype(np.float32))
     res = invert_gradient(model, y_i, replace(INVERTING_GRADIENTS, iterations=400), seed=0)
     assert compute_ssim(x, res["image"]) < 0.08
 

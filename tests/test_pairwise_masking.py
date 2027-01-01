@@ -5,12 +5,21 @@ Verifies ECDH key agreement, cancellation without dropout, and dropout unmasking
 import unittest
 import numpy as np
 
-from src.common.config import SEED_FIELD_PRIME, TOTAL_MODEL_PARAMS, THRESHOLD_T, NUM_CLIENTS_N
+from src.common.config import (
+    NUM_CLIENTS_N,
+    SECAGG_QUANTIZATION_SCALE,
+    SEED_FIELD_PRIME,
+    THRESHOLD_T,
+    TOTAL_MODEL_PARAMS,
+)
 from src.crypto.pairwise_masking import (
     generate_x25519_keypair,
     compute_ecdh_shared_secret,
     derive_pairwise_seed_zp,
+    MAX_QUANTIZABLE_ABS,
     SecAggMasker,
+    dequantize_from_uint64,
+    quantize_to_uint64,
 )
 from src.crypto.prg import CryptographicPRG
 from src.crypto.shamir_math import ShamirMath
@@ -33,7 +42,7 @@ class TestPairwiseMasking(unittest.TestCase):
 
     def test_three_client_pairwise_cancellation(self):
         """
-        Verify that with 3 clients, all pairwise masks cancel out exactly (error = 0.0).
+        Verify that with 3 clients, all masks cancel exactly in Z_{2^64}; only fixed-point rounding remains.
         """
         cohort = [1, 2, 3]
         maskers = {idx: SecAggMasker(client_idx=idx) for idx in cohort}
@@ -57,24 +66,29 @@ class TestPairwiseMasking(unittest.TestCase):
 
         # Verify masked vectors differ significantly from original updates
         for idx in cohort:
-            diff_norm = np.linalg.norm(masked_vectors[idx] - deltas[idx])
+            self.assertEqual(masked_vectors[idx].dtype, np.uint64)
+            diff_norm = np.linalg.norm(dequantize_from_uint64(masked_vectors[idx]) - deltas[idx])
             self.assertGreater(diff_norm, 10.0, "Masked vector must not leak raw update")
 
-        # Step 4: Sum masked vectors (đã là float64, tích lũy chính xác)
-        total_masked = sum(masked_vectors.values())
+        # Step 4: Sum masked vectors (uint64 tự quay vòng = cộng mod 2^64)
+        ring_zero = np.zeros(TOTAL_MODEL_PARAMS, dtype=np.uint64)
+        total_masked = sum(masked_vectors.values(), ring_zero)
 
         # Step 5: Subtract self-masks sum PRG(b_i)
-        self_masks_sum = np.zeros(TOTAL_MODEL_PARAMS, dtype=np.float64)
+        self_masks_sum = ring_zero.copy()
         for idx, m in maskers.items():
             with CryptographicPRG(m.self_seed) as prg:
-                self_masks_sum += prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+                self_masks_sum += prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
 
         unmasked_sum = total_masked - self_masks_sum
         expected_raw_sum = sum(d.astype(np.float64) for d in deltas.values())
 
-        # Step 6: Verify exact cancellation error == 0.0
-        max_error = float(np.max(np.abs(unmasked_sum - expected_raw_sum)))
-        self.assertEqual(max_error, 0.0, f"Pairwise masks did not cancel cleanly, max_error={max_error}")
+        # Step 6: cancellation is exact in the ring; decoding only adds fixed-point rounding
+        np.testing.assert_array_equal(
+            unmasked_sum, sum((quantize_to_uint64(d) for d in deltas.values()), ring_zero)
+        )
+        max_error = float(np.max(np.abs(dequantize_from_uint64(unmasked_sum) - expected_raw_sum)))
+        self.assertLessEqual(max_error, NUM_CLIENTS_N / SECAGG_QUANTIZATION_SCALE)
 
     def test_dropout_recovery_math(self):
         """
@@ -106,7 +120,7 @@ class TestPairwiseMasking(unittest.TestCase):
         live_cohort = [1, 2]
         dropped_client = 3
 
-        # Server chỉ tập hợp masked vectors từ surviving clients (đã là float64):
+        # Server chỉ tập hợp masked vectors từ surviving clients (uint64, cộng mod 2^64):
         # Y = y_1 + y_2
         Y = masked_vectors[1] + masked_vectors[2]
 
@@ -141,24 +155,61 @@ class TestPairwiseMasking(unittest.TestCase):
         self.assertEqual(recovered_s13, maskers[1].pairwise_seeds[3])
         self.assertEqual(recovered_s23, maskers[2].pairwise_seeds[3])
 
-        # Server unmasks — dùng float64 để đảm bảo triệt tiêu chính xác
+        # Server unmasks — trừ mặt nạ trong Z_{2^64} nên triệt tiêu chính xác
         # Subtract PRG(b_1) and PRG(b_2)
         with CryptographicPRG(recovered_b1) as prg:
-            Y -= prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+            Y -= prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
         with CryptographicPRG(recovered_b2) as prg:
-            Y -= prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+            Y -= prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
 
         # Subtract PRG(s_13) (vì 1 < 3, client 1 đã CỘNG +PRG(s_13))
         with CryptographicPRG(recovered_s13) as prg:
-            Y -= prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+            Y -= prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
 
         # Subtract PRG(s_23) (vì 2 < 3, client 2 đã CỘNG +PRG(s_23))
         with CryptographicPRG(recovered_s23) as prg:
-            Y -= prg.generate_float_array(TOTAL_MODEL_PARAMS).astype(np.float64)
+            Y -= prg.generate_uint64_array(TOTAL_MODEL_PARAMS)
 
         expected_live_sum = deltas[1].astype(np.float64) + deltas[2].astype(np.float64)
-        max_error = float(np.max(np.abs(Y - expected_live_sum)))
+        max_error = float(np.max(np.abs(dequantize_from_uint64(Y) - expected_live_sum)))
         self.assertEqual(max_error, 0.0, f"Dropout unmasking error must be 0.0, got {max_error}")
+
+    def test_quantization_rejects_unsafe_values(self):
+        values = np.array([0.0, -1.5, 1.5, 0.003, -(2.0**15)])
+        decoded = dequantize_from_uint64(quantize_to_uint64(values))
+        self.assertLessEqual(np.max(np.abs(decoded - values)), 0.5 / SECAGG_QUANTIZATION_SCALE)
+        for bad in (np.nan, np.inf, -np.inf, MAX_QUANTIZABLE_ABS, -MAX_QUANTIZABLE_ABS):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                quantize_to_uint64(np.array([0.0, bad]))
+        with self.assertRaises(TypeError):
+            dequantize_from_uint64(np.zeros(3))
+
+    def test_modular_masking_indistinguishability(self):
+        """
+        Two-hypothesis attack: the server knows both candidate updates and guesses which
+        one was masked. With float masks in [-1, 1] it won ~82% in 1 round and 100% over
+        10 rounds; over Z_{2^64} it must be a coin flip.
+        """
+        trials, rounds = 300, 10
+        rng = np.random.default_rng(2027)
+        cohort = [1, 2, 3]
+        wins_1_round = wins_10_rounds = 0
+        for _ in range(trials):
+            pair = rng.standard_normal((2, TOTAL_MODEL_PARAMS))
+            pair = (1.5 * pair / np.linalg.norm(pair, axis=1, keepdims=True)).astype(np.float32)
+            direction = pair[1].astype(np.float64) - pair[0]
+            secret = int(rng.integers(2))
+            score = 0.0
+            for round_idx in range(rounds):
+                maskers = {i: SecAggMasker(client_idx=i) for i in cohort}
+                maskers[1].establish_pairwise_seeds({i: m.pk_bytes for i, m in maskers.items()})
+                y = maskers[1].compute_masked_vector(pair[secret], cohort)
+                score += float(dequantize_from_uint64(y) @ direction)
+                if round_idx == 0:
+                    wins_1_round += (score > 0) == secret
+            wins_10_rounds += (score > 0) == secret
+        for wins in (wins_1_round, wins_10_rounds):
+            self.assertTrue(0.40 <= wins / trials <= 0.60, f"distinguisher accuracy {wins / trials:.3f}")
 
 
 if __name__ == "__main__":

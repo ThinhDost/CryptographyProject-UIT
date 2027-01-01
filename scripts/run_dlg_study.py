@@ -30,7 +30,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.attacks.gradient_inversion import DLG_ZHU, INVERTING_GRADIENTS, invert_gradient, single_image_gradient
 from src.attacks.metrics import compute_psnr, compute_ssim, to_numpy_image
-from src.crypto.pairwise_masking import SecAggMasker
+from src.crypto.pairwise_masking import SecAggMasker, dequantize_from_uint64
 from src.ml.datasets.medmnist_loader import MedMNISTDatasetManager
 from src.ml.models.toy_cnn import ToyCNN
 from src.ml.secure_fl_driver import _commit
@@ -117,7 +117,7 @@ def main() -> None:
         y_i = maskers[1].compute_masked_vector(g, [1, 2, 3])
         for mk in maskers.values():
             mk.zeroize()
-        return torch.from_numpy(y_i.astype(np.float32))
+        return torch.from_numpy(dequantize_from_uint64(y_i).astype(np.float32))
     run("C_secagg_masked_upload_InvertingGradients", model_init, INVERTING_GRADIENTS, masked, [0])
 
     # D: what SecAgg+ legitimately reveals: sum of 3 hospitals' single-image gradients
