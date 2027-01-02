@@ -1,6 +1,6 @@
 /* Clinical Folio Design System - Editorial Academic Presentation
    Direction: ENERGY 2 / RHYTHM 3 / MOTION 2
-   Palette verified via antislop-human/contrast-check.py (>= 5.30:1 AA) */
+   Palette contrast verified WCAG AA (>= 5.30:1) */
 
 :root {
   --bg-paper: #F7F6F2;
@@ -736,7 +736,7 @@ button {
 }
 
 /* =========================================================
-   SLIDE 08: 4 Golden Scenarios Ablation
+   SLIDE 08: 4 Experimental Scenarios Ablation
    ========================================================= */
 .ablation-kpi-strip {
   display: grid;

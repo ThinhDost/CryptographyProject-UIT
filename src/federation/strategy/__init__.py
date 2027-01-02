@@ -1,7 +1,7 @@
 """
 Flower Strategy implementation for SecAgg+ Federated Learning.
 Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
-Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
+Author: TV1 (Crypto Architecture & SecAgg+).
 
 This module provides the SecAggPlusStrategy class that extends Flower's FedAvg
 to integrate SecAgg+ secure aggregation, dropout resilience, and robustness checks.

@@ -1,7 +1,7 @@
 """
 Sơ đồ Pairwise Masking và Double-Masking cho giao thức SecAgg+.
 Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
-Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
+Author: TV1 (Crypto Architecture & SecAgg+).
 
 Nền tảng toán học & Đặc tả giao thức:
 - Trao đổi khóa: ECDH trên đường cong Curve25519 (X25519, RFC 7748).

@@ -1,7 +1,7 @@
 """
 Pseudorandom Generator (PRG) mã hóa dựa trên AES-256-CTR.
 Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
-Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
+Author: TV1 (Crypto Architecture & SecAgg+).
 
 Mô tả kỹ thuật:
 - Chuẩn: AES-256 ở chế độ Counter (CTR) theo NIST SP 800-38A.

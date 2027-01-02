@@ -1,7 +1,7 @@
 """
 FL Server Orchestrator implementing SecAgg+ Protocol.
 Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
-Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
+Author: TV1 (Crypto Architecture & SecAgg+).
 
 Server-side SecAgg+ operations (Flows F8, F9, F10, F11, F14):
 - F8: Secure Aggregation - sum masked vectors from clients

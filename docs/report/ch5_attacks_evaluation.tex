@@ -5,7 +5,7 @@
 \label{chap:attacks}
 
 Chương này hiện thực các tấn công dùng để kiểm chứng ba trụ cột của hệ thống, rồi đo hiệu quả
-của từng lớp phòng vệ trong bốn kịch bản vàng:
+của từng lớp phòng vệ trong bốn kịch bản thực nghiệm:
 \begin{itemize}
   \item tấn công nghịch đảo gradient của server tò mò (Màn 1--2);
   \item Backdoor Trojan với Constrain-and-Scale của bệnh viện phản bội (Màn 3--4);
@@ -142,7 +142,7 @@ Trên FedAvg theo số mẫu (\code{tv2\_backdoor\_plain\_fedavg.json}), ASR tă
 và F12 trả về REJECT (ASR trên heldout 100\%).
 
 % ----------------------------------------------------------------------------
-\subsection{Đánh giá bốn kịch bản vàng}
+\subsection{Đánh giá bốn kịch bản thực nghiệm}
 \label{sec:scenarios}
 
 Bốn kịch bản chạy với cùng mô hình khởi tạo, cùng dòng số ngẫu nhiên huấn luyện và cùng luật F11,
@@ -150,7 +150,7 @@ nên chỉ khác nhau ở các công tắc phòng vệ (Bảng~\ref{tab:scenario
 
 \begin{table}[H]
 \centering
-\caption{Bốn kịch bản vàng, 10 vòng, đo trên test 624 ảnh (\code{evidence/ablation/tv2\_scenario\{1..4\}.json}).}
+\caption{Bốn kịch bản thực nghiệm, 10 vòng, đo trên test 624 ảnh (\code{evidence/ablation/tv2\_scenario\{1..4\}.json}).}
 \label{tab:scenarios}
 \small
 \begin{tabular}{lccccccc}

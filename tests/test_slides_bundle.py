@@ -1,4 +1,4 @@
-"""Tests for the offline web slide deck evidence bundler and Anti-Slop gates."""
+"""Tests for the offline web slide deck evidence bundler and formatting checks."""
 from __future__ import annotations
 
 import json
@@ -125,7 +125,7 @@ def test_slide_html_semantics_and_mount_points() -> None:
         assert f'id="{dom_id}"' in html, f"Missing mount point id={dom_id}"
 
 
-def test_no_antislop_violations_in_slide_files() -> None:
+def test_slide_formatting_and_text_hygiene() -> None:
     slides_dir = REPO_ROOT / "slides"
     files = [
         slides_dir / "index.html",

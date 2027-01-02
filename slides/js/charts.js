@@ -238,7 +238,7 @@
     }).join("");
 
     var svg =
-      '<svg class="svg-stage" viewBox="0 0 920 205" role="img" aria-label="Biểu đồ thực đo Clean Accuracy và Backdoor ASR qua 10 vòng của 4 kịch bản vàng">' +
+      '<svg class="svg-stage" viewBox="0 0 920 205" role="img" aria-label="Biểu đồ thực đo Clean Accuracy và Backdoor ASR qua 10 vòng của 4 kịch bản thực nghiệm">' +
       buildChart("clean_acc", "Độ chính xác Clean Accuracy (%) qua 10 vòng", 0, 65, 90) +
       buildChart("asr", "Tỷ lệ tấn công Backdoor ASR (%) qua 10 vòng (ngưỡng F12 = 5%)", 470, 0, 100) +
       "</svg>" +
