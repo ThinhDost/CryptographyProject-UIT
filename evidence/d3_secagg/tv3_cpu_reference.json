@@ -37,7 +37,9 @@
     "tv3_norm_ok": true,
     "max_abs_error": 2.9802322387695312e-08,
     "matches_reference": true,
-    "timestamp": "2026-11-29T09:32:45.227107+00:00"
+    "timestamp": "2026-11-29T09:32:45.227107+00:00",
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "entry_hash": "b31c090e76ce3270e26d2c3a4d652f05b2c8f5f50beec468f3cb4f453281dede"
   },
   {
     "round_id": 2,
@@ -78,6 +80,8 @@
     "tv3_norm_ok": true,
     "max_abs_error": 0.0,
     "matches_reference": true,
-    "timestamp": "2026-11-29T09:32:45.236933+00:00"
+    "timestamp": "2026-11-29T09:32:45.236933+00:00",
+    "prev_hash": "b31c090e76ce3270e26d2c3a4d652f05b2c8f5f50beec468f3cb4f453281dede",
+    "entry_hash": "ab8f86149dfd66d41336cd99708970f1f906f5135fdea2685c5f96ad90b544d2"
   }
 ]

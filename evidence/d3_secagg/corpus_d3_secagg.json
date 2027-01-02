@@ -34,7 +34,9 @@
     "case": "all_three_clients",
     "data_source": "real",
     "input_source": "real_secure_fl_driver",
-    "performance_claim_allowed": false
+    "performance_claim_allowed": false,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "entry_hash": "8aec00083d58e3471584e4722409741e7f4751b1876d5d712d0336078cb43bde"
   },
   {
     "round_id": 1,
@@ -74,7 +76,9 @@
     "case": "drop_before_upload",
     "data_source": "real",
     "input_source": "real_secure_fl_driver",
-    "performance_claim_allowed": false
+    "performance_claim_allowed": false,
+    "prev_hash": "8aec00083d58e3471584e4722409741e7f4751b1876d5d712d0336078cb43bde",
+    "entry_hash": "a67e025fa24a258ea58a1648e97d476b343a2dc5cb2d79b4687a7406facb93b7"
   },
   {
     "round_id": 1,
@@ -112,7 +116,9 @@
     "case": "drop_after_upload",
     "data_source": "real",
     "input_source": "real_secure_fl_driver",
-    "performance_claim_allowed": false
+    "performance_claim_allowed": false,
+    "prev_hash": "a67e025fa24a258ea58a1648e97d476b343a2dc5cb2d79b4687a7406facb93b7",
+    "entry_hash": "ab2aa045ea9c5fe98a3619a8e8790b576db5c4baa63c8febf2e98b184e7aab13"
   },
   {
     "round_id": 1,
@@ -144,6 +150,8 @@
     "case": "live_below_threshold",
     "data_source": "real",
     "input_source": "real_protocol_fail_closed",
-    "performance_claim_allowed": false
+    "performance_claim_allowed": false,
+    "prev_hash": "ab2aa045ea9c5fe98a3619a8e8790b576db5c4baa63c8febf2e98b184e7aab13",
+    "entry_hash": "b95c7be2389b5dfbe4be99df3b2c61720eb74b48051333fc46ffa289397983a4"
   }
 ]

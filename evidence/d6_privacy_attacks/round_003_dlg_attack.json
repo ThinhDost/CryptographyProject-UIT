@@ -13,5 +13,7 @@
   "psnr_db": 19.6,
   "attack_duration_s": 4.1,
   "vulnerability_confirmed": "CRITICAL_RAW_GRADIENT_LEAKAGE",
-  "timestamp": "2026-11-06T02:39:07.887860+00:00"
+  "timestamp": "2026-11-06T02:39:07.887860+00:00",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entry_hash": "f1ac71e724a5e12f0a256e65b08d59da2225f1257902b95d3fb9ef28bcb3f3f6"
 }

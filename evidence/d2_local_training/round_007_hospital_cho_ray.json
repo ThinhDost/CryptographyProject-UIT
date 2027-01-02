@@ -9,5 +9,7 @@
   "update_l2_norm": 0.4839,
   "payload_bytes_sent": 177600,
   "local_duration_s": 1.491,
-  "timestamp": "2026-12-07T07:11:49.129972+00:00"
+  "timestamp": "2026-12-07T07:11:49.129972+00:00",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entry_hash": "43a967b1b01ab127a5c2be4eed8f9d8f5db386abcd70548a669726e187e9bed1"
 }

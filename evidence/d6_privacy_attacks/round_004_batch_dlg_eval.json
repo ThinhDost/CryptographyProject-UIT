@@ -19,5 +19,7 @@
     }
   ],
   "conclusion": "In-Transit TLS 1.3 is INSUFFICIENT. In-Processing Secure Aggregation is MANDATORY.",
-  "observation": "When batch size B=1, raw gradients allow direct structural reconstruction of patient chest X-rays. While B=2 reduces SSIM, gradient superposition still leaks significant spatial features. Because semi-honest aggregators possess unencrypted local gradients under plain TLS 1.3, cryptographic SecAgg+ with pairwise and double masking is indispensable."
+  "observation": "When batch size B=1, raw gradients allow direct structural reconstruction of patient chest X-rays. While B=2 reduces SSIM, gradient superposition still leaks significant spatial features. Because semi-honest aggregators possess unencrypted local gradients under plain TLS 1.3, cryptographic SecAgg+ with pairwise and double masking is indispensable.",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entry_hash": "ebf1383bcb037acd1ae56d4e622e075e7f75b90b745a2a886a4d1bff08ca5772"
 }

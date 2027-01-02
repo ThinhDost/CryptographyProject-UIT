@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2027-01-02T03:41:54.480319+00:00",
-  "git_commit": "a4c84e2",
+  "generated_at": "2027-01-02T05:41:39.967028+00:00",
+  "git_commit": "9fcc882",
   "audit_passed": true,
   "summary": {
     "total_corpora": 6,
@@ -22,10 +22,10 @@
       "files": [
         {
           "path": "d1_participants/round_001_participants.json",
-          "sha256": "236395ef7e446db8bd271b33323b2b3317fff5bb0fcc61759bcb4513d0737f05",
-          "size_bytes": 668,
+          "sha256": "76e7b42611ac5e7622fb3587c369cd1d775d8ae880ec9e1f933db4e2d566b2f3",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             1
@@ -37,10 +37,10 @@
         },
         {
           "path": "d1_participants/round_002_participants.json",
-          "sha256": "c252ff9d215171e14d9e6eb491824707cc4e6ef3bf33e5cfef31a8a2081d32ea",
-          "size_bytes": 668,
+          "sha256": "c0b30fc89b97b7f4d400450c8b318e839596dd1def6ff99ada82aaa69f40534d",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             2
@@ -52,10 +52,10 @@
         },
         {
           "path": "d1_participants/round_003_participants.json",
-          "sha256": "ba939908200fd5dac4a52f4febb107341945ce11f4b9809e4d46c7c634c17349",
-          "size_bytes": 668,
+          "sha256": "e7adbd8844ea6de04ff1f8b4f75cc734307f5f9fe5374d4e2de3f98900d3aade",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             3
@@ -67,10 +67,10 @@
         },
         {
           "path": "d1_participants/round_004_participants.json",
-          "sha256": "228dc1284f7d52750c8cddef92d591d1ec7ff0a931b4bc686b1b22313029f386",
-          "size_bytes": 668,
+          "sha256": "b171389d174d01ebf88f6205ddd54a4a95a182fad3bc85372f4765840a3a5ce4",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             4
@@ -82,10 +82,10 @@
         },
         {
           "path": "d1_participants/round_005_participants.json",
-          "sha256": "665848e2c2a0b4a4c0b17a5b49b9c27c77dc2256de37322c1291d66b9ec7f2d1",
-          "size_bytes": 668,
+          "sha256": "68331d5803ebe30e00f84640bbef35c452ec0c3a6a9d0f267e7098af0aa5af12",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             5
@@ -97,10 +97,10 @@
         },
         {
           "path": "d1_participants/round_006_participants.json",
-          "sha256": "cafe49abb12efa64711fd299863d2660074df3b80de77f8e5c6a56262877f647",
-          "size_bytes": 668,
+          "sha256": "e66bcc6dd62155ca2b03033b72155a878f7a39ad5a0b0e2290455e1bc9b565ca",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             6
@@ -112,10 +112,10 @@
         },
         {
           "path": "d1_participants/round_007_participants.json",
-          "sha256": "e7edf4e75dd6da5b8d745c6afccfe944e69967b98157949570d3d06b83e16a0f",
-          "size_bytes": 668,
+          "sha256": "d278f57b49097c9cf205133a96479ed033cdadd42b1167a2e2cd881b92013082",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             7
@@ -127,10 +127,10 @@
         },
         {
           "path": "d1_participants/round_008_participants.json",
-          "sha256": "1c8f82f4cbf91a167124d534a4db0441d7261db14433d70c9db91ce1b414ea6d",
-          "size_bytes": 668,
+          "sha256": "577747e138bc39807de0514f026d8a5fe418c59a00b1422905ee49cd4510fd96",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             8
@@ -142,10 +142,10 @@
         },
         {
           "path": "d1_participants/round_009_participants.json",
-          "sha256": "943d825cbc74ecddf58015a39c67c95b8066fd16b15eb7ac07ea60e1b7af0bcc",
-          "size_bytes": 668,
+          "sha256": "9219e7bad8da6e15cffce5f09868887a169f6c0a44b8a6afaa2f7bbc189c626c",
+          "size_bytes": 839,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             9
@@ -157,10 +157,10 @@
         },
         {
           "path": "d1_participants/round_010_participants.json",
-          "sha256": "58d906c4504dbfa69ef38faf31a71d7f563094cc28ffddc6bdaf3821ac1d25ca",
-          "size_bytes": 669,
+          "sha256": "2a8d2c23b7d1c2871eb26c3dccba3eb45d46b7c105989a5d1ccab6401a8135ff",
+          "size_bytes": 840,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             10
@@ -180,10 +180,10 @@
       "files": [
         {
           "path": "d2_local_training/fl_baseline_summary.json",
-          "sha256": "4039e4b2dbfd336f1ef9e035951927af60ad50c787c38b1ae2fa6bcbbbf508ec",
-          "size_bytes": 1774,
+          "sha256": "0a6fa2c27e9c95a296e6316c49c55abb233a95173abd11c97e9d93a64eb5b248",
+          "size_bytes": 1945,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [],
           "data_origin": "real",
@@ -193,10 +193,10 @@
         },
         {
           "path": "d2_local_training/round_001_hospital_bach_mai.json",
-          "sha256": "3d5e2d032a0b5319fc35766ff4b75f1c7a98dcc70733b7beb557bd852a51ac60",
-          "size_bytes": 333,
+          "sha256": "363648b18da4d3845ce0ff6b1181bdb279d9bb1a2740e3c4616b75fea4e6ceeb",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             1
@@ -208,10 +208,10 @@
         },
         {
           "path": "d2_local_training/round_001_hospital_cho_ray.json",
-          "sha256": "a90526ed88a72d6b710eb0b28a04c243c2ef63a635ac5bc1c88a00496d9aa958",
-          "size_bytes": 332,
+          "sha256": "48b17fd0e4d33a346c02c825ece2a3a74a9c87ff8ccfe4547b29c6c9c93e4a4c",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             1
@@ -223,10 +223,10 @@
         },
         {
           "path": "d2_local_training/round_001_hospital_hue.json",
-          "sha256": "d9e06fb85e3fd529b2e7950a8fb1a24dcac482ba533948d2d7f519e183068a8e",
-          "size_bytes": 327,
+          "sha256": "1c359671b57b47dcb7b77bbbb022e7d52825f26630fb648edd5f33813f23e230",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             1
@@ -238,10 +238,10 @@
         },
         {
           "path": "d2_local_training/round_002_hospital_bach_mai.json",
-          "sha256": "7d09fc735bcaa40e43628484ff556263718bf25d9920a11bca87a6d90ca15a31",
-          "size_bytes": 330,
+          "sha256": "fe7148d077bdda618617d6fd8e086873e2b0d0cd166a4ef02e1e8a939bc219c9",
+          "size_bytes": 501,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             2
@@ -253,10 +253,10 @@
         },
         {
           "path": "d2_local_training/round_002_hospital_cho_ray.json",
-          "sha256": "75a12f92d50af380b7fdd44ea483e582365af6e2f95f011eed7b37618db23dda",
-          "size_bytes": 332,
+          "sha256": "3cfa408db07f8d66b2d74ba41e067c95aca67c1a129e1bc02cf598cd4058b577",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             2
@@ -268,10 +268,10 @@
         },
         {
           "path": "d2_local_training/round_002_hospital_hue.json",
-          "sha256": "2af44a56b24693ca0b95a58610d0e2b264dc1b315eb6190864ce92cab484da15",
-          "size_bytes": 327,
+          "sha256": "c6fd1dff7abf098ace7d82d25fa417ee3d293f35ee907c7d44d4cf87556b2bee",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             2
@@ -283,10 +283,10 @@
         },
         {
           "path": "d2_local_training/round_003_hospital_bach_mai.json",
-          "sha256": "dc88e48a8e55d2f0e4042e1c80c7b78e429a914a8fd0fcce76107f31ae530f90",
-          "size_bytes": 333,
+          "sha256": "225e784e98ad70009d7747132ece040b3374f0b4679e47ded3276243dccbae92",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             3
@@ -298,10 +298,10 @@
         },
         {
           "path": "d2_local_training/round_003_hospital_cho_ray.json",
-          "sha256": "acadfb42c404c463a2d7c7f02127bdda7d9dfc9ce107e8092697aff6bce0f53a",
-          "size_bytes": 332,
+          "sha256": "7e3d3b3f09c37b2bad77915d59ea6599c1d27a575525a7b762d09b3b1ebd0f8f",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             3
@@ -313,10 +313,10 @@
         },
         {
           "path": "d2_local_training/round_003_hospital_hue.json",
-          "sha256": "e6a87c338417c81d57a6f2ace8e7cdbcd4c907f8e2063191ceb7be16b471a1a8",
-          "size_bytes": 327,
+          "sha256": "e687bb96cecc2dbc79f9950c4ec2ecc0a87b2035050475770abdc5d4c64570d1",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             3
@@ -328,10 +328,10 @@
         },
         {
           "path": "d2_local_training/round_004_hospital_bach_mai.json",
-          "sha256": "720a3aa77a200e4f5e1197aeb5bd23869ae657dffef78a4dabd414a9e177c01e",
-          "size_bytes": 333,
+          "sha256": "c3fb033b2cd6b97098c57230798763b0f5307ae0f0a5b12be9e946559a2f38fb",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             4
@@ -343,10 +343,10 @@
         },
         {
           "path": "d2_local_training/round_004_hospital_cho_ray.json",
-          "sha256": "ebde666494f791bc34cb6689473b922d335b0d0f1c28da84a2ce374a61d37219",
-          "size_bytes": 331,
+          "sha256": "4f8174f5fdc75397fe83f92919308490d97e42e52883a43a27ed431e904b9fb8",
+          "size_bytes": 502,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             4
@@ -358,10 +358,10 @@
         },
         {
           "path": "d2_local_training/round_004_hospital_hue.json",
-          "sha256": "1f861cc7c1624dd58270766f66cb3f519e583106777e3620de27e13c1f9ba1a1",
-          "size_bytes": 327,
+          "sha256": "81610fef142184465f2f046b6a5d53b2cba62eee6149ea939b6acc1291202adf",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             4
@@ -373,10 +373,10 @@
         },
         {
           "path": "d2_local_training/round_005_hospital_bach_mai.json",
-          "sha256": "4239e04cdec0486f4ca15860c69d6aca836a91172c11264c8ed02b4d7ed5b46a",
-          "size_bytes": 333,
+          "sha256": "7155cb41a0cd4bb4eaa75170ca1cfac54aea55532c20e03b9c6df3c77d8ffdec",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             5
@@ -388,10 +388,10 @@
         },
         {
           "path": "d2_local_training/round_005_hospital_cho_ray.json",
-          "sha256": "2fb744c52fce4e3b7ea45343b93c989f4583240b625ec665096a835d25d30ae2",
-          "size_bytes": 331,
+          "sha256": "a1e7ab65d3a69d49575ffea6644f92a0374196cbe98b374a577533c10d853efb",
+          "size_bytes": 502,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             5
@@ -403,10 +403,10 @@
         },
         {
           "path": "d2_local_training/round_005_hospital_hue.json",
-          "sha256": "904bea17e0f528674759f21bacc075e9dc31acb329a1a439ad316b8cabb9a388",
-          "size_bytes": 326,
+          "sha256": "83ec2a19af4588f0e16350e4fb560ad17a936711533f6e830ee9abc7289d9ea5",
+          "size_bytes": 497,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             5
@@ -418,10 +418,10 @@
         },
         {
           "path": "d2_local_training/round_006_hospital_bach_mai.json",
-          "sha256": "3b451cede014bfcf3a7334d6becd15a69cbd2f2a859c71e2a01a53ab1ee3b7bd",
-          "size_bytes": 333,
+          "sha256": "c7bc42ce3d3acef7898b03e43e5ff3d6a38364c69ce92207eb6665632f068425",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             6
@@ -433,10 +433,10 @@
         },
         {
           "path": "d2_local_training/round_006_hospital_cho_ray.json",
-          "sha256": "37261363587708a6704977bd8569abd24852e6f1ced259c012f5e87ae0288517",
-          "size_bytes": 332,
+          "sha256": "a13e9fc730f9e47394689d1b87bf22e23287242dbaee91ff26f959cd03a96ef0",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             6
@@ -448,10 +448,10 @@
         },
         {
           "path": "d2_local_training/round_006_hospital_hue.json",
-          "sha256": "cfccc9ffcf48563b25b00f38abedf76aba925053942db5c317dff1c378ca0d42",
-          "size_bytes": 327,
+          "sha256": "0c5d169f009c7bbde44083c2962c3fa2c15ef3c24d0f3d902f5c375d5548431e",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             6
@@ -463,10 +463,10 @@
         },
         {
           "path": "d2_local_training/round_007_hospital_bach_mai.json",
-          "sha256": "47285cc0a4e2ade2774da6ea1d303783e466fb8e053aaa841182eb41121a04c7",
-          "size_bytes": 332,
+          "sha256": "9124841edd0a8b602ab84d578fbbd016dbdf41195f415528ba83b0ab45537d83",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             7
@@ -478,10 +478,10 @@
         },
         {
           "path": "d2_local_training/round_007_hospital_cho_ray.json",
-          "sha256": "8e4afee54b1fc7db4f13950a5f985122af62616d512680918cfef86d8f4baca6",
-          "size_bytes": 332,
+          "sha256": "a780bdcd57878934cdfa2c62ac7efdc00b73922716913e338a2187bfe95b3432",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             7
@@ -493,10 +493,10 @@
         },
         {
           "path": "d2_local_training/round_007_hospital_hue.json",
-          "sha256": "f775d921cf718ea23b5cf8ef30e24d7910f3e48918148af67f7bbb7a6830a39e",
-          "size_bytes": 327,
+          "sha256": "3a2a34b80c13e18115ed158da9bff0a141943e48a3b00c54c3eb55396f6000ee",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             7
@@ -508,10 +508,10 @@
         },
         {
           "path": "d2_local_training/round_008_hospital_bach_mai.json",
-          "sha256": "0554dd218d328fdcc3a931b0d99603ad93305bbbb91e94069bde91e7a0da7701",
-          "size_bytes": 333,
+          "sha256": "ad79f47d2421e3ba8796bc0cabc883be4d30ee4e94a76329e48c31d512bf8cd3",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             8
@@ -523,10 +523,10 @@
         },
         {
           "path": "d2_local_training/round_008_hospital_cho_ray.json",
-          "sha256": "e2055a975ae20ac0d66278b92d2566a95458dc6b1d86a9345165c359b228d3f3",
-          "size_bytes": 331,
+          "sha256": "530fce179fcfcb9a452218cf1a78fd7184aebe23dcc1b608991ca6e6446096eb",
+          "size_bytes": 502,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             8
@@ -538,10 +538,10 @@
         },
         {
           "path": "d2_local_training/round_008_hospital_hue.json",
-          "sha256": "ca0f8fe2e20ea7d147c47d1f8825555cdd39b29fccc9da9c352e4112d3ef7564",
-          "size_bytes": 327,
+          "sha256": "43b7c81d66f5f853014af3d8659e1f487c71199d9793c9b146eaa5535267cc57",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             8
@@ -553,10 +553,10 @@
         },
         {
           "path": "d2_local_training/round_009_hospital_bach_mai.json",
-          "sha256": "cc2ad764df32f317b39745b8e5765b039c6ece04d338cadc68887d597562c504",
-          "size_bytes": 333,
+          "sha256": "cab2cd5fbe8f28d873a345f52e5809af55498b9b819f68191381f4c587590ba4",
+          "size_bytes": 504,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             9
@@ -568,10 +568,10 @@
         },
         {
           "path": "d2_local_training/round_009_hospital_cho_ray.json",
-          "sha256": "8428986a118f0d997b45e53499632abbf92d0ec64b18ccba24de5ac9274af3c5",
-          "size_bytes": 332,
+          "sha256": "7afa1390b0951e99c0416b420d278e687f28bbb20799d3acf40249933702544b",
+          "size_bytes": 503,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             9
@@ -583,10 +583,10 @@
         },
         {
           "path": "d2_local_training/round_009_hospital_hue.json",
-          "sha256": "51ef6e6dc6ff1f7566f9916ee21bb17a9ebf11ec4c4f2c01cb3676a7876c1340",
-          "size_bytes": 327,
+          "sha256": "f0e3a0ee1cfce0a8518cde4dc34d061b5e0810d7f406d34711b7485185428e82",
+          "size_bytes": 498,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             9
@@ -598,10 +598,10 @@
         },
         {
           "path": "d2_local_training/round_010_hospital_bach_mai.json",
-          "sha256": "6c07b17118f60feff62807b7fec9619effa78d6f3798db52db49e8cf37a16f9a",
-          "size_bytes": 334,
+          "sha256": "9395dc6a8990b965c06d1a716b141b9b2754352f82c8a827ce95270bd218feef",
+          "size_bytes": 505,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             10
@@ -613,10 +613,10 @@
         },
         {
           "path": "d2_local_training/round_010_hospital_cho_ray.json",
-          "sha256": "524d7d62d3a3918ba8719f3f2ebb31137c704cfa858acb2f229d2557beb55319",
-          "size_bytes": 331,
+          "sha256": "fa22fe1c023506fd564d95110a071232e2a28af01964dd12f85c0ae4be7a14c9",
+          "size_bytes": 502,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             10
@@ -628,10 +628,10 @@
         },
         {
           "path": "d2_local_training/round_010_hospital_hue.json",
-          "sha256": "390991e1aa1f23caf0dd7b5379f635bc366087c20eb03971423a34ee483b8fc6",
-          "size_bytes": 328,
+          "sha256": "c329fcbbdbd4f8632d24aaa89ec60649bddf85832658e21ca4d5b9f27c503f64",
+          "size_bytes": 499,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             10
@@ -651,10 +651,10 @@
       "files": [
         {
           "path": "d3_secagg/corpus_d3_secagg.json",
-          "sha256": "6b4e43a2b112834456ec4531ef5e0134e291836963364bea9ab4f1b693c06e88",
-          "size_bytes": 4491,
+          "sha256": "849ed81bf6975faf60808e9bc1ed12f98f25f9b35ca34de32709f98dfd01db16",
+          "size_bytes": 5183,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 4,
           "round_ids": [
             1
@@ -666,10 +666,10 @@
         },
         {
           "path": "d3_secagg/tv3_cpu_reference.json",
-          "sha256": "8e5abcf302758296f24e1aa6ef83038aef2e884fe6b32f06299425777793a22c",
-          "size_bytes": 2187,
+          "sha256": "0c47163d5b3f5b3f65d81554cfa7daa871c568d5f966b07e821c52e2233c9b6f",
+          "size_bytes": 2535,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 2,
           "round_ids": [
             2,
@@ -690,10 +690,10 @@
       "files": [
         {
           "path": "d6_privacy_attacks/round_003_dlg_attack.json",
-          "sha256": "e6a5455139d18fe172bcc550a3dd8c76596c0bc5fd12cebe5bc1a597aff911be",
-          "size_bytes": 495,
+          "sha256": "5609b9071b57fd030964ed18f600290ec4e8bd481ce4790542e4d86be9a7bbbf",
+          "size_bytes": 666,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             3
@@ -705,10 +705,10 @@
         },
         {
           "path": "d6_privacy_attacks/round_004_batch_dlg_eval.json",
-          "sha256": "745a299e7b4e9266f3199aa9f10d333503db4fe359a3000b225455f3ebe3984e",
-          "size_bytes": 907,
+          "sha256": "d8d7a497283653fe6aaa73bb0a7def48232c21095c3dd38cf59d7dab189afeb1",
+          "size_bytes": 1078,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             4
@@ -720,10 +720,10 @@
         },
         {
           "path": "d6_privacy_attacks/tv2_dlg_study.json",
-          "sha256": "fa7e819a86982fa3af1f1825f02c95c966a61dad6f43f08a996ecd49672aeb70",
-          "size_bytes": 20112,
+          "sha256": "2ea4b4009b114861131f3801251182fe6b5f694a97e9bba9e9bfb50817f428f9",
+          "size_bytes": 20283,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [],
           "data_origin": "real",
@@ -741,10 +741,10 @@
       "files": [
         {
           "path": "d7_robustness_poisoning/heldout_manifest.json",
-          "sha256": "436c9046f28d7e0d3f34ab9a655c034d9cd2dacb1f9142eceb9e4c5a8ca0f1ae",
-          "size_bytes": 6345,
+          "sha256": "0b77a4d078179620fe26c2b019b7a608b7a9d09211fe3c6fd2ec500652028f71",
+          "size_bytes": 6516,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [],
           "data_origin": "real",
@@ -754,10 +754,10 @@
         },
         {
           "path": "d7_robustness_poisoning/tv2_backdoor_plain_fedavg.json",
-          "sha256": "a6e3814325033a415e967493f927ba72a2eaa612f8e143f3b1dd57840ff647dd",
-          "size_bytes": 5013,
+          "sha256": "11a6de4f4c69524c6265f0268a1c481963f77da9a04e24e4f4800c25de68ba84",
+          "size_bytes": 5184,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [],
           "data_origin": "real",
@@ -767,10 +767,10 @@
         },
         {
           "path": "d7_robustness_poisoning/tv3_gate_admit.json",
-          "sha256": "64f7541b4fcab40eede0ef27e42538d523d6d3e68fade4168235101103f8d1ea",
-          "size_bytes": 734,
+          "sha256": "533af994e5b95d43f84b7519180d6a49db8828eaa2ae60afca3dbb7095b6ed71",
+          "size_bytes": 909,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             1
@@ -782,10 +782,10 @@
         },
         {
           "path": "d7_robustness_poisoning/tv3_gate_reject.json",
-          "sha256": "2670d7fc23100d598ffcbe10e49151ad2f2c488ef22541b03022036a7acb6087",
-          "size_bytes": 731,
+          "sha256": "1669a83d97870c4c7f6ea77716c18de8791418d03f44d0f54b95ad7b69602f27",
+          "size_bytes": 906,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             2
@@ -805,10 +805,10 @@
       "files": [
         {
           "path": "d8_pqc_provenance/corpus_d8_pqc_provenance.json",
-          "sha256": "590f74651dbea1f18305e5179454c485230ff135f7697aa8df33834a067e6f7c",
-          "size_bytes": 493,
+          "sha256": "c4bcb7fb2ecada0241c861f1f043bf30191eaa293ce62cf36615e7a9743f449b",
+          "size_bytes": 668,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [
             0
@@ -820,10 +820,10 @@
         },
         {
           "path": "d8_pqc_provenance/tv2_tamper_rollback_attacks.json",
-          "sha256": "0ee34eaf55f6aeb5b7166340cc2daa1bd25d55e4d6126bd8d9d24c82a4ab9664",
-          "size_bytes": 2656,
+          "sha256": "1d5d7e90ac7557a5908b11d3d798f12398d9a615536f6be938832c40bc87918d",
+          "size_bytes": 2666,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 1,
           "round_ids": [],
           "data_origin": "real",
@@ -833,10 +833,10 @@
         },
         {
           "path": "d8_pqc_provenance/tv3_signed_release.json",
-          "sha256": "c937a8f2f8ecf4e9517a421e3f3543e3317ad43b905f6e650b4859f774cdffe8",
-          "size_bytes": 1149,
+          "sha256": "c70fca5dca61468fe797cc340807505e79fccd567d088665f00913e0bf819135",
+          "size_bytes": 1670,
           "valid": true,
-          "hash_chain_status": "UNHASHED",
+          "hash_chain_status": "VALID",
           "record_count": 3,
           "round_ids": [
             1
