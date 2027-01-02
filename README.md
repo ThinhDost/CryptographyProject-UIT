@@ -1,11 +1,11 @@
 # Secure Federated Learning (NT219 / NT2205)
 
-Đồ án môn học **Mật mã học và Ứng dụng** (Khoa Mạng máy tính và Truyền thông, Trường Đại học Công nghệ Thông tin, ĐHQG-HCM, Đề tài 23, Đề tài hẹp 1).
+Đồ án môn học **Mật mã học và Ứng dụng** (Khoa Mạng máy tính và Truyền thông, Trường Đại học Công nghệ Thông tin, ĐHQG-HCM).
 
 Hệ thống mô phỏng 3 bệnh viện (Bạch Mai: 1.930 ảnh, Chợ Rẫy: 1.930 ảnh, TW Huế: 848 ảnh) cùng huấn luyện mô hình chẩn đoán viêm phổi `ToyCNN` (44.400 tham số float32, khoảng 173,4 KB) trên tập **PneumoniaMNIST** (4.708 ảnh train Non-IID Dirichlet $\alpha = 0.5$, 524 ảnh val cho cổng kiểm duyệt, 624 ảnh test). Ảnh bệnh án giữ nguyên tại bệnh viện; các nút chỉ trao đổi vector cập nhật đã che mặt nạ và chạy hoàn toàn trên CPU.
 
 > [!NOTE]
-> **Phạm vi và giả định mô hình đe dọa (đồ án 3 tín chỉ):**
+> **Phạm vi và giả định mô hình đe dọa:**
 > - Chữ ký hậu lượng tử **ML-DSA-65** (NIST FIPS 204) bảo vệ tính toàn vẹn và nguồn gốc bản tin điều phối và gói phát hành mô hình; kênh truyền mTLS 1.3 dùng ECDSA P-256 và SecAgg+ dùng X25519 (Hybrid PQ-TLS là hướng mở rộng).
 > - Xóa khóa trong RAM (zeroization) ở Pure Python dùng `bytearray` ở mức best-effort.
 > - Cổng kiểm duyệt mô hình đánh giá tỷ lệ cửa sau (ASR) theo kịch bản kiểm thử trigger đã biết kết hợp kiểm soát độ sụt giảm Clean Accuracy.
