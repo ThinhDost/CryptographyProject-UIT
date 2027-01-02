@@ -141,7 +141,7 @@ def main() -> None:
         "data_source": "real",
         "commit_hash": _commit(),
         "images": {"split": "test", "indices": [i for i, _, _ in samples], "labels": [y for *_, y in samples]},
-        "models": {"init": "ToyCNN seed 42 (round 0 of the golden scenarios)",
+        "models": {"init": "ToyCNN seed 42 (round 0 of the evaluation scenarios)",
                    "trained": str(trained_path.relative_to(PROJECT_ROOT)) if model_trained else None},
         "attacks": {"DLG": DLG_ZHU.__dict__, "InvertingGradients": INVERTING_GRADIENTS.__dict__},
         "metric_note": "SSIM/PSNR on [0,1] pixels after inverting Normalize(0.5,0.5); reconstructions clipped to [0,1]",

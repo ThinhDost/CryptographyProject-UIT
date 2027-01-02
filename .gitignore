@@ -99,5 +99,6 @@ evidence/**/*.raw
 evidence/**/*.bin
 !evidence/**/.gitkeep
 
-# Local agent handoff checkpoint (internal state, do not push)
+# Local agent handoff checkpoint and local AI instructions (do not push)
 checkpoint/
+AGENTS.md

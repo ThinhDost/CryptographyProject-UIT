@@ -1,7 +1,7 @@
 """
 Shamir's Secret Sharing Scheme over Finite Field Z_p (p = 2^31 - 1).
 Topic 23 - Course Project: Secure Federated Learning with SecAgg+, Robustness & PQC ML-DSA-65.
-Lead Author: TV1 (Crypto Architecture & SecAgg+ Lead).
+Author: TV1 (Crypto Architecture & SecAgg+).
 
 Nền tảng toán học (Mathematical Foundation):
 - Trường hữu hạn Z_p với p = 2^31 - 1 là số nguyên tố Mersenne thứ 8 (M31).

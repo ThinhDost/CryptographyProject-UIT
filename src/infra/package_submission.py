@@ -18,9 +18,8 @@ from typing import Dict, List, Set, Tuple
 
 INCLUDED_ROOT_FILES: Set[str] = {
     "README.md",
-    "AGENTS.md",
-    "CONTRIBUTING.md",
     "requirements.txt",
+    "pytest.ini",
     "docker-compose.yml",
     ".gitignore",
     "sfl.cmd",
@@ -32,8 +31,10 @@ INCLUDED_ROOT_DIRS: Set[str] = {
     "docker",
     "scripts",
     "experiments",
+    "models",
     "evidence",
     "docs",
+    "slides",
 }
 
 EXCLUDED_DIR_NAMES: Set[str] = {
