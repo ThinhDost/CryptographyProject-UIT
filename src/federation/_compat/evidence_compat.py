@@ -34,7 +34,6 @@ except ImportError as exc:
     )
 
     def record_event(event: dict[str, Any]) -> None:
-        # TODO(TV3-04): thay bằng bản thật khi có
         warnings.warn(
             "[STUB] writing explicit fallback evidence; replace with TV3 CorpusRecorder",
             RuntimeWarning,
@@ -95,6 +94,5 @@ except ImportError as exc:
     )
 
     def zeroize(buffer: bytearray) -> None:
-        # TODO(TV3-05): thay bằng bản thật khi có
         for index in range(len(buffer)):
             buffer[index] = 0

@@ -114,14 +114,14 @@ def _write_ablation_plots(summaries: list[dict[str, Any]], output_dir: Path) -> 
     ax.set_ylabel("Clean accuracy (%)")
     ax.legend()
     fig.tight_layout()
-    save(fig, "01_convergence_clean_acc_loss")
+    save(fig, "01_ablation_clean_accuracy")
 
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.bar(labels, [summary["final_test_asr"] for summary in summaries])
     ax.set_title("Real ablation: final backdoor ASR")
     ax.set_ylabel("ASR (%)")
     fig.tight_layout()
-    save(fig, "02_dlg_comparison")
+    save(fig, "02_ablation_backdoor_asr")
 
     fig, ax = plt.subplots(figsize=(7, 4))
     f10 = [summary["rejections"].get("F10", 0) for summary in summaries]
@@ -135,7 +135,7 @@ def _write_ablation_plots(summaries: list[dict[str, Any]], output_dir: Path) -> 
     ax.set_ylabel("Rejected rounds")
     ax.legend()
     fig.tight_layout()
-    save(fig, "03_clipping_bound_vs_asr")
+    save(fig, "03_ablation_gate_rejections")
 
     fig, ax = plt.subplots(figsize=(7, 4))
     durations = [
@@ -146,7 +146,7 @@ def _write_ablation_plots(summaries: list[dict[str, Any]], output_dir: Path) -> 
     ax.set_title("Real ablation: cumulative measured runtime")
     ax.set_ylabel("Seconds")
     fig.tight_layout()
-    save(fig, "04_latency_decomposition")
+    save(fig, "04_ablation_runtime_seconds")
     return outputs
 
 

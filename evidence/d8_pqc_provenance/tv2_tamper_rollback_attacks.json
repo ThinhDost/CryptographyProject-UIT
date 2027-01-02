@@ -39,28 +39,30 @@
       "attack": "R1_tampered_checkpoint",
       "description": "one byte of the released weights modified",
       "blocked": true,
-      "reason": "ValueError: N\u1ed9i dung checkpoint kh\u00f4ng kh\u1edbp b\u1ea3n \u0111\u00e3 k\u00fd."
+      "reason": "ValueError: Nội dung checkpoint không khớp bản đã ký."
     },
     {
       "attack": "R2_release_rollback",
       "description": "replay of the signed v2 release after v3",
       "blocked": true,
-      "reason": "ValueError: Phi\u00ean b\u1ea3n n\u00e0y \u0111\u00e3 c\u0169 ho\u1eb7c \u0111\u00e3 \u0111\u01b0\u1ee3c ti\u1ebfp nh\u1eadn."
+      "reason": "ValueError: Phiên bản này đã cũ hoặc đã được tiếp nhận."
     },
     {
       "attack": "R3_rollback_after_restart",
       "description": "same replay against a restarted hospital process",
       "blocked": true,
-      "reason": "ValueError: Phi\u00ean b\u1ea3n n\u00e0y \u0111\u00e3 c\u0169 ho\u1eb7c \u0111\u00e3 \u0111\u01b0\u1ee3c ti\u1ebfp nh\u1eadn."
+      "reason": "ValueError: Phiên bản này đã cũ hoặc đã được tiếp nhận."
     },
     {
       "attack": "R4_domain_separation",
       "description": "RoundManifest signature reused as ModelRelease signature",
       "blocked": true,
-      "reason": "ValueError: Ch\u1eef k\u00fd ho\u1eb7c lo\u1ea1i th\u00f4ng \u0111i\u1ec7p kh\u00f4ng h\u1ee3p l\u1ec7."
+      "reason": "ValueError: Chữ ký hoặc loại thông điệp không hợp lệ."
     }
   ],
   "blocked": 9,
   "total": 9,
-  "timestamp": "2026-12-07T06:58:31.067964+00:00"
+  "timestamp": "2026-12-07T06:58:31.067964+00:00",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entry_hash": "d6d58ab1837149f932acb8538f85f6374ed8d0bf534ac6b02f9c653d57f3d4c4"
 }

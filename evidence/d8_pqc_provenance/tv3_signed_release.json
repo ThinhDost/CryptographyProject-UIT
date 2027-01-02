@@ -9,7 +9,9 @@
     "sign_ms": 25.63190000000759,
     "verify_and_store_ms": 20.295900001656264,
     "signature_bytes": 3309,
-    "timestamp": "2026-11-29T09:30:54.345438+00:00"
+    "timestamp": "2026-11-29T09:30:54.345438+00:00",
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "entry_hash": "d7bab8ade44fc9d3f859f37054116d6521963c49b05a17d6d71bd1a38b5fb919"
   },
   {
     "event": "replay",
@@ -19,7 +21,9 @@
     "reason": "Phiên bản này đã cũ hoặc đã được tiếp nhận.",
     "retained_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
     "version": 1,
-    "timestamp": "2026-11-29T09:30:54.388951+00:00"
+    "timestamp": "2026-11-29T09:30:54.388951+00:00",
+    "prev_hash": "d7bab8ade44fc9d3f859f37054116d6521963c49b05a17d6d71bd1a38b5fb919",
+    "entry_hash": "d39dd0c91830366ee12682de10c06dedbbae86cc5aa49a30c78d23ffddf6162b"
   },
   {
     "event": "modified_checkpoint",
@@ -29,6 +33,8 @@
     "reason": "Nội dung checkpoint không khớp bản đã ký.",
     "retained_hash": "0b1281ee4b652eb3c3b384c08504f84ee5c548be84cf9d5edc15bb58c3a41e88",
     "version": 1,
-    "timestamp": "2026-11-29T09:30:54.409844+00:00"
+    "timestamp": "2026-11-29T09:30:54.409844+00:00",
+    "prev_hash": "d39dd0c91830366ee12682de10c06dedbbae86cc5aa49a30c78d23ffddf6162b",
+    "entry_hash": "8ba2e808d3bf1f2802cb287cd2416ebb0c2d94228f53ff437033c0b4f1e96f92"
   }
 ]

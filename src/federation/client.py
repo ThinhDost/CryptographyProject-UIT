@@ -191,6 +191,7 @@ class SecAggClientSession:
         self.peer_pks: Dict[int, bytes] = {}
         self.held_self: Dict[int, ShamirShare] = {}             # owner -> my share of b_owner
         self.held_pair: Dict[Tuple[int, int], ShamirShare] = {}  # (owner, k) -> my share of s_owner,k
+        self._unmasked: bool = False
 
     @property
     def public_key(self) -> bytes:
@@ -250,18 +251,22 @@ class SecAggClientSession:
 
     def unmasking_shares(self, contributors: Sequence[int], dropped_before_upload: Sequence[int]
                          ) -> Tuple[Dict[int, ShamirShare], Dict[Tuple[int, int], ShamirShare]]:
+        if self._unmasked:
+            raise RuntimeError("Unmasking shares were already revealed for this round")
         dropped = set(dropped_before_upload)
         if dropped & set(contributors):
             raise ValueError("A client cannot both contribute and be dropped before upload")
         pair = {(o, k): self.held_pair[(o, k)] for o in contributors for k in dropped}
         owners_with_pair = {o for o, _ in pair}
         selfs = {o: self.held_self[o] for o in contributors if o not in owners_with_pair}
+        self._unmasked = True
         return selfs, pair
 
     def zeroize(self) -> None:
         self.masker.zeroize()
         self.held_self.clear()
         self.held_pair.clear()
+        self._unmasked = False
 
 
 def _shares_to_json(selfs: Dict[int, ShamirShare], pairs: Dict[Tuple[int, int], ShamirShare]) -> Tuple[str, str]:
@@ -401,7 +406,6 @@ class FlowerHospitalClient(_NumPyClient):
         return self._empty(), self.hospital.num_samples, {
             "client_id": self.hospital.client_id,
             "masked_vector_hex": y.astype("<u8").tobytes().hex(),
-            "delta_norm": float(np.linalg.norm(delta.astype(np.float64))),
             "masking_cohort_json": json.dumps(cohort),
             "train_loss": float(metrics["train_loss"]),
         }

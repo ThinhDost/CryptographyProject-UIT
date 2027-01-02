@@ -478,3 +478,56 @@ def test_compose_files_enforce_signing_key_isolation() -> None:
             assert "/run/tv1\n" not in block
             assert "trusted.pub" in block
 
+
+def test_security_hardening_guards(tmp_path: Path) -> None:
+    """Verify silent plaintext downgrade block, URL scheme check, single-use unmask, RFC 5480 EKU, and multi-round signing."""
+    from cryptography import x509
+    from src.federation.client import SecAggClientSession
+    from src.federation.run_server import build_callbacks, build_parser
+    from src.infra.release_client import receive
+
+    plain_dir = tmp_path / "plain"
+    create_identity(plain_dir)
+    plain_key = plain_dir / "signing.key"
+
+    with pytest.raises(ValueError, match="allow_plaintext"):
+        with unlock_signing_key(plain_key):
+            pass
+    with unlock_signing_key(plain_key, allow_plaintext=True) as buf:
+        assert len(buf) == config.ML_DSA_65_SECRET_KEY_BYTES
+
+    with pytest.raises(ValueError, match="http:// or https://"):
+        receive("file:///etc/passwd", plain_dir / "trusted.pub", tmp_path / "st", "hospital_bach_mai")
+
+    ca_key, ca_cert = generate_root_ca()
+    _, leaf_cert = issue_x509_svid(ca_key, ca_cert, HOSPITAL_SPIFFE_IDS["bachmai"])
+    ku = leaf_cert.extensions.get_extension_for_class(x509.KeyUsage).value
+    assert ku.digital_signature is True
+    assert ku.key_encipherment is False
+
+    sessions = {i: SecAggClientSession(i, round_id=1) for i in (1, 2, 3)}
+    pks = {i: s.public_key for i, s in sessions.items()}
+    envs = {i: s.share_keys(pks) for i, s in sessions.items()}
+    for i, s in sessions.items():
+        s.receive_envelopes({o: envs[o][i] for o in envs if o != i})
+    sessions[1].unmasking_shares([1, 2, 3], [])
+    with pytest.raises(RuntimeError, match="already revealed"):
+        sessions[1].unmasking_shares([1, 2], [3])
+
+    model = np.zeros(config.TOTAL_MODEL_PARAMS, dtype=np.float32)
+    np.save(tmp_path / "init.npy", model)
+    imgs, lbls = np.zeros((2, 28, 28), dtype=np.uint8), np.array([0, 1])
+    np.savez(tmp_path / "ho.npz", clean_images=imgs, clean_labels=lbls, trigger_images=imgs, trigger_labels=lbls)
+    args = build_parser().parse_args([
+        "--initial-model", str(tmp_path / "init.npy"), "--reference-model", str(tmp_path / "init.npy"),
+        "--heldout", str(tmp_path / "ho.npz"), "--signing-key", str(plain_key),
+        "--trusted-pub", str(plain_dir / "trusted.pub"), "--registry", str(tmp_path / "reg.sqlite"),
+        "--evidence", str(tmp_path / "ev"),
+    ])
+    cbs = build_callbacks(args)
+    cbs["zeroize_fn"]()
+    env = cbs["release_sign_fn"](model.tobytes(), 2, 2, [1, 2, 3])
+    assert env["metadata"]["version_monotonic"] == 2
+    cbs["_shutdown_zeroize"]()
+
+

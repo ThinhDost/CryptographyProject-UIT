@@ -90,3 +90,64 @@ def test_web_ui_backdoor_defense_pqc_audit_and_train_round():
     assert rd["decision"] in ("REJECT_F10", "REJECT_F12")
     assert rd["test_clean_acc"] > 80.0
     assert rd["test_asr"] < 5.0
+
+
+def test_web_ui_zero_trust_tab_endpoints():
+    page = client.get("/")
+    assert page.status_code == 200
+    assert 'data-tab="zerotrust"' in page.text
+    assert 'id="tab-zerotrust"' in page.text
+
+    ok_mtls = client.post("/api/zt/mtls", json={"identity": "bachmai"})
+    assert ok_mtls.status_code == 200
+    m1 = ok_mtls.json()
+    assert m1["allowed"] is True
+    assert m1["http_status"] == 200
+    assert m1["accepted_version"] == 1
+    assert m1["cert_info"]["spiffe_uri"] == "spiffe://fl.uit/bv/bach-mai"
+
+    for rogue_id, expected_stage in [
+        ("no_cert", "TLS_HANDSHAKE"),
+        ("rogue_ca", "TLS_HANDSHAKE"),
+        ("wrong_spiffe", "SPIFFE_ALLOWLIST"),
+    ]:
+        bad = client.post("/api/zt/mtls", json={"identity": rogue_id})
+        assert bad.status_code == 200
+        bm = bad.json()
+        assert bm["allowed"] is False
+        assert bm["stage_blocked"] == expected_stage
+
+    ks_ok = client.post("/api/zt/keystore", json={"mode": "valid"})
+    assert ks_ok.status_code == 200
+    k1 = ks_ok.json()
+    assert k1["unlocked"] is True
+    assert k1["sig_valid"] is True
+    assert k1["zeroized"] is True
+    assert k1["ram_after_hex"] == "00 " * 15 + "00"
+    assert k1["sqlite"]["encrypted_at_rest"] is True
+
+    ks_flip = client.post("/api/zt/keystore", json={"mode": "bitflip"})
+    assert ks_flip.status_code == 200
+    assert ks_flip.json()["unlocked"] is False
+    assert ks_flip.json()["error_type"] == "InvalidTag"
+
+    ks_wrong = client.post("/api/zt/keystore", json={"mode": "wrong_kek"})
+    assert ks_wrong.status_code == 200
+    assert ks_wrong.json()["unlocked"] is False
+    assert ks_wrong.json()["error_type"] == "InvalidTag"
+
+    hc_clean = client.post("/api/zt/hashchain", json={"mode": "clean", "tampered_asr": 0.01})
+    assert hc_clean.status_code == 200
+    assert hc_clean.json()["audit_valid"] is True
+    assert hc_clean.json()["anchor_matched"] is True
+
+    hc_tamper = client.post("/api/zt/hashchain", json={"mode": "tamper", "tampered_asr": 0.01})
+    assert hc_tamper.status_code == 200
+    assert hc_tamper.json()["audit_valid"] is False
+    assert hc_tamper.json()["hash_chain_status"] == "BROKEN"
+
+    hc_recompute = client.post("/api/zt/hashchain", json={"mode": "recompute", "tampered_asr": 0.01})
+    assert hc_recompute.status_code == 200
+    assert hc_recompute.json()["audit_valid"] is True
+    assert hc_recompute.json()["anchor_matched"] is False
+

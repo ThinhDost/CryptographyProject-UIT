@@ -184,5 +184,7 @@
     "backdoored": "models\\scenarios\\plain_backdoor_round10.npy",
     "format": "float32 (44400,) ToyCNN parameter order"
   },
-  "timestamp": "2026-12-07T06:22:33.663068+00:00"
+  "timestamp": "2026-12-07T06:22:33.663068+00:00",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "entry_hash": "ced5a3391e7948950c882b2c4f1eacd4722c0fac6aa2a5d9024a9af0013b3c96"
 }

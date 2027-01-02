@@ -37,7 +37,13 @@ def test_real_loader_ignores_stub_files(tmp_path: Path) -> None:
     assert report["data_source"] == "real"
     assert report["performance_claim_allowed"] is True
     assert len(report["scenarios"]) == 4
-    assert (tmp_path / "plots" / "01_convergence_clean_acc_loss.png").is_file()
+    for stem in (
+        "01_ablation_clean_accuracy",
+        "02_ablation_backdoor_asr",
+        "03_ablation_gate_rejections",
+        "04_ablation_runtime_seconds",
+    ):
+        assert (tmp_path / "plots" / f"{stem}.png").is_file()
 
 
 def test_real_loader_fails_when_canonical_evidence_is_missing(tmp_path: Path) -> None:
