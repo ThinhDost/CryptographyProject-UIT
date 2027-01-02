@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2027-01-01T05:19:50.385815+00:00",
-  "git_commit": "1dd069f",
+  "generated_at": "2027-01-02T03:41:54.480319+00:00",
+  "git_commit": "a4c84e2",
   "audit_passed": true,
   "summary": {
     "total_corpora": 6,
     "corpora_with_files": 6,
     "corpora_with_real_data": 6,
     "corpora_synthetic_only": 0,
-    "total_json_files": 56,
-    "total_records": 66,
+    "total_json_files": 53,
+    "total_records": 59,
     "invalid_files": [],
     "files_with_null_fields": []
   },
@@ -646,8 +646,8 @@
     "D3": {
       "folder": "d3_secagg",
       "status": "REAL_PRESENT",
-      "file_count": 3,
-      "record_count": 10,
+      "file_count": 2,
+      "record_count": 6,
       "files": [
         {
           "path": "d3_secagg/corpus_d3_secagg.json",
@@ -658,24 +658,6 @@
           "record_count": 4,
           "round_ids": [
             1
-          ],
-          "data_origin": "real",
-          "null_fields": [],
-          "non_finite_fields": [],
-          "errors": []
-        },
-        {
-          "path": "d3_secagg/corpus_d3_secagg_stub.json",
-          "sha256": "f5a7222c864a86d65d82721dc57e53198260866f2cd8f002b261d27a18e42d54",
-          "size_bytes": 3515,
-          "valid": true,
-          "hash_chain_status": "UNHASHED",
-          "record_count": 4,
-          "round_ids": [
-            1,
-            2,
-            3,
-            4
           ],
           "data_origin": "real",
           "null_fields": [],
@@ -754,24 +736,9 @@
     "D7": {
       "folder": "d7_robustness_poisoning",
       "status": "REAL_PRESENT",
-      "file_count": 5,
-      "record_count": 5,
+      "file_count": 4,
+      "record_count": 4,
       "files": [
-        {
-          "path": "d7_robustness_poisoning/corpus_d7_robustness_poisoning_stub.json",
-          "sha256": "ad97703675879be051461fc8daab8f16b3991b97cb308a35f198847d9dcf2cce",
-          "size_bytes": 640,
-          "valid": true,
-          "hash_chain_status": "UNHASHED",
-          "record_count": 1,
-          "round_ids": [
-            1
-          ],
-          "data_origin": "real",
-          "null_fields": [],
-          "non_finite_fields": [],
-          "errors": []
-        },
         {
           "path": "d7_robustness_poisoning/heldout_manifest.json",
           "sha256": "436c9046f28d7e0d3f34ab9a655c034d9cd2dacb1f9142eceb9e4c5a8ca0f1ae",
@@ -833,34 +800,18 @@
     "D8": {
       "folder": "d8_pqc_provenance",
       "status": "REAL_PRESENT",
-      "file_count": 4,
-      "record_count": 7,
+      "file_count": 3,
+      "record_count": 5,
       "files": [
         {
           "path": "d8_pqc_provenance/corpus_d8_pqc_provenance.json",
-          "sha256": "bd55cf4c8b7ca6cb5f37e3a597684878e3163e52b6b6fae5a1e342c2ed086917",
-          "size_bytes": 673,
-          "valid": true,
-          "hash_chain_status": "UNHASHED",
-          "record_count": 2,
-          "round_ids": [
-            0,
-            1
-          ],
-          "data_origin": "real",
-          "null_fields": [],
-          "non_finite_fields": [],
-          "errors": []
-        },
-        {
-          "path": "d8_pqc_provenance/corpus_d8_pqc_provenance_stub.json",
-          "sha256": "c54f4fc8aed4092072869c4dffc9a115e7418610639ec3fab5f76381cece4d0c",
-          "size_bytes": 450,
+          "sha256": "590f74651dbea1f18305e5179454c485230ff135f7697aa8df33834a067e6f7c",
+          "size_bytes": 493,
           "valid": true,
           "hash_chain_status": "UNHASHED",
           "record_count": 1,
           "round_ids": [
-            1
+            0
           ],
           "data_origin": "real",
           "null_fields": [],

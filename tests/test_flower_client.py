@@ -83,8 +83,9 @@ def drive_round(server, clients, sk, round_id, tamper=None, drop=None):
             server.report_client_dropout(i)
             continue
         assert_scalars(m)
+        assert "delta_norm" not in m
         y = np.frombuffer(bytes.fromhex(m["masked_vector_hex"]), dtype="<u8").astype(np.uint64)
-        server.receive_masked_update(i, y, m["delta_norm"], json.loads(m["masking_cohort_json"]))
+        server.receive_masked_update(i, y, 0.0, json.loads(m["masking_cohort_json"]))
         deltas[i] = c.last_delta
     contributors = sorted(deltas)
     dropped_before = sorted(set(clients) - set(contributors))
@@ -210,13 +211,14 @@ def test_unmasking_never_reveals_both_secrets_of_one_owner():
     sessions = {i: SecAggClientSession(i, round_id=1) for i in (1, 2, 3)}
     pks = {i: s.public_key for i, s in sessions.items()}
     env = {i: s.share_keys(pks) for i, s in sessions.items()}
-    sessions[1].receive_envelopes({2: env[2][1], 3: env[3][1]})
+    for i, s in sessions.items():
+        s.receive_envelopes({o: env[o][i] for o in env if o != i})
     selfs, pairs = sessions[1].unmasking_shares([1, 2], [3])
     assert not set(selfs) & {o for o, _ in pairs}
-    selfs, pairs = sessions[1].unmasking_shares([1, 2, 3], [])
+    selfs, pairs = sessions[2].unmasking_shares([1, 2, 3], [])
     assert set(selfs) == {1, 2, 3} and not pairs
     with pytest.raises(ValueError):
-        sessions[1].unmasking_shares([1, 2, 3], [3])
+        sessions[3].unmasking_shares([1, 2, 3], [3])
 
 
 def test_share_keys_rejects_substituted_own_key():

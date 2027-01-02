@@ -14,7 +14,7 @@ You are assisting a 3-student team in implementing and validating an end-to-end 
 1. **Pillar 1: SecAgg+ (Secure Aggregation Plus):**
    - In-processing privacy protection preventing gradient leakage.
    - Pairwise masking via ECDH X25519 (`cryptography` library) + AES-256-CTR PRG.
-   - Double-masking with Shamir's Secret Sharing over the finite prime field $\mathbb{Z}_p$ using Mersenne prime $p = 2^{31} - 1$ and threshold $(t=2, n=3)$.
+   - Double-masking with Shamir's Secret Sharing over finite prime field $\mathbb{Z}_p$ ($p = 2^{521} - 1$ for 256-bit SecAgg+ seeds; Mersenne prime $p = 2^{31} - 1$ kept for reference Shamir unit tests) and threshold $(t=2, n=3)$.
    - Robust unmasking when a client drops out (Client Dropout Resilience).
 2. **Pillar 2: Multi-Layer Poisoning Robustness:**
    - Overcomes the "Cryptographic Paradox" (where SecAgg+ blinds the server from inspecting individual gradients).
@@ -100,7 +100,7 @@ All experimental benchmarks and live demo scripts (`scripts/demo_attack_defense.
 3. **Scenario 3 (SecAgg+ under Backdoor Trojan Attack):**
    - SecAgg+ active, but NO Poisoning Robustness defenses.
    - TW Huế injects 3x3 pixel trigger with Constrain-and-Scale ($\gamma=10$).
-   - Expected Result: Clean Acc remains ~83.8%, but Backdoor ASR $> 90\%$ (Server is blind).
+   - Expected Result: Backdoor ASR reaches $> 90\%$ (measured `100.0%`, Clean Acc drops to `68.11%`) because the server is blind to individual updates.
 4. **Scenario 4 (Full Proposed Architecture):**
    - SecAgg+ + Multi-Layer Robustness (F5 + F10 + F12) + PQC ML-DSA-65 Control Plane.
    - Expected Result: Backdoor ASR crushed to $\le 3.2\%$, Clean Acc preserved ($\ge 83.5\%$), Tamper & Rollback attacks 100% blocked.

@@ -191,11 +191,13 @@ def unlock_signing_key(
     secret_path: Optional[Path] = None,
     *,
     env_var: str = "FL_KEK_FILE",
+    allow_plaintext: bool = False,
 ) -> Iterator[bytearray]:
     """
     Context manager that unlocks an encrypted ``signing.key.enc`` into RAM as a
-    mutable ``bytearray`` (or loads a legacy plaintext key) and unconditionally
-    zeroizes both the signing key buffer and KEK secret buffer upon exit.
+    mutable ``bytearray`` and unconditionally zeroizes both the signing key
+    buffer and KEK secret buffer upon exit. Refuses unencrypted keys unless
+    ``allow_plaintext=True`` is passed explicitly.
     """
     raw_blob = key_path.read_bytes()
     secret_buf: Optional[bytearray] = None
@@ -204,8 +206,12 @@ def unlock_signing_key(
         if raw_blob[: len(KEYSTORE_MAGIC)] == KEYSTORE_MAGIC or key_path.suffix.lower() == ".enc":
             secret_buf = read_kek_secret(secret_path, env_var=env_var)
             sk_buf = decrypt_secret(raw_blob, secret_buf)
-        else:
+        elif allow_plaintext:
             sk_buf = bytearray(raw_blob)
+        else:
+            raise ValueError(
+                f"Refusing to load unencrypted signing key '{key_path.name}' without allow_plaintext=True."
+            )
         yield sk_buf
     finally:
         if sk_buf is not None:

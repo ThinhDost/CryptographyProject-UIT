@@ -55,7 +55,7 @@ def check_aggregate(total: np.ndarray, contributors: int) -> tuple[bool, float, 
         bound = float(contributors * L2_NORM_CLIPPING_BOUND)
         return bool(result), norm, bound
 
-    # TODO(TV3-01): thay bằng bản thật khi có
+    # Fallback bound check when TV3 robustness module is unavailable.
     if type(contributors) is not int or not THRESHOLD_T <= contributors <= NUM_CLIENTS_N:
         raise ValueError("contributors is outside the configured cohort bounds")
     if total.shape != (TOTAL_MODEL_PARAMS,) or total.dtype.kind != "f":
@@ -85,7 +85,6 @@ except ImportError as exc:
     class ValidationGate:
         """Contract-only F12 placeholder; it never silently admits a model."""
 
-        # TODO(TV3-02): thay bằng bản thật khi có
         def __init__(self, reference: Any, clean: Any, trigger: Any) -> None:
             self.reference = reference
             self.clean = clean

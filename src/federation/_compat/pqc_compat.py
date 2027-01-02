@@ -28,7 +28,6 @@ except ImportError as exc:
     )
 
     def _unavailable(*args: Any, **kwargs: Any) -> Any:
-        # TODO(TV3-03): thay bằng bản thật khi có
         raise RuntimeError("[STUB] ML-DSA provenance is unavailable")
 
     def sign_manifest(manifest: Any, secret_key: bytes) -> bytes:

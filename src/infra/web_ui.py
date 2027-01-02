@@ -182,6 +182,19 @@ class DockerRequest(BaseModel):
     hospital: str = Field(default="bachmai", pattern="^(bachmai|choray|hue)$")
 
 
+class ZTMTLSRequest(BaseModel):
+    identity: str = Field(default="bachmai", pattern="^(bachmai|no_cert|rogue_ca|wrong_spiffe)$")
+
+
+class ZTKeyStoreRequest(BaseModel):
+    mode: str = Field(default="valid", pattern="^(valid|bitflip|wrong_kek)$")
+
+
+class ZTHashChainRequest(BaseModel):
+    mode: str = Field(default="tamper", pattern="^(clean|tamper|recompute)$")
+    tampered_asr: float = Field(default=0.01, ge=0.0, le=1.0)
+
+
 # ==============================================================================
 # Routes
 # ==============================================================================
@@ -705,6 +718,421 @@ def api_docker(req: DockerRequest) -> Dict[str, Any]:
     env = _env(req.name, admit_dir if admit_dir.exists() else PROJECT_ROOT)
     rc, out = _exec(["docker", "compose", "down", "-v"], env)
     return {"ok": rc == 0, "output": out or "Đã dọn sạch container & volume.", "cli_command": f".\\sfl docker clean --name {req.name}"}
+
+
+def _hex_spaced(data: bytes) -> str:
+    return " ".join(f"{b:02x}" for b in data)
+
+
+def _inspect_pem_cert(cert_path: Path) -> Dict[str, Any]:
+    from cryptography import x509
+
+    cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
+    try:
+        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        uris = san.get_values_for_type(x509.UniformResourceIdentifier)
+    except x509.ExtensionNotFound:
+        uris = []
+    return {
+        "subject": cert.subject.rfc4514_string(),
+        "issuer": cert.issuer.rfc4514_string(),
+        "spiffe_uri": uris[0] if uris else "(không có)",
+        "serial_hex": format(cert.serial_number, "x")[:20],
+        "not_after_utc": cert.not_valid_after_utc.strftime("%Y-%m-%d %H:%M UTC"),
+    }
+
+
+@app.post("/api/zt/mtls")
+def api_zt_mtls(req: ZTMTLSRequest) -> Dict[str, Any]:
+    import http.client
+    import ssl
+    import threading
+    from cryptography.hazmat.primitives import serialization
+    from src.infra.export_release import write_bundle
+    from src.infra.release_client import receive
+    from src.infra.release_server import create_mtls_release_server
+    from src.pqc.mldsa_signer import MLDSASigner
+    from src.pqc.provenance import sign_release
+    from src.pqc.spiffe_ca import (
+        HOSPITAL_SPIFFE_IDS,
+        RELEASE_SERVER_SPIFFE_ID,
+        generate_root_ca,
+        issue_x509_svid,
+        provision_consortium_pki,
+    )
+
+    run_dir = _make_run_dir("web-zt-mtls")
+    pki_dir = run_dir / "pki"
+    provision_consortium_pki(pki_dir, ttl_hours=12)
+
+    pk, sk, _ = MLDSASigner().generate_keypair()
+    trusted_pub = run_dir / "trusted.pub"
+    trusted_pub.write_bytes(pk)
+    model = np.zeros(config.TOTAL_MODEL_PARAMS, dtype=np.float32).tobytes()
+    envelope = sign_release(model, 1, 1, [1, 2, 3], sk)
+    release_dir = run_dir / "release"
+    write_bundle(release_dir, model, envelope)
+
+    # Allowlist only bach-mai so wrong_spiffe (tw-hue) exercises the HTTP 403 SPIFFE check.
+    allowed_set = {HOSPITAL_SPIFFE_IDS["bachmai"]}
+    httpd = create_mtls_release_server(
+        "127.0.0.1",
+        0,
+        release_dir,
+        ca_bundle=pki_dir / "ca" / "trust_bundle.pem",
+        cert_path=pki_dir / "server-release" / "svid.pem",
+        key_path=pki_dir / "server-release" / "svid.key",
+        allowed_spiffe_ids=allowed_set,
+    )
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+
+    t0 = time.perf_counter()
+    allowed = False
+    stage_blocked = "NONE"
+    tls_version = "TLSv1.3"
+    cipher_name = ""
+    http_status = 0
+    accepted_version = None
+    reason = ""
+    cert_info: Optional[Dict[str, Any]] = None
+
+    try:
+        base_url = f"https://127.0.0.1:{port}"
+        ca_bundle = pki_dir / "ca" / "trust_bundle.pem"
+
+        if req.identity == "bachmai":
+            cert_path = pki_dir / "clients" / "bachmai" / "svid.pem"
+            key_path = pki_dir / "clients" / "bachmai" / "svid.key"
+            cert_info = _inspect_pem_cert(cert_path)
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+            ctx.load_verify_locations(cafile=str(ca_bundle))
+            ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+            probe = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=ctx)
+            try:
+                probe.connect()
+                tls_version = probe.sock.version() or "TLSv1.3"
+                cipher_tuple = probe.sock.cipher()
+                cipher_name = cipher_tuple[0] if cipher_tuple else ""
+            finally:
+                probe.close()
+
+            accepted_version = receive(
+                base_url,
+                trusted_pub,
+                run_dir / "state-bachmai",
+                "hospital_bach_mai",
+                ca_bundle=ca_bundle,
+                client_cert=cert_path,
+                client_key=key_path,
+                expected_server_spiffe=RELEASE_SERVER_SPIFFE_ID,
+                enable_hash_chain=True,
+            )
+            allowed = True
+            http_status = 200
+            reason = "mTLS 1.3 hợp lệ, khớp SPIFFE allowlist, đã xác minh chữ ký ML-DSA-65 và lưu SQLite v1."
+
+        elif req.identity == "no_cert":
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+            ctx.load_verify_locations(cafile=str(ca_bundle))
+            conn = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=ctx)
+            try:
+                conn.request("GET", "/release.json")
+                conn.getresponse()
+            except Exception as exc:
+                stage_blocked = "TLS_HANDSHAKE"
+                reason = f"{type(exc).__name__}: {exc}"
+            finally:
+                conn.close()
+
+        elif req.identity == "rogue_ca":
+            rogue_ca_key, rogue_ca_cert = generate_root_ca(trust_domain="rogue.evil")
+            rogue_key, rogue_cert = issue_x509_svid(
+                rogue_ca_key,
+                rogue_ca_cert,
+                "spiffe://rogue.evil/attacker",
+                trust_domain="rogue.evil",
+                dns_names=("localhost",),
+            )
+            cert_path = run_dir / "rogue.pem"
+            key_path = run_dir / "rogue.key"
+            cert_path.write_bytes(rogue_cert.public_bytes(serialization.Encoding.PEM))
+            key_path.write_bytes(
+                rogue_key.private_bytes(
+                    serialization.Encoding.PEM,
+                    serialization.PrivateFormat.PKCS8,
+                    serialization.NoEncryption(),
+                )
+            )
+            cert_info = _inspect_pem_cert(cert_path)
+            try:
+                receive(
+                    base_url,
+                    trusted_pub,
+                    run_dir / "state-rogue",
+                    "rogue",
+                    ca_bundle=ca_bundle,
+                    client_cert=cert_path,
+                    client_key=key_path,
+                )
+            except Exception as exc:
+                stage_blocked = "TLS_HANDSHAKE"
+                reason = f"{type(exc).__name__}: {exc}"
+
+        else:
+            cert_path = pki_dir / "clients" / "hue" / "svid.pem"
+            key_path = pki_dir / "clients" / "hue" / "svid.key"
+            cert_info = _inspect_pem_cert(cert_path)
+            try:
+                receive(
+                    base_url,
+                    trusted_pub,
+                    run_dir / "state-hue",
+                    "hospital_hue",
+                    ca_bundle=ca_bundle,
+                    client_cert=cert_path,
+                    client_key=key_path,
+                    expected_server_spiffe=RELEASE_SERVER_SPIFFE_ID,
+                )
+            except Exception as exc:
+                stage_blocked = "SPIFFE_ALLOWLIST"
+                http_status = 403
+                reason = str(exc)
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    payload = {
+        "identity": req.identity,
+        "allowed": allowed,
+        "stage_blocked": stage_blocked,
+        "tls_version": tls_version,
+        "cipher": cipher_name or "TLS_AES_256_GCM_SHA384 (rejected)",
+        "http_status": http_status,
+        "accepted_version": accepted_version,
+        "server_spiffe": RELEASE_SERVER_SPIFFE_ID,
+        "allowlist": sorted(allowed_set),
+        "cert_info": cert_info,
+        "reason": reason,
+        "latency_ms": latency_ms,
+        "cli_command": "pytest -v tests/test_zero_trust_security.py -k mtls",
+    }
+    evidence = _save_json(run_dir / "result.json", payload)
+    payload["evidence_path"] = str(evidence)
+    return payload
+
+
+@app.post("/api/zt/keystore")
+def api_zt_keystore(req: ZTKeyStoreRequest) -> Dict[str, Any]:
+    from src.federation.server import RoundManifest
+    from src.pqc.keystore import InvalidTag, KEYSTORE_MAGIC, NONCE_BYTES, SALT_BYTES, unlock_signing_key, zeroize_buffer
+    from src.pqc.provenance import accept_release_encrypted, sign_manifest, sign_release, verify_manifest
+    from src.pqc.provision import create_identity
+
+    run_dir = _make_run_dir("web-zt-keystore")
+    kek_file = run_dir / "out_of_band_kek.secret"
+    kek_file.write_bytes(os.urandom(24).hex().encode("ascii"))
+    wrong_kek_file = run_dir / "wrong_kek.secret"
+    wrong_kek_file.write_bytes(os.urandom(24).hex().encode("ascii"))
+
+    key_dir = run_dir / "server-keys"
+    pub_dir = run_dir / "public"
+    enc_path = create_identity(key_dir, encrypt=True, kek_secret=kek_file.read_bytes(), pub_dir=pub_dir)
+    raw_enc = enc_path.read_bytes()
+
+    magic_len = len(KEYSTORE_MAGIC)
+    header_hex = _hex_spaced(raw_enc[:magic_len])
+    salt_hex = _hex_spaced(raw_enc[magic_len : magic_len + SALT_BYTES])
+    nonce_hex = _hex_spaced(raw_enc[magic_len + SALT_BYTES : magic_len + SALT_BYTES + NONCE_BYTES])
+    ct_start = magic_len + SALT_BYTES + NONCE_BYTES
+    ct_preview_hex = _hex_spaced(raw_enc[ct_start : ct_start + 16])
+
+    unlocked = False
+    error_type = ""
+    error_detail = ""
+    ram_during_hex = "(không giải mã được)"
+    ram_after_hex = "(không nạp vào RAM)"
+    zeroized = True
+    sig_valid = False
+    sig_bytes = 0
+    bitflip_info: Optional[Dict[str, Any]] = None
+    sqlite_info: Optional[Dict[str, Any]] = None
+
+    t0 = time.perf_counter()
+    try:
+        if req.mode == "valid":
+            pub = (pub_dir / "trusted.pub").read_bytes()
+            model = np.zeros(config.TOTAL_MODEL_PARAMS, dtype=np.float32).tobytes()
+            with unlock_signing_key(enc_path, kek_file) as sk_buf:
+                ram_during_hex = _hex_spaced(bytes(sk_buf[:16]))
+                manifest = RoundManifest(
+                    1,
+                    hashlib.sha256(model).hexdigest(),
+                    config.L2_NORM_CLIPPING_BOUND,
+                    [1, 2, 3],
+                    config.INITIAL_SYSTEM_VERSION,
+                )
+                sig = sign_manifest(manifest, bytes(sk_buf))
+                sig_valid = verify_manifest(manifest, sig, model, pub, 1, 1)
+                sig_bytes = len(sig)
+                release_env = sign_release(model, 1, 1, [1, 2, 3], bytes(sk_buf))
+                captured = sk_buf
+            unlocked = True
+            ram_after_hex = _hex_spaced(bytes(captured[:16]))
+            zeroized = all(b == 0 for b in captured)
+
+            db_path = run_dir / "encrypted_state.sqlite"
+            storage_key = bytearray(os.urandom(32))
+            try:
+                accept_release_encrypted(db_path, release_env, model, pub, storage_key)
+            finally:
+                zeroize_buffer(storage_key)
+            with sqlite3.connect(db_path) as conn:
+                raw_blob = conn.execute("SELECT model FROM current_release WHERE id = 1").fetchone()[0]
+            sqlite_info = {
+                "plaintext_bytes": len(model),
+                "stored_bytes": len(raw_blob),
+                "blob_header_hex": _hex_spaced(raw_blob[:16]),
+                "encrypted_at_rest": raw_blob != model,
+            }
+
+        elif req.mode == "bitflip":
+            mutated = bytearray(raw_enc)
+            offset = len(mutated) - 1
+            before_byte = mutated[offset]
+            mutated[offset] ^= 0x01
+            after_byte = mutated[offset]
+            tampered_path = run_dir / "signing.key.tampered.enc"
+            tampered_path.write_bytes(bytes(mutated))
+            bitflip_info = {
+                "byte_offset": offset,
+                "before_hex": f"{before_byte:02x}",
+                "after_hex": f"{after_byte:02x}",
+            }
+            try:
+                with unlock_signing_key(tampered_path, kek_file):
+                    pass
+            except InvalidTag:
+                error_type = "InvalidTag"
+                error_detail = "AES-256-GCM phát hiện file signing.key.enc bị sửa 1 bit, từ chối giải mã."
+
+        else:
+            try:
+                with unlock_signing_key(enc_path, wrong_kek_file):
+                    pass
+            except InvalidTag:
+                error_type = "InvalidTag"
+                error_detail = "Sai KEK passphrase: thẻ xác thực GCM không khớp, từ chối mở khóa."
+    finally:
+        kek_file.unlink(missing_ok=True)
+        wrong_kek_file.unlink(missing_ok=True)
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    payload = {
+        "mode": req.mode,
+        "unlocked": unlocked,
+        "file_bytes": len(raw_enc),
+        "plaintext_sk_bytes": config.ML_DSA_65_SECRET_KEY_BYTES,
+        "header_hex": header_hex,
+        "salt_hex": salt_hex,
+        "nonce_hex": nonce_hex,
+        "ciphertext_preview_hex": ct_preview_hex,
+        "ram_during_hex": ram_during_hex,
+        "ram_after_hex": ram_after_hex,
+        "zeroized": zeroized,
+        "sig_valid": sig_valid,
+        "sig_bytes": sig_bytes,
+        "bitflip": bitflip_info,
+        "sqlite": sqlite_info,
+        "error_type": error_type,
+        "error_detail": error_detail,
+        "latency_ms": latency_ms,
+        "cli_command": "pytest -v tests/test_zero_trust_security.py -k keystore",
+    }
+    evidence = _save_json(run_dir / "result.json", payload)
+    payload["evidence_path"] = str(evidence)
+    return payload
+
+
+@app.post("/api/zt/hashchain")
+def api_zt_hashchain(req: ZTHashChainRequest) -> Dict[str, Any]:
+    import json
+    from src.infra.corpus_audit import audit_json_file
+    from src.infra.corpus_recorder import CorpusRecorder, compute_entry_hash, verify_hash_chain
+    from src.pqc.mldsa_signer import MLDSASigner
+
+    run_dir = _make_run_dir("web-zt-hashchain")
+    recorder = CorpusRecorder(str(run_dir), enable_hash_chain=True)
+    recorder.record_entry("D7", {"round_id": 1, "asr": 0.018, "decision": "ADMIT"})
+    recorder.record_entry("D7", {"round_id": 2, "asr": 0.880, "decision": "REJECT"})
+    recorder.record_entry("D7", {"round_id": 3, "asr": 0.019, "decision": "ADMIT"})
+
+    pk, sk, _ = MLDSASigner().generate_keypair()
+    anchor = recorder.export_anchor("D7", signing_key=sk)
+    anchor_sig_valid, _ = MLDSASigner().verify_json(
+        anchor["metadata"], bytes.fromhex(anchor["signature"]), pk
+    )
+    anchor_head = anchor["metadata"]["head_hash"]
+
+    corpus_path = Path(recorder.get_corpus_path("D7"))
+    records = recorder.load_corpus("D7")
+    original_r2_hash = records[1]["entry_hash"]
+
+    if req.mode in ("tamper", "recompute"):
+        records[1]["asr"] = round(float(req.tampered_asr), 4)
+        records[1]["decision"] = "ADMIT" if req.tampered_asr <= 0.05 else "REJECT"
+        if req.mode == "recompute":
+            records[1]["entry_hash"] = compute_entry_hash(records[1], records[0]["entry_hash"])
+            records[2]["prev_hash"] = records[1]["entry_hash"]
+            records[2]["entry_hash"] = compute_entry_hash(records[2], records[2]["prev_hash"])
+        corpus_path.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    audit_res = audit_json_file(corpus_path, run_dir / "evidence")
+    chain_with_anchor_ok, anchor_errors = verify_hash_chain(records, expected_head_hash=anchor_head)
+
+    entries_out: List[Dict[str, Any]] = []
+    expected_prev = "0" * 64
+    for idx, rec in enumerate(records):
+        recomputed = compute_entry_hash(rec, expected_prev)
+        prev_ok = rec["prev_hash"] == expected_prev
+        hash_ok = rec["entry_hash"] == recomputed
+        entries_out.append(
+            {
+                "index": idx + 1,
+                "round_id": rec["round_id"],
+                "asr": rec["asr"],
+                "decision": rec["decision"],
+                "prev_hash_short": rec["prev_hash"][:16],
+                "stored_hash_short": rec["entry_hash"][:16],
+                "recomputed_hash_short": recomputed[:16],
+                "link_ok": prev_ok and hash_ok,
+            }
+        )
+        expected_prev = rec["entry_hash"]
+
+    actual_head = records[-1]["entry_hash"]
+    payload = {
+        "mode": req.mode,
+        "original_r2_asr": 0.880,
+        "current_r2_asr": records[1]["asr"],
+        "original_r2_hash_short": original_r2_hash[:16],
+        "audit_valid": audit_res["valid"],
+        "hash_chain_status": audit_res["hash_chain_status"],
+        "anchor_matched": chain_with_anchor_ok,
+        "anchor_sig_valid": anchor_sig_valid,
+        "anchor_head_short": anchor_head[:16],
+        "actual_head_short": actual_head[:16],
+        "errors": anchor_errors,
+        "entries": entries_out,
+        "cli_command": "pytest -v tests/test_zero_trust_security.py -k hash_chain",
+    }
+    evidence = _save_json(run_dir / "result.json", payload)
+    payload["evidence_path"] = str(evidence)
+    return payload
 
 
 def launch_web_ui(host: str = "127.0.0.1", port: int = 8000, open_browser: bool = True) -> int:

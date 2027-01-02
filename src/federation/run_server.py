@@ -131,8 +131,14 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
     public_key = args.trusted_pub.read_bytes()
     reference_model = load_model(args.reference_model)
     clean_loader, trigger_loader, _clean_images, _trigger_images = _load_heldout(args.heldout)
-    validation_gate = ValidationGate(reference_model, clean_loader, trigger_loader)
+    active_gate = [ValidationGate(reference_model, clean_loader, trigger_loader)]
     enable_hash_chain = bool(getattr(args, "hash_chain", False))
+
+    def validation_gate(candidate: np.ndarray) -> tuple[bool, dict[str, Any]]:
+        admitted, report = active_gate[0](candidate)
+        if admitted:
+            active_gate[0] = ValidationGate(candidate.copy(), clean_loader, trigger_loader)
+        return admitted, report
 
     def sign_manifest(manifest: Any) -> bytes:
         if use_encrypted_keystore:
@@ -175,8 +181,11 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
             compat_record_event(event)
 
     def zeroize() -> None:
-        # Encrypted keystore already zeroizes on every sign call; legacy plaintext
-        # buffers are zeroized explicitly at end of round.
+        # Encrypted keystore wipes RAM on every sign call; legacy plaintext keys
+        # stay valid across rounds and are scrubbed on server shutdown.
+        return None
+
+    def shutdown_zeroize() -> None:
         if secret_key is not None:
             compat_zeroize(secret_key)
 
@@ -187,6 +196,7 @@ def build_callbacks(args: argparse.Namespace) -> dict[str, Callable[..., Any]]:
         "release_accept_fn": accept_release,
         "evidence_recorder_fn": evidence,
         "zeroize_fn": zeroize,
+        "_shutdown_zeroize": shutdown_zeroize,
     }
 
 
@@ -223,23 +233,26 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     initial_model = load_model(args.initial_model)
     callbacks = build_callbacks(args)
-    seed_registry(
-        args.registry, initial_model, callbacks["release_sign_fn"], args.trusted_pub.read_bytes()
-    )
-    strategy = create_secagg_strategy(
-        initial_model,
-        data_source=args.data_source,
-        **callbacks,
-    )
-    fl.server.start_server(
-        server_address=f"{args.host}:{args.port}",
-        # One logical FL round is driven by the strategy as four SecAgg+
-        # phases plus the optional F13 release acknowledgement.
-        config=fl.server.ServerConfig(
-            num_rounds=args.num_rounds * strategy.flower_rounds_per_logical_round
-        ),
-        strategy=strategy,
-    )
+    shutdown_zeroize = callbacks.pop("_shutdown_zeroize", None)
+    try:
+        seed_registry(
+            args.registry, initial_model, callbacks["release_sign_fn"], args.trusted_pub.read_bytes()
+        )
+        strategy = create_secagg_strategy(
+            initial_model,
+            data_source=args.data_source,
+            **callbacks,
+        )
+        fl.server.start_server(
+            server_address=f"{args.host}:{args.port}",
+            config=fl.server.ServerConfig(
+                num_rounds=args.num_rounds * strategy.flower_rounds_per_logical_round
+            ),
+            strategy=strategy,
+        )
+    finally:
+        if shutdown_zeroize is not None:
+            shutdown_zeroize()
     return 0
 
 

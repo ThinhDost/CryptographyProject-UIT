@@ -99,6 +99,9 @@ def receive(
             expected_server_spiffe=expected_server_spiffe,
         )
     else:
+        parsed = urlparse(server)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Release server URL must use http:// or https://, got {server!r}.")
         with urlopen(server + "/release.json", timeout=30) as response:
             envelope = json.load(response)
         with urlopen(server + "/model.bin", timeout=30) as response:
@@ -143,11 +146,12 @@ if __name__ == "__main__":
     parser.add_argument("--client-cert", type=Path, default=None)
     parser.add_argument("--client-key", type=Path, default=None)
     parser.add_argument("--expected-server-spiffe", default=None)
+    parser.add_argument("--storage-key-file", type=Path, default=None, help="Optional 32-byte key file for AES-256-GCM SQLite storage")
     parser.add_argument("--hash-chain", action="store_true")
     args = parser.parse_args()
-    print(
-        "Đã nhận phiên bản",
-        receive(
+    storage_key_buf = bytearray(args.storage_key_file.read_bytes()) if args.storage_key_file else None
+    try:
+        version = receive(
             args.server,
             args.trusted_key,
             args.state,
@@ -156,6 +160,12 @@ if __name__ == "__main__":
             client_cert=args.client_cert,
             client_key=args.client_key,
             expected_server_spiffe=args.expected_server_spiffe,
+            storage_key=storage_key_buf,
             enable_hash_chain=args.hash_chain,
-        ),
-    )
+        )
+        print("Đã nhận phiên bản", version)
+    finally:
+        if storage_key_buf is not None:
+            from src.pqc.keystore import zeroize_buffer
+
+            zeroize_buffer(storage_key_buf)

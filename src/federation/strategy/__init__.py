@@ -749,10 +749,8 @@ class SecAggPlusStrategy(fl.server.strategy.FedAvg):
                 masking_cohort=masking_cohort,
             )
 
-        # Handle failures as dropouts
+        # Dropouts are inferred from missing client results in begin_unmasking().
         for failure in failures:
-            # In practice, we'd need to map failure to client index
-            # For now, we rely on missing results to detect dropouts
             pass
 
         # Open the explicit F9 phase before accepting any recovery material.

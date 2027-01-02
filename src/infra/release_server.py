@@ -77,6 +77,28 @@ def build_server_ssl_context(ca_bundle: Path, cert_path: Path, key_path: Path) -
     return ctx
 
 
+class _MTLSThreadingHTTPServer(ThreadingHTTPServer):
+    """Performs TLS 1.3 handshake inside each worker thread so a stalled peer cannot block accept()."""
+
+    def __init__(self, server_address, RequestHandlerClass, *, ssl_context: ssl.SSLContext) -> None:
+        self._ssl_context = ssl_context
+        super().__init__(server_address, RequestHandlerClass)
+
+    def finish_request(self, request, client_address) -> None:
+        request.settimeout(10.0)
+        try:
+            tls_sock = self._ssl_context.wrap_socket(request, server_side=True)
+        except (ssl.SSLError, OSError):
+            return
+        try:
+            self.RequestHandlerClass(tls_sock, client_address, self)
+        finally:
+            try:
+                tls_sock.close()
+            except OSError:
+                pass
+
+
 def create_mtls_release_server(
     host: str,
     port: int,
@@ -93,10 +115,8 @@ def create_mtls_release_server(
         release_dir=release_dir,
         allowed_spiffe_ids=allowed_spiffe_ids,
     )
-    httpd = ThreadingHTTPServer((host, port), handler_cls)
     ctx = build_server_ssl_context(ca_bundle, cert_path, key_path)
-    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
-    return httpd
+    return _MTLSThreadingHTTPServer((host, port), handler_cls, ssl_context=ctx)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -7,7 +7,7 @@
 #   docker compose -f docker/compose.flower.yml up --build --abort-on-container-exit
 #
 # Security isolation:
-#   - signing.key is mounted ONLY into flower-server (read-only).
+#   - signing.key lives ONLY in flower-server (/run/tv1 is rw for SQLite/evidence outputs).
 #   - Hospital clients receive ONLY trusted.pub (read-only) and isolated per-hospital SQLite volumes.
 
 # Only flower-server builds the shared training image to avoid Compose v5 BuildKit parallel export races.

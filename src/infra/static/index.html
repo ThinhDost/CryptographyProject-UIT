@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SFL — Secure Federated Learning Demo</title>
+<title>SFL: Secure Federated Learning Demo</title>
 <style>
   :root {
     --bg: #f4f7fa;
     --surface: #ffffff;
     --border: #e2e8f0;
     --ink: #0f172a;
-    --muted: #64748b;
+    --muted: #475569;
     --teal: #0f766e;
     --teal-hover: #115e59;
     --teal-soft: #f0fdfa;
@@ -52,11 +52,14 @@
   .brand-title { font-size: 15px; }
   .brand-sub { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-  nav.tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  nav.tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); overflow-x: auto; max-width: 100%; }
   nav.tabs button {
     border: none; background: transparent; color: var(--muted);
-    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: all .15s; white-space: nowrap;
+    padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap; min-height: 36px;
+  }
+  nav.tabs button:focus-visible, .btn:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--teal); outline-offset: 2px;
   }
   nav.tabs button:hover { color: var(--ink); }
   nav.tabs button.active {
@@ -104,6 +107,7 @@
     width: 100%; padding: 7px 10px; border: 1px solid var(--border);
     border-radius: 8px; font-size: 13px; background: #fff; color: var(--ink);
   }
+  select { cursor: pointer; }
   input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
 
   /* Toggle Switch */
@@ -132,9 +136,10 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     transition: all .15s; width: 100%;
   }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
   .btn-primary { background: var(--teal); color: #fff; }
-  .btn-primary:hover { background: var(--teal-hover); }
-  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .btn-primary:hover:not(:disabled) { background: var(--teal-hover); }
   .btn-soft { background: var(--bg); color: var(--ink); border: 1px solid var(--border); font-weight: 600; padding: 7px 10px; font-size: 12.5px; }
   .btn-soft:hover { border-color: var(--teal); color: var(--teal); }
   .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; font-weight: 700; padding: 8px 10px; font-size: 12.5px; }
@@ -191,9 +196,9 @@
     display: inline-block; padding: 3px 9px; border-radius: 99px;
     font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
   }
-  .b-green { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
-  .b-red { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
-  .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .b-green { background: var(--green-soft); color: #047857; border: 1px solid #a7f3d0; }
+  .b-red { background: var(--red-soft); color: #b91c1c; border: 1px solid #fecaca; }
+  .b-amber { background: var(--amber-soft); color: #92400e; border: 1px solid #fde68a; }
   .b-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid #99f6e4; }
   .b-slate { background: #f1f5f9; color: var(--muted); border: 1px solid var(--border); }
 
@@ -263,6 +268,51 @@
     font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
   }
   .upload-lbl:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* Zero-Trust Lab styles: flat hierarchy, high-contrast semantic tones, no nested cards */
+  .zt-verdict {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 16px; border-radius: var(--radius); border: 1.5px solid var(--border); background: var(--surface);
+  }
+  .zt-verdict.ok { border-color: #6ee7b7; background: var(--green-soft); }
+  .zt-verdict.blocked { border-color: #fca5a5; background: var(--red-soft); }
+  .zt-verdict h2 { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+  .zt-verdict p { font-size: 13px; color: #334155; }
+  .zt-kv { width: 100%; border-collapse: collapse; }
+  .zt-kv th {
+    width: 190px; font-size: 12px; font-weight: 600; color: #475569; text-transform: none; letter-spacing: 0;
+    padding: 9px 10px; border-bottom: 1px solid var(--border); background: #f8fafc;
+  }
+  .zt-kv td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--ink); word-break: break-word; }
+  .zt-kv tr:last-child th, .zt-kv tr:last-child td { border-bottom: none; }
+  .zt-hex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+  @media (max-width: 720px) { .zt-hex-grid { grid-template-columns: 1fr; } }
+  .zt-hex-item { padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--border); }
+  .zt-hex-label { font-size: 11.5px; font-weight: 600; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+  .zt-hex-bytes { font-family: var(--mono); font-size: 12px; color: var(--ink); word-break: break-all; }
+  .zt-hex-bytes.zero { color: #047857; font-weight: 700; }
+  .zt-hex-bytes.tampered { color: #b91c1c; font-weight: 700; }
+  .zt-chain-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 960px) { .zt-chain-row { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .zt-chain-row { grid-template-columns: 1fr; } }
+  .zt-block {
+    padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .zt-block.ok { border-color: #6ee7b7; }
+  .zt-block.broken { border-color: #f87171; background: var(--red-soft); }
+  .zt-block-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .zt-block-meta { font-family: var(--mono); font-size: 11.5px; color: #475569; word-break: break-all; }
+  .zt-subpanel { display: none; flex-direction: column; gap: 12px; }
+  .zt-subpanel.active { display: flex; }
+  .zt-hint { font-size: 12px; color: #475569; line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+    * { transition: none !important; }
+  }
+  @media (max-width: 640px) {
+    .btn, nav.tabs button, .seg button { min-height: 44px; }
+  }
 </style>
 </head>
 <body>
@@ -271,17 +321,18 @@
   <div class="brand">
     <span class="brand-mark">SFL</span>
     <div>
-      <div class="brand-title">Secure Federated Learning</div>
+      <h1 class="brand-title">Secure Federated Learning</h1>
       <div class="brand-sub">SecAgg+ · Phòng vệ Đa tầng · ML-DSA-65</div>
     </div>
   </div>
 
-  <nav class="tabs" role="tablist">
-    <button class="active" data-tab="privacy">1. SecAgg+ &amp; Đảo ngược</button>
-    <button data-tab="backdoor">2. Backdoor &amp; F5–F12</button>
-    <button data-tab="train">3. Chạy 1 Vòng FL</button>
-    <button data-tab="pqc">4. Hậu Lượng Tử</button>
-    <button data-tab="system">5. Docker &amp; Audit</button>
+  <nav class="tabs" role="tablist" aria-label="Các màn trình diễn SFL">
+    <button class="active" role="tab" aria-selected="true" data-tab="privacy">1. SecAgg+ &amp; Đảo ngược</button>
+    <button role="tab" aria-selected="false" data-tab="backdoor">2. Backdoor &amp; F5–F12</button>
+    <button role="tab" aria-selected="false" data-tab="train">3. Chạy 1 Vòng FL</button>
+    <button role="tab" aria-selected="false" data-tab="pqc">4. Hậu Lượng Tử</button>
+    <button role="tab" aria-selected="false" data-tab="system">5. Docker &amp; Audit</button>
+    <button role="tab" aria-selected="false" data-tab="zerotrust">6. Zero-Trust &amp; Lưu trữ</button>
   </nav>
 
   <div class="status-pill" id="sysStatus">
@@ -536,6 +587,69 @@
       </div>
     </div>
   </section>
+
+  <!-- Tab 6: Zero-Trust mTLS SPIFFE & Secure Storage -->
+  <section id="tab-zerotrust" class="panel-view">
+    <aside class="card controls">
+      <div class="sec-title"><span>Zero-Trust Mức 1</span><span class="badge b-teal">mTLS · Storage</span></div>
+
+      <div class="seg" role="tablist" aria-label="Chọn bài kiểm chứng Zero-Trust">
+        <button type="button" class="active" role="tab" aria-selected="true" data-zt-mode="mtls">mTLS SPIFFE</button>
+        <button type="button" role="tab" aria-selected="false" data-zt-mode="keystore">KeyStore</button>
+        <button type="button" role="tab" aria-selected="false" data-zt-mode="hashchain">Hash-Chain</button>
+      </div>
+
+      <div id="zt-ctrl-mtls" class="zt-subpanel active">
+        <div class="field">
+          <label for="ztIdentity">Chọn danh tính kết nối tới Server mTLS 1.3</label>
+          <select id="ztIdentity">
+            <option value="bachmai" selected>BV Bạch Mai (spiffe://fl.uit/bv/bach-mai, hợp lệ)</option>
+            <option value="no_cert">Máy lạ không có chứng thư client</option>
+            <option value="rogue_ca">Máy lạ dùng CA giả (spiffe://rogue.evil/attacker)</option>
+            <option value="wrong_spiffe">BV TW Huế (đúng CA nhưng ngoài allowlist thử nghiệm)</option>
+          </select>
+        </div>
+        <p class="zt-hint">Hệ thống mở server TLS 1.3 thật trên localhost, kiểm tra chứng thư hai chiều và URI SAN SPIFFE rồi tải gói phát hành ML-DSA-65.</p>
+        <button type="button" class="btn btn-primary" id="btnZtMtls">Chạy kết nối mTLS 1.3 thật</button>
+      </div>
+
+      <div id="zt-ctrl-keystore" class="zt-subpanel">
+        <div class="field">
+          <label for="ztKeyMode">Chọn kịch bản kiểm chứng signing.key.enc</label>
+          <select id="ztKeyMode">
+            <option value="valid" selected>Mở khóa bằng KEK, ký ML-DSA-65 và Zeroize RAM</option>
+            <option value="bitflip">Đảo 1 bit trên file khóa đĩa (Bit-Flip Attack)</option>
+            <option value="wrong_kek">Mở khóa bằng mật khẩu KEK sai</option>
+          </select>
+        </div>
+        <p class="zt-hint">Mã hóa khóa ký thật bằng Scrypt + AES-256-GCM, hiển thị byte hex trên đĩa và trạng thái buffer RAM trước/sau khối finally.</p>
+        <button type="button" class="btn btn-primary" id="btnZtKeystore">Kiểm chứng KeyStore &amp; Soi RAM</button>
+      </div>
+
+      <div id="zt-ctrl-hashchain" class="zt-subpanel">
+        <div class="field">
+          <label for="ztChainMode">Chọn kịch bản kiểm toán Evidence</label>
+          <select id="ztChainMode">
+            <option value="clean">Giữ nguyên nhật ký sạch (Hợp lệ)</option>
+            <option value="tamper" selected>Nội gián sửa lén ASR Vòng 2 trên đĩa</option>
+            <option value="recompute">Nội gián sửa lén và tính lại toàn bộ hash</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ztTamperAsr">Giá trị ASR giả ghi vào Vòng 2 (gốc 0.880)</label>
+          <input id="ztTamperAsr" type="number" min="0" max="1" step="0.01" value="0.01" />
+        </div>
+        <p class="zt-hint">Ghi 3 vòng vào CorpusRecorder có Hash-Chain, ký mỏ neo ML-DSA-65, áp dụng kịch bản rồi chạy corpus_audit thật.</p>
+        <button type="button" class="btn btn-primary" id="btnZtChain">Ghi đĩa &amp; Chạy kiểm toán</button>
+      </div>
+    </aside>
+
+    <div class="stage" id="ztStage" aria-live="polite">
+      <div class="placeholder">
+        Chọn một trong 3 bài kiểm chứng ở cột trái (<strong>mTLS SPIFFE</strong>, <strong>KeyStore</strong>, hoặc <strong>Hash-Chain</strong>) rồi bấm nút chạy để xem bằng chứng thực thi trực tiếp.
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -547,12 +661,16 @@ let privUploadB64 = null;
 let bdUploadB64 = null;
 let privMode = "compare";
 
-/* ---------- Tabs ---------- */
+/* Tabs */
 $$("nav.tabs button").forEach((btn) => {
   btn.addEventListener("click", () => {
-    $$("nav.tabs button").forEach((b) => b.classList.remove("active"));
+    $$("nav.tabs button").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
     $$(".panel-view").forEach((v) => v.classList.remove("active"));
     btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
     $(`#tab-${btn.dataset.tab}`).classList.add("active");
     if (btn.dataset.tab === "system" && !$("#auditGrid").children.length) runAudit();
   });
@@ -939,7 +1057,195 @@ $$("[data-dk]").forEach((btn) => btn.addEventListener("click", async () => {
   }
 }));
 
-/* ---------- Init ---------- */
+/* Tab 6: Zero-Trust mTLS SPIFFE & Secure Storage */
+$$('[role="tablist"]').forEach((tablist) => {
+  tablist.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx < 0) return;
+    ev.preventDefault();
+    const next = tabs[(idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    next.click();
+  });
+});
+
+$$("[data-zt-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $$("[data-zt-mode]").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
+    $$(".zt-subpanel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    $(`#zt-ctrl-${btn.dataset.ztMode}`).classList.add("active");
+  });
+});
+
+$("#btnZtMtls").addEventListener("click", async () => {
+  const btn = $("#btnZtMtls");
+  setLoading(btn, true, "Đang bắt tay TLS 1.3...");
+  try {
+    const d = await postJson("/api/zt/mtls", { identity: $("#ztIdentity").value });
+    const c = d.cert_info;
+    const verdictTitle = d.allowed
+      ? `CHẤP NHẬN (HTTP ${d.http_status}): Xác thực mTLS 1.3 + SPIFFE thành công`
+      : `BỊ CHẶN tại ${d.stage_blocked === "TLS_HANDSHAKE" ? "TLS 1.3 Handshake" : "SPIFFE Allowlist (HTTP 403)"}`;
+    const certRows = c
+      ? `
+        <tr><th>SPIFFE URI SAN</th><td class="mono"><strong>${esc(c.spiffe_uri)}</strong></td></tr>
+        <tr><th>Subject</th><td class="mono">${esc(c.subject)}</td></tr>
+        <tr><th>Issuer (CA ký)</th><td class="mono">${esc(c.issuer)}</td></tr>
+        <tr><th>Serial / Hạn dùng</th><td class="mono">${esc(c.serial_hex)} · hết hạn ${esc(c.not_after_utc)}</td></tr>`
+      : `<tr><th>Chứng thư Client</th><td class="mono" style="color:var(--red);">Không xuất trình chứng thư X.509</td></tr>`;
+
+    $("#ztStage").innerHTML = `
+      <div class="zt-verdict ${d.allowed ? "ok" : "blocked"}">
+        <div>
+          <h2>${esc(verdictTitle)}</h2>
+          <p>${esc(d.reason)}</p>
+        </div>
+        <span class="badge ${d.allowed ? "b-green" : "b-red"}">${d.allowed ? "HỢP LỆ · v" + d.accepted_version : "TỪ CHỐI"} (${d.latency_ms} ms)</span>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:10px;">
+          <span>Trình soi chứng thư X.509-SVID &amp; phiên TLS 1.3</span>
+          <span class="mono" style="font-size:11.5px;">${esc(d.tls_version)} · ${esc(d.cipher)}</span>
+        </div>
+        <table class="zt-kv">
+          <tbody>
+            ${certRows}
+            <tr><th>Server SPIFFE xác minh</th><td class="mono">${esc(d.server_spiffe)}</td></tr>
+            <tr><th>Allowlist trên Server</th><td class="mono">${esc(d.allowlist.join(", "))}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#ztStage").innerHTML = `<div class="zt-verdict blocked"><div><h2>Lỗi chạy kiểm chứng mTLS</h2><p>${esc(err.message)}</p></div></div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+$("#btnZtKeystore").addEventListener("click", async () => {
+  const btn = $("#btnZtKeystore");
+  setLoading(btn, true, "Đang chạy Scrypt + AES-GCM...");
+  try {
+    const d = await postJson("/api/zt/keystore", { mode: $("#ztKeyMode").value });
+    const title = d.unlocked
+      ? "MỞ KHÓA HỢP LỆ: Đã ký ML-DSA-65 và xóa sạch khóa trên RAM"
+      : `TỪ CHỐI GIẢI MÃ (${d.error_type}): Toàn vẹn AES-256-GCM được bảo vệ`;
+    const sub = d.unlocked
+      ? `Giải mã tạm signing.key.enc (${d.file_bytes} B), xác minh chữ ký ML-DSA-65 (${d.sig_bytes} B) hợp lệ và ghi đè toàn 0x00 trên RAM.`
+      : d.error_detail;
+    const bitflipRow = d.bitflip
+      ? `<div class="zt-hex-item"><div class="zt-hex-label"><span>Byte bị đảo tại vị trí #${d.bitflip.byte_offset}</span><span class="badge b-red">BIT-FLIP</span></div><div class="zt-hex-bytes tampered">Trước: 0x${esc(d.bitflip.before_hex)} -> Sau: 0x${esc(d.bitflip.after_hex)}</div></div>`
+      : "";
+    const sqliteRow = d.sqlite
+      ? `<div class="zt-hex-item"><div class="zt-hex-label"><span>SQLite model BLOB trên đĩa</span><span class="badge b-green">AES-256-GCM</span></div><div class="zt-hex-bytes">${esc(d.sqlite.blob_header_hex)} ... (${d.sqlite.stored_bytes.toLocaleString()} B)</div></div>`
+      : "";
+
+    $("#ztStage").innerHTML = `
+      <div class="zt-verdict ${d.unlocked ? "ok" : "blocked"}">
+        <div>
+          <h2>${esc(title)}</h2>
+          <p>${esc(sub)}</p>
+        </div>
+        <span class="badge ${d.unlocked ? "b-green" : "b-red"}">${d.unlocked ? "ZEROIZE: 0x00" : esc(d.error_type)} (${d.latency_ms} ms)</span>
+      </div>
+      <div class="card">
+        <div class="sec-title"><span>Hex Dump thật của signing.key.enc trên ổ đĩa (${d.file_bytes} bytes)</span><span class="mono" style="font-size:11.5px;">SK gốc: ${d.plaintext_sk_bytes} B</span></div>
+        <div class="zt-hex-grid">
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>Header định dạng (8 B)</span><span class="mono">SFLKS01\\0</span></div><div class="zt-hex-bytes">${esc(d.header_hex)}</div></div>
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>Scrypt Salt (16 B)</span><span class="mono">N=32768</span></div><div class="zt-hex-bytes">${esc(d.salt_hex)}</div></div>
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>AES-GCM Nonce (12 B)</span><span class="mono">CSPRNG</span></div><div class="zt-hex-bytes">${esc(d.nonce_hex)}</div></div>
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>Ciphertext đầu tiên (16 B)</span><span class="mono">Encrypted</span></div><div class="zt-hex-bytes">${esc(d.ciphertext_preview_hex)} ...</div></div>
+          ${bitflipRow}
+          ${sqliteRow}
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:8px;"><span>Trạng thái vùng nhớ RAM của khóa ký (16 byte đầu)</span><span class="badge ${d.zeroized ? "b-green" : "b-red"}">${d.zeroized ? "RAM SẠCH" : "CÒN DẤU VẾT"}</span></div>
+        <div class="zt-hex-grid">
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>Trong khối with (đang ký F2/F13)</span></div><div class="zt-hex-bytes">${esc(d.ram_during_hex)}</div></div>
+          <div class="zt-hex-item"><div class="zt-hex-label"><span>Sau khối finally (zeroize_buffer)</span></div><div class="zt-hex-bytes ${d.unlocked ? "zero" : ""}">${esc(d.ram_after_hex)}</div></div>
+        </div>
+      </div>
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#ztStage").innerHTML = `<div class="zt-verdict blocked"><div><h2>Lỗi kiểm chứng KeyStore</h2><p>${esc(err.message)}</p></div></div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+$("#btnZtChain").addEventListener("click", async () => {
+  const btn = $("#btnZtChain");
+  const asrVal = parseFloat($("#ztTamperAsr").value);
+  if (Number.isNaN(asrVal) || asrVal < 0 || asrVal > 1) {
+    $("#ztStage").innerHTML = `<div class="zt-verdict blocked"><div><h2>Giá trị ASR không hợp lệ</h2><p>Hãy nhập số trong khoảng 0.00 đến 1.00.</p></div></div>`;
+    return;
+  }
+  setLoading(btn, true, "Đang ghi đĩa & kiểm toán...");
+  try {
+    const d = await postJson("/api/zt/hashchain", { mode: $("#ztChainMode").value, tampered_asr: asrVal });
+    const allSafe = d.audit_valid && d.anchor_matched;
+    const verdictTitle = allSafe
+      ? "TOÀN VẸN: Chuỗi Hash-Chain và Mỏ neo ML-DSA-65 khớp hoàn toàn"
+      : (!d.audit_valid
+          ? "PHÁT HIỆN SỬA ĐỔI: Chuỗi Hash-Chain bị đứt ngay trong corpus_audit"
+          : "PHÁT HIỆN TÍNH LẠI CHUỖI: Chuỗi nội bộ tự khớp nhưng LỆCH Mỏ neo ML-DSA-65");
+    const verdictSub = allSafe
+      ? "Cả 3 bản ghi đều nối khít bằng SHA-256 và khớp head_hash đã ký gửi cho 3 bệnh viện."
+      : `Vòng 2 bị sửa ASR từ ${d.original_r2_asr} thành ${d.current_r2_asr}. ${d.errors[0] || ""}`;
+
+    const blocks = d.entries.map((e) => `
+      <div class="zt-block ${e.link_ok ? "ok" : "broken"}">
+        <div class="zt-block-head">
+          <span>Entry #${e.index} (Vòng ${e.round_id})</span>
+          <span class="badge ${e.link_ok ? "b-green" : "b-red"}">${e.link_ok ? "KHỚP" : "GÃY"}</span>
+        </div>
+        <div style="font-size:12.5px;">ASR: <strong class="mono">${e.asr}</strong> · ${esc(e.decision)}</div>
+        <div class="zt-block-meta">prev: ${esc(e.prev_hash_short)}...</div>
+        <div class="zt-block-meta">hash: ${esc(e.stored_hash_short)}...</div>
+        ${!e.link_ok ? `<div class="zt-block-meta" style="color:#b91c1c;">tính lại: ${esc(e.recomputed_hash_short)}...</div>` : ""}
+      </div>`).join("");
+
+    const anchorCard = `
+      <div class="zt-block ${d.anchor_matched ? "ok" : "broken"}">
+        <div class="zt-block-head">
+          <span>Mỏ neo ML-DSA-65</span>
+          <span class="badge ${d.anchor_matched ? "b-green" : "b-red"}">${d.anchor_matched ? "KHỚP" : "LỆCH"}</span>
+        </div>
+        <div style="font-size:12.5px;">Chữ ký PQC: <strong>${d.anchor_sig_valid ? "Hợp lệ" : "Lỗi"}</strong></div>
+        <div class="zt-block-meta">neo: ${esc(d.anchor_head_short)}...</div>
+        <div class="zt-block-meta">file: ${esc(d.actual_head_short)}...</div>
+      </div>`;
+
+    $("#ztStage").innerHTML = `
+      <div class="zt-verdict ${allSafe ? "ok" : "blocked"}">
+        <div>
+          <h2>${esc(verdictTitle)}</h2>
+          <p>${esc(verdictSub)}</p>
+        </div>
+        <span class="badge ${allSafe ? "b-green" : "b-red"}">Audit: ${esc(d.hash_chain_status)}</span>
+      </div>
+      <div class="zt-chain-row">${blocks}${anchorCard}</div>
+      ${proofHtml(d.cli_command, d.evidence_path)}
+    `;
+  } catch (err) {
+    $("#ztStage").innerHTML = `<div class="zt-verdict blocked"><div><h2>Lỗi kiểm toán Hash-Chain</h2><p>${esc(err.message)}</p></div></div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* Init */
 (async function init() {
   try {
     const st = await (await fetch("/api/status")).json();
